@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import BrandLogo from './BrandLogo';
 
 export default function RegisterForm({ onRegister, onGoogleLogin, error }) {
   const [name, setName] = useState('');
@@ -38,21 +39,8 @@ export default function RegisterForm({ onRegister, onGoogleLogin, error }) {
     <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
       {/* Left Architectural Showcase Panel */}
       <div className="relative hidden flex-col justify-between bg-[#0f1115] p-12 text-white lg:flex">
-        <Link href="/" className="inline-flex items-center gap-2.5 whitespace-nowrap">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path
-              d="M12 2.5L4.5 5.8V11.4C4.5 16.4 7.7 20.6 12 22C16.3 20.6 19.5 16.4 19.5 11.4V5.8L12 2.5Z"
-              fill="#ffffff"
-            />
-            <path
-              d="M9.5 12L11.2 13.7L14.8 10.1"
-              stroke="#0f1115"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <span className="font-display text-lg font-bold tracking-tight">CookieShield</span>
+        <Link href="/" className="inline-flex items-center whitespace-nowrap">
+          <BrandLogo size={24} variant="dark" wordmarkClassName="font-display text-lg font-bold tracking-tight" />
         </Link>
 
         <div className="max-w-md space-y-5">
@@ -65,7 +53,7 @@ export default function RegisterForm({ onRegister, onGoogleLogin, error }) {
         </div>
 
         <div className="flex items-center justify-between text-[13px] text-white/65">
-          <span>Casian Blanaru · CookieShield</span>
+          <span>Casian Blanaru · KlarGate</span>
           <div className="flex gap-4">
             <Link href="/impressum" className="underline underline-offset-2 hover:text-white">
               Impressum

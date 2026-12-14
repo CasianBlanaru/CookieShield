@@ -6,11 +6,16 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import BannerPreview from './BannerPreview';
 import ShowreelStage from './ShowreelStage';
+import BrandLogo from './BrandLogo';
 import { DEFAULT_BANNER_SETTINGS } from '../lib/bannerService';
 import {
   ArrowRightIcon,
   ShieldCheckIcon,
   ArrowUpRightIcon,
+  Bars3Icon,
+  XMarkIcon,
+  ComputerDesktopIcon,
+  DevicePhoneMobileIcon,
 } from '@heroicons/react/24/outline';
 
 if (typeof window !== 'undefined') {
@@ -73,7 +78,7 @@ const MECHANISMS = [
     title: 'Shadow DOM & 0 ms Defer-Export',
     detail:
       'Vollständig gekapseltes Vanilla-JS ohne externe CDN-Abhängigkeiten, inklusive Google Consent Mode v2 und React/Next.js-Export für 100 % Lighthouse-Werte.',
-    meta: 'cookieshield.js · React · JSON',
+    meta: 'klargate.js · React · JSON',
   },
   {
     num: '04.',
@@ -90,12 +95,31 @@ export default function LandingPage() {
   const sculptureRef = useRef<HTMLDivElement>(null);
   const heroSectionRef = useRef<HTMLElement>(null);
   const archSectionRef = useRef<HTMLElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
 
   const [isHeaderHidden, setIsHeaderHidden] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [selectedTheme, setSelectedTheme] = useState(PLAYGROUND_THEMES[0]);
   const [showDetailedView, setShowDetailedView] = useState(false);
   const [previewLang, setPreviewLang] = useState('de');
+  const [playgroundDevice, setPlaygroundDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [bannerDismissed, setBannerDismissed] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 640) {
+      setPlaygroundDevice('mobile');
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (mobileMenuRef.current && !mobileMenuRef.current.contains(e.target as Node)) {
+        setMobileNavOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
 
   const playgroundSettings = {
     ...DEFAULT_BANNER_SETTINGS,
@@ -615,7 +639,7 @@ export default function LandingPage() {
   };
 
   return (
-    <div ref={rootRef} className="min-h-screen bg-[#090b10] text-[#090b10]">
+    <div ref={rootRef} className="min-h-screen overflow-x-clip bg-[#090b10] text-[#090b10]">
       <a href="#hero-main" className="skip-link">
         Zum Hauptinhalt springen
       </a>
@@ -624,35 +648,22 @@ export default function LandingPage() {
       <header
         ref={headerRef}
         aria-hidden={isHeaderHidden}
-        className="pointer-events-none fixed inset-x-0 top-4 z-40 px-4 sm:px-8 will-change-transform"
+        className="pointer-events-none fixed inset-x-0 top-3 z-40 px-3 sm:top-4 sm:px-8 will-change-transform"
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-3">
           {/* Float Capsule 1: Brand Wordmark */}
           <Link
             href="/"
             tabIndex={isHeaderHidden ? -1 : undefined}
-            className={`nav-capsule ${isHeaderHidden ? 'pointer-events-none' : 'pointer-events-auto'} inline-flex h-12 items-center gap-2.5 rounded-full border border-white/14 bg-[#11141d]/80 px-5 text-white shadow-[0_14px_34px_-8px_rgba(0,0,0,0.55)] backdrop-blur-xl transition-colors hover:border-white/30 whitespace-nowrap shrink-0`}
+            className={`nav-capsule ${isHeaderHidden ? 'pointer-events-none' : 'pointer-events-auto'} inline-flex h-11 items-center rounded-full border border-white/14 bg-[#11141d]/85 px-3.5 text-white shadow-[0_14px_34px_-8px_rgba(0,0,0,0.55)] backdrop-blur-xl transition-colors hover:border-white/30 whitespace-nowrap shrink-0 sm:h-12 sm:px-5`}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M12 2.5L4.5 5.8V11.4C4.5 16.4 7.7 20.6 12 22C16.3 20.6 19.5 16.4 19.5 11.4V5.8L12 2.5Z"
-                fill="#ffffff"
-              />
-              <path
-                d="M9.5 12L11.2 13.7L14.8 10.1"
-                stroke="#090b10"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span className="font-display text-[15px] font-bold tracking-tight">CookieShield</span>
+            <BrandLogo size={22} variant="dark" />
           </Link>
 
           {/* Float Capsule 2: Concise Navigation */}
           <nav
             aria-label="Hauptnavigation"
-            className={`nav-capsule ${isHeaderHidden ? 'pointer-events-none' : 'pointer-events-auto'} hidden lg:inline-flex h-12 items-center gap-1 rounded-full border border-white/14 bg-[#11141d]/80 p-1.5 text-[13px] font-medium text-white/80 shadow-[0_14px_34px_-8px_rgba(0,0,0,0.55)] backdrop-blur-xl`}
+            className={`nav-capsule ${isHeaderHidden ? 'pointer-events-none' : 'pointer-events-auto'} hidden lg:inline-flex h-12 items-center gap-1 rounded-full border border-white/14 bg-[#11141d]/85 p-1.5 text-[13px] font-medium text-white/80 shadow-[0_14px_34px_-8px_rgba(0,0,0,0.55)] backdrop-blur-xl`}
           >
             <a
               href="#showreel"
@@ -691,9 +702,10 @@ export default function LandingPage() {
             </Link>
           </nav>
 
-          {/* Float Capsule 3: Account & Primary Studio CTA */}
+          {/* Float Capsule 3: Account, Mobile Menu Dropdown & Primary Studio CTA */}
           <div
-            className={`nav-capsule ${isHeaderHidden ? 'pointer-events-none' : 'pointer-events-auto'} inline-flex h-12 items-center gap-1.5 rounded-full border border-white/14 bg-[#11141d]/80 p-1.5 shadow-[0_14px_34px_-8px_rgba(0,0,0,0.55)] backdrop-blur-xl shrink-0`}
+            ref={mobileMenuRef}
+            className={`relative nav-capsule ${isHeaderHidden ? 'pointer-events-none' : 'pointer-events-auto'} inline-flex h-11 items-center gap-1 rounded-full border border-white/14 bg-[#11141d]/85 p-1 shadow-[0_14px_34px_-8px_rgba(0,0,0,0.55)] backdrop-blur-xl shrink-0 sm:h-12 sm:gap-1.5 sm:p-1.5`}
           >
             <Link
               href="/login"
@@ -705,11 +717,72 @@ export default function LandingPage() {
             <Link
               href="/studio"
               tabIndex={isHeaderHidden ? -1 : undefined}
-              className="inline-flex h-9 items-center gap-2 rounded-full bg-white px-5 text-[13px] font-bold text-[#090b10] transition-transform hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-bold text-[#090b10] transition-transform hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap sm:gap-2 sm:px-5 sm:text-[13px]"
             >
               <span>Studio öffnen</span>
-              <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
+              <ArrowRightIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
             </Link>
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((o) => !o)}
+              aria-expanded={mobileNavOpen}
+              aria-label={mobileNavOpen ? 'Menü schließen' : 'Menü öffnen'}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white lg:hidden"
+            >
+              {mobileNavOpen ? (
+                <XMarkIcon className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Bars3Icon className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+
+            {mobileNavOpen && (
+              <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-52 overflow-hidden rounded-2xl border border-white/15 bg-[#11141d]/95 p-1.5 text-sm font-medium text-white shadow-2xl backdrop-blur-xl lg:hidden">
+                <a
+                  href="#showreel"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="flex min-h-[40px] items-center rounded-xl px-3.5 py-2 hover:bg-white/10"
+                >
+                  Showreel
+                </a>
+                <a
+                  href="#architektur"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="flex min-h-[40px] items-center rounded-xl px-3.5 py-2 hover:bg-white/10"
+                >
+                  Architektur
+                </a>
+                <a
+                  href="#playground"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="flex min-h-[40px] items-center rounded-xl px-3.5 py-2 hover:bg-white/10"
+                >
+                  Playground
+                </a>
+                <div className="my-1 h-px bg-white/10" />
+                <Link
+                  href="/login"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="flex min-h-[40px] items-center rounded-xl px-3.5 py-2 text-[#93c5fd] hover:bg-white/10"
+                >
+                  Anmelden
+                </Link>
+                <Link
+                  href="/impressum"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="flex min-h-[40px] items-center rounded-xl px-3.5 py-2 text-white/75 hover:bg-white/10 hover:text-white"
+                >
+                  Impressum
+                </Link>
+                <Link
+                  href="/datenschutz"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="flex min-h-[40px] items-center rounded-xl px-3.5 py-2 text-white/75 hover:bg-white/10 hover:text-white"
+                >
+                  Datenschutz
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </header>
@@ -720,7 +793,7 @@ export default function LandingPage() {
         id="hero-main"
         onMouseMove={handleHeroPointerMove}
         onMouseLeave={handleHeroPointerLeave}
-        className="relative overflow-hidden bg-[#090b10] pt-20 text-white"
+        className="relative overflow-hidden bg-[#090b10] pt-16 text-white sm:pt-20"
         style={{
           backgroundImage: 'radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px)',
           backgroundSize: '28px 28px',
@@ -728,20 +801,20 @@ export default function LandingPage() {
       >
         <div
           aria-hidden="true"
-          className="hero-ambient-glow pointer-events-none absolute right-[6%] top-[14%] h-[480px] w-[480px] rounded-full opacity-70"
+          className="hero-ambient-glow pointer-events-none absolute right-[6%] top-[14%] h-[340px] w-[340px] rounded-full opacity-70 sm:h-[480px] sm:w-[480px]"
           style={{
             background: 'radial-gradient(circle, rgba(37, 99, 235, 0.24) 0%, transparent 70%)',
           }}
         />
 
-        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-5 py-16 sm:px-8 lg:min-h-[calc(100vh-5rem)] lg:grid-cols-12 lg:gap-10 lg:py-20">
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-12 sm:gap-12 sm:px-8 sm:py-16 lg:min-h-[calc(100vh-5rem)] lg:grid-cols-12 lg:gap-10 lg:py-20">
           {/* Left Editorial Statement */}
-          <div className="hero-copy-parallax lg:col-span-6 space-y-8 will-change-transform">
-            <p className="hero-eyebrow font-mono text-[13px] uppercase tracking-[0.18em] text-[#93c5fd]">
+          <div className="hero-copy-parallax min-w-0 lg:col-span-6 space-y-6 sm:space-y-8 will-change-transform">
+            <p className="hero-eyebrow font-mono text-[11px] uppercase tracking-[0.16em] text-[#93c5fd] sm:text-[13px] sm:tracking-[0.18em]">
               BITV 2.0 · DSGVO · TDDDG · Shadow DOM
             </p>
 
-            <h1 className="font-display text-[clamp(2.75rem,5.8vw,5.1rem)] font-bold leading-[1.02] tracking-[-0.03em] text-balance text-white">
+            <h1 className="font-display text-[clamp(1.95rem,8.4vw,5.1rem)] font-bold leading-[1.03] tracking-[-0.03em] text-balance text-white">
               <span className="block overflow-hidden py-0.5">
                 <span className="hero-line-inner block will-change-transform">BARRIEREFREI.</span>
               </span>
@@ -755,21 +828,21 @@ export default function LandingPage() {
               </span>
             </h1>
 
-            <p className="hero-follow max-w-xl text-lg leading-relaxed text-white/80 sm:text-xl">
+            <p className="hero-follow max-w-xl text-base leading-relaxed text-white/80 sm:text-xl">
               Das präzise Consent-Banner-Studio für Agenturen und Entwickler. Mit Live-Kontrastprüfung nach BITV 2.0, anpassbarem Floating Reopen Button, Multi-User Firestore-Sync und 0 ms Defer-Export.
             </p>
 
-            <div className="hero-follow flex flex-wrap items-center gap-4 pt-2">
+            <div className="hero-follow flex flex-col items-stretch gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
               <Link
                 href="/studio"
-                className="inline-flex min-h-[52px] items-center gap-2.5 rounded-full bg-white px-8 py-3.5 text-[15px] font-bold text-[#090b10] transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                className="inline-flex min-h-[50px] items-center justify-center gap-2.5 rounded-full bg-white px-7 py-3.5 text-[15px] font-bold text-[#090b10] transition-transform hover:scale-[1.02] active:scale-[0.98] sm:min-h-[52px] sm:px-8"
               >
                 <span>Banner-Studio öffnen</span>
                 <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
               </Link>
               <a
                 href="#showreel"
-                className="inline-flex min-h-[52px] items-center gap-2 rounded-full border border-white/25 px-7 py-3.5 text-[15px] font-semibold text-white transition-colors hover:border-white/50 hover:bg-white/[0.06]"
+                className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full border border-white/25 px-7 py-3.5 text-[15px] font-semibold text-white transition-colors hover:border-white/50 hover:bg-white/[0.06] sm:min-h-[52px]"
               >
                 <span>Showreel ansehen</span>
               </a>
@@ -811,7 +884,7 @@ export default function LandingPage() {
                 {/* Precision Sculptural Shield SVG */}
                 <svg
                   viewBox="0 0 360 360"
-                  className="shield-float h-[310px] w-[310px] sm:h-[390px] sm:w-[390px] will-change-transform"
+                  className="shield-float h-[245px] w-[245px] sm:h-[390px] sm:w-[390px] will-change-transform"
                   aria-hidden="true"
                 >
                   <defs>
@@ -907,8 +980,8 @@ export default function LandingPage() {
               <h2 className="arch-sticky-stagger font-display text-4xl font-bold leading-[1.08] tracking-tight text-balance sm:text-5xl">
                 Gebaut für 100 % Lighthouse — nicht für Cookie-Bloat.
               </h2>
-              <p className="arch-sticky-stagger text-lg leading-relaxed text-[#374151]">
-                Viele Consent-Tools verlangsamen den First Contentful Paint und scheitern bei Tastaturbedienung oder Kontrasten. CookieShield kombiniert ein klares Studio mit radikal leichtgewichtigen Exporten.
+              <p className="arch-sticky-stagger text-base leading-relaxed text-[#374151] sm:text-lg">
+                Viele Consent-Tools verlangsamen den First Contentful Paint und scheitern bei Tastaturbedienung oder Kontrasten. KlarGate kombiniert ein klares Studio mit radikal leichtgewichtigen Exporten.
               </p>
               <div className="arch-sticky-stagger pt-2">
                 <Link
@@ -1039,20 +1112,48 @@ export default function LandingPage() {
             </div>
 
             <div className="pg-controls-stagger flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center rounded-full border border-[#090b10]/15 bg-white p-1">
+                <button
+                  type="button"
+                  onClick={() => setPlaygroundDevice('desktop')}
+                  aria-label="Desktop-Vorschau"
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors ${
+                    playgroundDevice === 'desktop'
+                      ? 'bg-[#090b10] text-white'
+                      : 'text-[#4b5563] hover:text-[#090b10]'
+                  }`}
+                >
+                  <ComputerDesktopIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Desktop</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPlaygroundDevice('mobile')}
+                  aria-label="Mobil-Vorschau"
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors ${
+                    playgroundDevice === 'mobile'
+                      ? 'bg-[#090b10] text-white'
+                      : 'text-[#4b5563] hover:text-[#090b10]'
+                  }`}
+                >
+                  <DevicePhoneMobileIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Mobil</span>
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => {
                   setBannerDismissed(false);
                   setShowDetailedView((v) => !v);
                 }}
-                className="min-h-[44px] rounded-full border border-[#090b10]/15 bg-white px-5 py-2 text-[13px] font-semibold text-[#090b10] hover:bg-[#f5f6f8]"
+                className="min-h-[44px] rounded-full border border-[#090b10]/15 bg-white px-4 py-2 text-[13px] font-semibold text-[#090b10] hover:bg-[#f5f6f8] sm:px-5"
               >
                 {showDetailedView ? 'Compact-Ansicht' : 'Preferences-Ansicht'}
               </button>
               <button
                 type="button"
                 onClick={() => setBannerDismissed((d) => !d)}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#1d4ed8]/30 bg-[#eff6ff] px-5 py-2 text-[13px] font-semibold text-[#1d4ed8] hover:bg-[#dbeafe]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#1d4ed8]/30 bg-[#eff6ff] px-4 py-2 text-[13px] font-semibold text-[#1d4ed8] hover:bg-[#dbeafe] sm:px-5"
               >
                 <ShieldCheckIcon className="h-4 w-4" aria-hidden="true" />
                 <span>{bannerDismissed ? 'Banner einblenden' : 'Float-Button zeigen'}</span>
@@ -1062,13 +1163,13 @@ export default function LandingPage() {
 
           {/* Live Banner Preview Frame */}
           <div className="mt-6 [perspective:1200px]">
-            <div className="pg-preview-frame rounded-3xl border border-[#090b10]/12 bg-[#0b0d12] p-3 shadow-[0_28px_80px_-24px_rgba(9,11,16,0.45)] sm:p-6 will-change-transform">
+            <div className="pg-preview-frame rounded-3xl border border-[#090b10]/12 bg-[#0b0d12] p-2.5 shadow-[0_28px_80px_-24px_rgba(9,11,16,0.45)] sm:p-6 will-change-transform">
               <BannerPreview
                 settings={playgroundSettings}
                 domain="nordwerk.studio"
                 showDetailedView={showDetailedView}
                 onToggleDetailedView={setShowDetailedView}
-                previewDevice="desktop"
+                previewDevice={playgroundDevice}
                 previewLang={previewLang}
                 onPreviewLangChange={setPreviewLang}
                 bannerDismissed={bannerDismissed}
@@ -1087,7 +1188,7 @@ export default function LandingPage() {
               <p className="footer-stagger font-mono text-[13px] uppercase tracking-[0.16em] text-[#93c5fd]">
                 Bereit für den Einsatz
               </p>
-              <h2 className="footer-stagger font-display text-4xl font-bold leading-[1.08] tracking-tight text-balance sm:text-5xl">
+              <h2 className="footer-stagger font-display text-3xl font-bold leading-[1.08] tracking-tight text-balance sm:text-5xl">
                 Konfiguriere deinen barrierefreien Banner in unter zwei Minuten.
               </h2>
             </div>
@@ -1112,7 +1213,7 @@ export default function LandingPage() {
           <div className="footer-divider h-px w-full bg-white/12" />
 
           <div className="footer-bottom-row mt-10 flex flex-col items-start justify-between gap-4 text-sm text-white/65 sm:flex-row sm:items-center">
-            <span className="footer-bottom-stagger">Casian Blanaru · PixelCoda · CookieShield</span>
+            <span className="footer-bottom-stagger">Casian Blanaru · PixelCoda · KlarGate</span>
             <nav
               aria-label="Footer-Navigation"
               className="footer-bottom-stagger flex flex-wrap items-center gap-6"

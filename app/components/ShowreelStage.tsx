@@ -157,6 +157,27 @@ export default function ShowreelStage() {
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
+    const wrapLines = (text: string, maxWidth: number): string[] => {
+      const words = text.split(' ');
+      const lines: string[] = [];
+      let current = '';
+      for (const word of words) {
+        const candidate = current ? `${current} ${word}` : word;
+        if (context.measureText(candidate).width <= maxWidth) {
+          current = candidate;
+        } else {
+          if (current) lines.push(current);
+          current = word;
+        }
+      }
+      if (current) lines.push(current);
+      return lines;
+    };
+
+    const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+    const lerp = (a: number, b: number, t: number) => a + (b - a) * clamp01(t);
+    const easeOutCubic = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
+
     resize();
     window.addEventListener('resize', resize);
 
@@ -166,12 +187,14 @@ export default function ShowreelStage() {
       lastTs = Number.isFinite(now) ? now : performance.now();
 
       if (isPlayingRef.current && !prefersReduced) {
-        progressRef.current = (((progressRef.current + dt * 0.085) % 1) + 1) % 1;
+        progressRef.current = (((progressRef.current + dt * 0.068) % 1) + 1) % 1;
       }
 
       const boost = Number.isFinite(scrollBoostRef.current) ? Math.max(0, scrollBoostRef.current) : 0;
-      const combined = (((progressRef.current + boost * 0.35) % 1) + 1) % 1;
-      const chapterIdx = Math.max(0, Math.min(CHAPTERS.length - 1, Math.floor(combined * CHAPTERS.length)));
+      const combined = (((progressRef.current + boost * 0.28) % 1) + 1) % 1;
+      const scaled = combined * CHAPTERS.length;
+      const chapterIdx = Math.max(0, Math.min(CHAPTERS.length - 1, Math.floor(scaled)));
+      const chapterProgress = scaled - chapterIdx;
       const chapter = CHAPTERS[chapterIdx] || CHAPTERS[0];
 
       if (chapterIdx !== lastReportedChapter) {
@@ -190,29 +213,36 @@ export default function ShowreelStage() {
         return;
       }
 
+      const isCompact = w < 560;
       context.clearRect(0, 0, w, h);
 
-      // Deep obsidian studio backdrop
+      // 1. Deep Studio Ambient Gradient tuned per chapter
+      const glowColors = [
+        'rgba(37, 99, 235, 0.28)',   // 01 Shadow DOM
+        'rgba(96, 165, 250, 0.24)',  // 02 BITV 2.0
+        'rgba(16, 185, 129, 0.22)',  // 03 Consent Mode
+        'rgba(59, 130, 246, 0.26)',  // 04 Float Widerruf
+      ];
       const bgGrad = context.createRadialGradient(
-        w * (0.45 + Math.sin(combined * Math.PI * 2) * 0.14),
-        h * 0.45,
-        20,
+        w * (0.48 + Math.sin(combined * Math.PI * 2) * 0.1),
+        h * 0.48,
+        18,
         w * 0.5,
         h * 0.5,
-        Math.max(w, h) * 0.72
+        Math.max(2, Math.max(w, h) * 0.78)
       );
-      bgGrad.addColorStop(0, 'rgba(37, 99, 235, 0.26)');
-      bgGrad.addColorStop(0.5, 'rgba(17, 24, 39, 0.4)');
+      bgGrad.addColorStop(0, glowColors[chapterIdx]);
+      bgGrad.addColorStop(0.55, 'rgba(13, 18, 30, 0.72)');
       bgGrad.addColorStop(1, 'rgba(9, 11, 16, 1)');
       context.fillStyle = bgGrad;
       context.fillRect(0, 0, w, h);
 
-      // Architectural perspective grid
-      context.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      // 2. Subtle architectural dot/grid background
+      context.strokeStyle = 'rgba(255, 255, 255, 0.035)';
       context.lineWidth = 1;
-      const step = 44;
-      const offsetX = (combined * step * 2) % step;
-      for (let x = -step + offsetX; x < w + step; x += step) {
+      const step = isCompact ? 34 : 44;
+      const gridShiftX = (combined * step * 2) % step;
+      for (let x = -step + gridShiftX; x < w + step; x += step) {
         context.beginPath();
         context.moveTo(x, 0);
         context.lineTo(x, h);
@@ -225,91 +255,437 @@ export default function ShowreelStage() {
         context.stroke();
       }
 
-      const cx = w * 0.5;
-      const cy = h * 0.48;
-      const baseR = Math.min(w, h) * 0.23;
-
-      // Rotating orbital rings scrubbed by progress
-      context.save();
-      context.translate(cx, cy);
-      context.rotate(combined * Math.PI * 2);
-      context.strokeStyle = 'rgba(96, 165, 250, 0.36)';
-      context.setLineDash([8, 10]);
-      context.lineWidth = 1.5;
-      context.beginPath();
-      context.arc(0, 0, baseR * 1.48, 0, Math.PI * 2);
-      context.stroke();
-      context.setLineDash([]);
-      context.fillStyle = '#93c5fd';
-      context.beginPath();
-      context.arc(baseR * 1.48, 0, 4.5, 0, Math.PI * 2);
-      context.fill();
-      context.restore();
+      // 3. Host Website Wireframe Backdrop (clearly shows KlarGate sits on a client site)
+      const sitePadX = isCompact ? 12 : Math.max(36, w * 0.08);
+      const sitePadY = isCompact ? 60 : 64;
+      const siteW = Math.max(120, w - sitePadX * 2);
+      const siteH = Math.max(120, h - sitePadY - (isCompact ? 16 : 28));
+      const siteParallaxY = Math.sin(combined * Math.PI * 2) * 3;
 
       context.save();
-      context.translate(cx, cy);
-      context.rotate(-combined * Math.PI * 1.5);
-      context.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      context.translate(0, siteParallaxY);
+      context.fillStyle = 'rgba(14, 18, 28, 0.55)';
+      context.strokeStyle = 'rgba(255, 255, 255, 0.08)';
       context.lineWidth = 1;
       context.beginPath();
-      context.arc(0, 0, baseR * 1.15, 0, Math.PI * 2);
+      context.roundRect(sitePadX, sitePadY, siteW, siteH, 14);
+      context.fill();
       context.stroke();
+
+      // Browser top bar inside host wireframe
+      const barH = 28;
+      context.fillStyle = 'rgba(255, 255, 255, 0.03)';
+      context.beginPath();
+      context.roundRect(sitePadX, sitePadY, siteW, barH, [14, 14, 0, 0]);
+      context.fill();
+
+      // Browser dots + host URL hint
+      const dotY = sitePadY + 14;
+      ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0.14)', 'rgba(255,255,255,0.14)'].forEach((c, i) => {
+        context.fillStyle = c;
+        context.beginPath();
+        context.arc(sitePadX + 16 + i * 11, dotY, 3, 0, Math.PI * 2);
+        context.fill();
+      });
+
+      context.fillStyle = 'rgba(255, 255, 255, 0.34)';
+      context.font = '500 10px ui-monospace, monospace';
+      context.fillText('https://ihre-website.de', sitePadX + 54, dotY + 3.5);
+
+      // Skeleton website content blocks in the background
+      const skelX = sitePadX + (isCompact ? 16 : 28);
+      const skelY = sitePadY + barH + (isCompact ? 14 : 22);
+      const skelW = siteW - (isCompact ? 32 : 56);
+
+      // Host nav skeleton
+      context.fillStyle = 'rgba(255, 255, 255, 0.045)';
+      context.beginPath();
+      context.roundRect(skelX, skelY, 82, 10, 5);
+      context.fill();
+      if (!isCompact) {
+        context.beginPath();
+        context.roundRect(skelX + skelW - 140, skelY + 1, 140, 8, 4);
+        context.fill();
+      }
+
+      // Host hero & columns skeleton
+      context.fillStyle = 'rgba(255, 255, 255, 0.035)';
+      context.beginPath();
+      context.roundRect(skelX, skelY + 28, Math.min(skelW * 0.55, 280), 18, 6);
+      context.roundRect(skelX, skelY + 54, Math.min(skelW * 0.38, 190), 10, 5);
+      context.fill();
+
+      const colGap = 14;
+      const colW = (skelW - colGap * 2) / 3;
+      const colY = skelY + 80;
+      const colH = Math.max(24, siteH - 132);
+      if (!isCompact && colH > 30) {
+        context.fillStyle = 'rgba(255, 255, 255, 0.025)';
+        for (let c = 0; c < 3; c++) {
+          context.beginPath();
+          context.roundRect(skelX + c * (colW + colGap), colY, colW, colH, 10);
+          context.fill();
+        }
+      }
       context.restore();
 
-      // Animated UI Card inside the Showreel Canvas
-      const cardW = Math.min(w * 0.72, 420);
-      const cardH = Math.min(h * 0.46, 210);
-      const cardX = cx - cardW / 2;
-      const cardY = cy - cardH / 2 + Math.sin(combined * Math.PI * 4) * 6;
+      const cx = w * 0.5;
+      const safeTop = sitePadY + (isCompact ? 28 : 30);
+      const cy = isCompact ? safeTop + (h - safeTop - 16) * 0.48 : h * 0.52;
+
+      // 4. Scene-Specific Explanatory Background Animations
+      if (chapterIdx === 0) {
+        // SCENE 01: Shadow DOM Isolation — Host CSS waves deflecting off protective shield ring
+        const shieldR = Math.max(40, Math.min(w, h) * (isCompact ? 0.34 : 0.32));
+
+        // Protective Shadow DOM ring
+        context.save();
+        context.translate(cx, cy);
+        context.rotate(chapterProgress * Math.PI * 0.8);
+        context.strokeStyle = 'rgba(59, 130, 246, 0.55)';
+        context.setLineDash([10, 8]);
+        context.lineWidth = 2;
+        context.beginPath();
+        context.arc(0, 0, shieldR, 0, Math.PI * 2);
+        context.stroke();
+        context.setLineDash([]);
+
+        // Subtle inner seal glow
+        context.strokeStyle = 'rgba(147, 197, 253, 0.2)';
+        context.lineWidth = 1;
+        context.beginPath();
+        context.arc(0, 0, shieldR - 10, 0, Math.PI * 2);
+        context.stroke();
+        context.restore();
+
+        // Host CSS interference nodes approaching from outer edges and bouncing back
+        const hostCssTags = [
+          { label: '* { color: red }', angle: -2.55 },
+          { label: 'button { all: unset }', angle: -0.58 },
+          { label: '.card { margin: 99px }', angle: 2.52 },
+          { label: 'z-index: 1 !important', angle: 0.56 },
+        ];
+
+        hostCssTags.forEach((tag, i) => {
+          const wave = (chapterProgress * 1.4 + i * 0.25) % 1;
+          // Approaches shieldR + 18, then cleanly deflects outward
+          const distOffset = wave < 0.5 ? lerp(110, 18, wave * 2) : lerp(18, 125, (wave - 0.5) * 2);
+          const r = shieldR + distOffset;
+          const tx = cx + Math.cos(tag.angle) * r;
+          const ty = cy + Math.sin(tag.angle) * r * 0.72;
+
+          // Deflection spark when touching shield boundary
+          if (Math.abs(wave - 0.5) < 0.14) {
+            const sparkAlpha = 1 - Math.abs(wave - 0.5) / 0.14;
+            const ix = cx + Math.cos(tag.angle) * shieldR;
+            const iy = cy + Math.sin(tag.angle) * shieldR * 0.72;
+            context.fillStyle = `rgba(96, 165, 250, ${sparkAlpha * 0.75})`;
+            context.beginPath();
+            context.arc(ix, iy, 5 + sparkAlpha * 6, 0, Math.PI * 2);
+            context.fill();
+          }
+
+          if (!isCompact || i < 2) {
+            context.save();
+            context.font = '600 10px ui-monospace, monospace';
+            const textW = context.measureText(tag.label).width + 16;
+            const bx = Math.max(sitePadX + 10, Math.min(w - sitePadX - textW - 10, tx - textW / 2));
+            const by = Math.max(sitePadY + 34, Math.min(h - 36, ty - 11));
+
+            context.fillStyle = 'rgba(239, 68, 68, 0.14)';
+            context.strokeStyle = 'rgba(248, 113, 113, 0.42)';
+            context.lineWidth = 1;
+            context.beginPath();
+            context.roundRect(bx, by, textW, 22, 6);
+            context.fill();
+            context.stroke();
+
+            context.fillStyle = 'rgba(252, 165, 165, 0.92)';
+            context.fillText(tag.label, bx + 8, by + 14.5);
+            context.restore();
+          }
+        });
+      } else if (chapterIdx === 1) {
+        // SCENE 02: BITV 2.0 Kontrast-Engine — Contrast meter & WCAG AAA calibration backdrop
+        if (!isCompact) {
+          const leftMeterX = sitePadX + 26;
+          const rightMeterX = w - sitePadX - 166;
+          const meterY = cy - 42;
+
+          // Left contrast readout
+          context.save();
+          context.fillStyle = 'rgba(16, 185, 129, 0.12)';
+          context.strokeStyle = 'rgba(52, 211, 153, 0.38)';
+          context.lineWidth = 1;
+          context.beginPath();
+          context.roundRect(leftMeterX, meterY, 140, 84, 10);
+          context.fill();
+          context.stroke();
+
+          context.fillStyle = '#6ee7b7';
+          context.font = '700 10px ui-monospace, monospace';
+          context.fillText('BITV 2.0 · WCAG AAA', leftMeterX + 12, meterY + 22);
+          context.fillStyle = '#ffffff';
+          context.font = '700 22px system-ui, -apple-system, sans-serif';
+          context.fillText('17.74 : 1', leftMeterX + 12, meterY + 50);
+          context.fillStyle = 'rgba(255,255,255,0.68)';
+          context.font = '500 10px ui-monospace, monospace';
+          context.fillText('TEXT KONTRAST OK', leftMeterX + 12, meterY + 70);
+
+          // Right keyboard accessibility readout
+          context.fillStyle = 'rgba(59, 130, 246, 0.14)';
+          context.strokeStyle = 'rgba(96, 165, 250, 0.38)';
+          context.beginPath();
+          context.roundRect(rightMeterX, meterY, 140, 84, 10);
+          context.fill();
+          context.stroke();
+
+          context.fillStyle = '#93c5fd';
+          context.font = '700 10px ui-monospace, monospace';
+          context.fillText('TASTATUR-FOKUS', rightMeterX + 12, meterY + 22);
+          context.fillStyle = '#ffffff';
+          context.font = '700 18px system-ui, -apple-system, sans-serif';
+          context.fillText('Tab ⇥ 100%', rightMeterX + 12, meterY + 49);
+          context.fillStyle = 'rgba(255,255,255,0.68)';
+          context.font = '500 10px ui-monospace, monospace';
+          context.fillText('AUTO-FIX AKTIV', rightMeterX + 12, meterY + 70);
+          context.restore();
+        }
+      } else if (chapterIdx === 2) {
+        // SCENE 03: 0 ms Defer & Consent Mode v2 — Script lanes blocked until consent granted
+        const granted = chapterProgress >= 0.48;
+        const gateX = w * 0.24;
+        const lanes = [
+          { name: 'gtag.js (Analytics)', y: cy - 58 },
+          { name: 'ads_storage (Ads)', y: cy },
+          { name: 'pixel.js (Tracking)', y: cy + 58 },
+        ];
+
+        context.save();
+        // Vertical 0 ms Defer gate line on left side
+        if (!isCompact) {
+          context.strokeStyle = granted ? 'rgba(52, 211, 153, 0.55)' : 'rgba(245, 158, 11, 0.55)';
+          context.lineWidth = 2;
+          context.setLineDash([5, 5]);
+          context.beginPath();
+          context.moveTo(gateX, cy - 86);
+          context.lineTo(gateX, cy + 86);
+          context.stroke();
+          context.setLineDash([]);
+
+          context.fillStyle = granted ? '#6ee7b7' : '#fcd34d';
+          context.font = '700 10px ui-monospace, monospace';
+          context.fillText(granted ? 'GATE: GRANTED (v2)' : '0 MS DEFER GATE', gateX - 42, cy - 96);
+
+          lanes.forEach((lane, idx) => {
+            // Left track leading into gate
+            context.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+            context.lineWidth = 1.5;
+            context.beginPath();
+            context.moveTo(sitePadX + 20, lane.y);
+            context.lineTo(gateX, lane.y);
+            context.stroke();
+
+            // Right track from gate toward right edge (dim if blocked, glowing emerald if granted)
+            context.strokeStyle = granted ? 'rgba(52, 211, 153, 0.45)' : 'rgba(255, 255, 255, 0.05)';
+            context.beginPath();
+            context.moveTo(gateX, lane.y);
+            context.lineTo(w - sitePadX - 24, lane.y);
+            context.stroke();
+
+            // Moving packet dot
+            const packetT = granted
+              ? ((chapterProgress - 0.48) * 1.9 + idx * 0.22) % 1
+              : Math.min(0.92, (chapterProgress / 0.48 + idx * 0.18) % 0.92);
+            const dotX = granted
+              ? lerp(gateX, w - sitePadX - 30, packetT)
+              : lerp(sitePadX + 24, gateX - 8, packetT);
+
+            context.fillStyle = granted ? '#34d399' : '#fbbf24';
+            context.beginPath();
+            context.arc(dotX, lane.y, 4.5, 0, Math.PI * 2);
+            context.fill();
+
+            // Lane label
+            context.fillStyle = granted ? 'rgba(167, 243, 208, 0.9)' : 'rgba(255, 255, 255, 0.55)';
+            context.font = '600 10px ui-monospace, monospace';
+            context.fillText(
+              `${lane.name} · ${granted ? 'ACTIVE' : '0 ms BLOCKED'}`,
+              sitePadX + 24,
+              lane.y - 8
+            );
+          });
+        }
+        context.restore();
+      } else {
+        // SCENE 04: DSGVO Art. 7 Float-Widerruf — Floating reopen shield button in corner with sonar rings
+        const floatX = sitePadX + (isCompact ? 34 : 52);
+        const floatY = sitePadY + siteH - (isCompact ? 30 : 38);
+        const pulse = (chapterProgress * 2.2) % 1;
+
+        context.save();
+        // Expanding sonar rings around the floating cookie shield button
+        for (let r = 0; r < 2; r++) {
+          const p = (pulse + r * 0.5) % 1;
+          const radius = Math.max(1, 18 + p * 34);
+          context.strokeStyle = `rgba(96, 165, 250, ${(1 - p) * 0.55})`;
+          context.lineWidth = 1.5;
+          context.beginPath();
+          context.arc(floatX, floatY, radius, 0, Math.PI * 2);
+          context.stroke();
+        }
+
+        // Floating Cookie Button pill
+        const btnW = isCompact ? 136 : 164;
+        const btnH = 34;
+        context.fillStyle = '#0f172a';
+        context.strokeStyle = '#60a5fa';
+        context.lineWidth = 1.5;
+        context.beginPath();
+        context.roundRect(floatX - 18, floatY - btnH / 2, btnW, btnH, 999);
+        context.fill();
+        context.stroke();
+
+        // Mini shield icon circle
+        context.fillStyle = '#3b82f6';
+        context.beginPath();
+        context.arc(floatX, floatY, 9, 0, Math.PI * 2);
+        context.fill();
+
+        context.fillStyle = '#ffffff';
+        context.font = '600 11px system-ui, -apple-system, sans-serif';
+        context.fillText('Cookie-Einstellungen', floatX + 16, floatY + 4);
+
+        // Annotation arrow/label next to float button
+        if (!isCompact) {
+          context.fillStyle = '#93c5fd';
+          context.font = '600 10px ui-monospace, monospace';
+          context.fillText('Art. 7(3) DSGVO · 1-Klick Widerruf', floatX + btnW - 4, floatY + 4);
+        }
+        context.restore();
+      }
+
+      // 5. Center KlarGate Live Banner Card (clean, non-truncated, responsive)
+      let cardScale = 1;
+      let cardAlpha = 1;
+      let cardTargetX = cx;
+      let cardTargetY = cy + Math.sin(combined * Math.PI * 4) * 4;
+
+      if (chapterIdx === 3) {
+        // In Scene 04, banner saves & minimizes smoothly toward the Float button, then reopens
+        if (chapterProgress > 0.36 && chapterProgress < 0.78) {
+          const shrinkT = easeOutCubic((chapterProgress - 0.36) / 0.25);
+          cardScale = lerp(1, 0.32, shrinkT);
+          cardAlpha = lerp(1, 0.08, shrinkT);
+          cardTargetX = lerp(cx, sitePadX + 90, shrinkT);
+          cardTargetY = lerp(cy, sitePadY + siteH - 42, shrinkT);
+        } else if (chapterProgress >= 0.78) {
+          const reopenT = easeOutCubic((chapterProgress - 0.78) / 0.18);
+          cardScale = lerp(0.32, 1, reopenT);
+          cardAlpha = lerp(0.08, 1, reopenT);
+          cardTargetX = lerp(sitePadX + 90, cx, reopenT);
+          cardTargetY = lerp(sitePadY + siteH - 42, cy, reopenT);
+        }
+      }
+
+      const cardW = Math.min(w * (isCompact ? 0.88 : 0.56), 440);
+      const pad = isCompact ? 16 : 24;
+      const eyebrowYOffset = isCompact ? 24 : 32;
+      const titleYOffset = isCompact ? 46 : 58;
+      const subtitleStartOffset = isCompact ? 68 : 84;
+      const lineStep = isCompact ? 16 : 19;
+      const btnH = isCompact ? 32 : 36;
+
+      // Measure wrapped subtitle lines BEFORE computing card height so buttons never overlap text
+      context.font = `400 ${isCompact ? 11.5 : 13}px system-ui, -apple-system, sans-serif`;
+      const subtitleLines = wrapLines(chapter.subtitle, cardW - pad * 2).slice(0, 3);
+      const subtitleEndOffset = subtitleStartOffset + Math.max(1, subtitleLines.length) * lineStep;
+      const cardH = Math.max(isCompact ? 178 : 206, subtitleEndOffset + 14 + btnH + pad);
 
       context.save();
-      context.fillStyle = chapterIdx === 1 ? 'rgba(255, 255, 255, 0.96)' : 'rgba(15, 19, 28, 0.92)';
-      context.strokeStyle =
-        chapterIdx === 1 ? 'rgba(15, 17, 21, 0.18)' : 'rgba(255, 255, 255, 0.22)';
+      context.globalAlpha = cardAlpha;
+      context.translate(cardTargetX, cardTargetY);
+      context.scale(cardScale, cardScale);
+
+      const cardX = -cardW / 2;
+      const cardY = -cardH / 2;
+
+      // Soft elevation shadow
+      context.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      context.shadowBlur = 32;
+      context.shadowOffsetY = 14;
+
+      const isLightTheme = chapterIdx === 1;
+      context.fillStyle = isLightTheme ? 'rgba(255, 255, 255, 0.98)' : 'rgba(13, 18, 29, 0.95)';
+      context.strokeStyle = isLightTheme ? 'rgba(15, 17, 21, 0.16)' : 'rgba(147, 197, 253, 0.3)';
       context.lineWidth = 1.5;
       context.beginPath();
       context.roundRect(cardX, cardY, cardW, cardH, 16);
       context.fill();
+      context.shadowBlur = 0;
+      context.shadowOffsetY = 0;
       context.stroke();
 
-      const fg = chapterIdx === 1 ? '#0f1115' : '#ffffff';
-      const muted = chapterIdx === 1 ? 'rgba(15, 17, 21, 0.65)' : 'rgba(255, 255, 255, 0.68)';
+      const fg = isLightTheme ? '#0f1115' : '#ffffff';
+      const muted = isLightTheme ? 'rgba(15, 17, 21, 0.72)' : 'rgba(255, 255, 255, 0.74)';
 
-      // Card header line
-      context.fillStyle = '#3b82f6';
-      context.font = '600 11px ui-monospace, monospace';
-      context.fillText(`SCENE ${chapter.code} · LIVE ENGINE`, cardX + 24, cardY + 34);
+      // Card eyebrow
+      context.fillStyle = isLightTheme ? '#1d4ed8' : '#60a5fa';
+      context.font = `600 ${isCompact ? 9.5 : 11}px ui-monospace, monospace`;
+      context.fillText(`SCENE ${chapter.code} · LIVE ENGINE`, cardX + pad, cardY + eyebrowYOffset);
 
       // Card headline
       context.fillStyle = fg;
-      context.font = '700 19px system-ui, -apple-system, sans-serif';
-      context.fillText(chapter.title, cardX + 24, cardY + 66);
+      context.font = `700 ${isCompact ? 15 : 19}px system-ui, -apple-system, sans-serif`;
+      context.fillText(chapter.title, cardX + pad, cardY + titleYOffset);
 
-      // Card subline
+      // Wrapped multi-line subtitle (no truncation!)
       context.fillStyle = muted;
-      context.font = '400 13px system-ui, -apple-system, sans-serif';
-      const desc = chapter.subtitle;
-      context.fillText(desc.slice(0, 56), cardX + 24, cardY + 94);
+      context.font = `400 ${isCompact ? 11.5 : 13}px system-ui, -apple-system, sans-serif`;
+      subtitleLines.forEach((line, idx) => {
+        context.fillText(line, cardX + pad, cardY + subtitleStartOffset + idx * lineStep);
+      });
 
-      // Interactive simulated equal-weight buttons inside film frame
-      const btnY = cardY + cardH - 56;
-      const btnW = (cardW - 60) / 2;
-      context.fillStyle = chapterIdx === 1 ? '#0f1115' : 'rgba(255,255,255,0.12)';
+      // Equal-weight action buttons cleanly anchored to bottom of card
+      const btnY = cardY + cardH - pad - btnH;
+      const btnGap = isCompact ? 8 : 10;
+      const btnW = (cardW - pad * 2 - btnGap) / 2;
+      const leftBtnX = cardX + pad;
+      const rightBtnX = leftBtnX + btnW + btnGap;
+
+      // Reject button
+      context.fillStyle = isLightTheme ? '#0f1115' : 'rgba(255, 255, 255, 0.12)';
       context.beginPath();
-      context.roundRect(cardX + 24, btnY, btnW, 34, 8);
+      context.roundRect(leftBtnX, btnY, btnW, btnH, 9);
       context.fill();
 
-      context.fillStyle = chapterIdx === 1 ? '#1d4ed8' : '#ffffff';
+      // Accept button (pulses subtly when granted in Scene 03)
+      const acceptPulse = chapterIdx === 2 && chapterProgress >= 0.45 && chapterProgress <= 0.62;
+      context.fillStyle = isLightTheme ? '#1d4ed8' : acceptPulse ? '#34d399' : '#ffffff';
       context.beginPath();
-      context.roundRect(cardX + 36 + btnW, btnY, btnW, 34, 8);
+      context.roundRect(rightBtnX, btnY, btnW, btnH, 9);
       context.fill();
 
-      context.fillStyle = chapterIdx === 1 ? '#ffffff' : '#ffffff';
-      context.font = '600 12px system-ui, sans-serif';
-      context.fillText('Alle ablehnen', cardX + 24 + 16, btnY + 21);
+      // Animated WCAG focus ring in Scene 02
+      if (chapterIdx === 1) {
+        const focusRight = Math.floor(chapterProgress * 3) % 2 === 1;
+        const fx = focusRight ? rightBtnX : leftBtnX;
+        context.strokeStyle = '#2563eb';
+        context.lineWidth = 2.5;
+        context.beginPath();
+        context.roundRect(fx - 3, btnY - 3, btnW + 6, btnH + 6, 11);
+        context.stroke();
+      }
 
-      context.fillStyle = chapterIdx === 1 ? '#ffffff' : '#0b0d12';
-      context.fillText('Alle akzeptieren', cardX + 36 + btnW + 16, btnY + 21);
+      context.font = `600 ${isCompact ? 10.5 : 12}px system-ui, -apple-system, sans-serif`;
+      context.textAlign = 'center';
+      context.fillStyle = '#ffffff';
+      context.fillText('Alle ablehnen', leftBtnX + btnW / 2, btnY + btnH / 2 + 4);
+
+      context.fillStyle = isLightTheme ? '#ffffff' : '#0b0d12';
+      context.fillText('Alle akzeptieren', rightBtnX + btnW / 2, btnY + btnH / 2 + 4);
+      context.textAlign = 'left';
+
       context.restore();
 
       animId = requestAnimationFrame(drawScene);
@@ -323,7 +699,7 @@ export default function ShowreelStage() {
   }, []);
 
   const jumpToChapter = (idx: number) => {
-    progressRef.current = idx / 4 + 0.02;
+    progressRef.current = idx / CHAPTERS.length + 0.03;
     scrollBoostRef.current = 0;
     setActiveChapter(idx);
   };
@@ -332,7 +708,7 @@ export default function ShowreelStage() {
     <section
       ref={sectionRef}
       id="showreel"
-      aria-label="CookieShield Motion Showreel"
+      aria-label="KlarGate Motion Showreel"
       className="bg-[#090b10] px-4 py-12 text-white sm:px-8 sm:py-20"
     >
       <div className="mx-auto max-w-7xl">
@@ -342,7 +718,7 @@ export default function ShowreelStage() {
               Motion Architecture · Scroll-Interactive Reel
             </p>
             <h2 className="showreel-head-item mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-5xl">
-              So arbeitet CookieShield in Echtzeit.
+              So arbeitet KlarGate in Echtzeit.
             </h2>
           </div>
           <p className="showreel-head-item font-mono text-xs text-white/60 tabular-nums">
@@ -356,16 +732,16 @@ export default function ShowreelStage() {
             ref={frameRef}
             className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0b0d12] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] will-change-transform"
           >
-            <div className="relative aspect-[16/10] w-full sm:aspect-[16/8.2]">
+            <div className="relative aspect-[4/4.3] min-h-[340px] w-full sm:aspect-[16/8.2] sm:min-h-[420px]">
               <canvas ref={canvasRef} className="block h-full w-full" aria-hidden="true" />
 
               {/* Top Overlay Controls */}
-              <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-3 sm:inset-x-6 sm:top-6">
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#090b10]/75 px-3.5 py-1.5 backdrop-blur-md">
-                  <span className="font-mono text-xs font-semibold text-[#60a5fa]">
+              <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2 sm:inset-x-6 sm:top-6 sm:gap-3">
+                <div className="inline-flex min-w-0 max-w-[68%] items-center gap-2 rounded-full border border-white/15 bg-[#090b10]/80 px-3 py-1.5 backdrop-blur-md sm:max-w-none sm:px-3.5">
+                  <span className="shrink-0 font-mono text-xs font-semibold text-[#60a5fa]">
                     {CHAPTERS[activeChapter].code}
                   </span>
-                  <span className="text-xs font-medium text-white/90 sm:text-sm">
+                  <span className="truncate text-xs font-medium text-white/90 sm:text-sm">
                     {CHAPTERS[activeChapter].title}
                   </span>
                 </div>
@@ -374,7 +750,7 @@ export default function ShowreelStage() {
                   type="button"
                   onClick={() => setIsPlaying((p) => !p)}
                   aria-label={isPlaying ? 'Showreel pausieren' : 'Showreel abspielen'}
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-[#090b10]/80 px-4 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#090b10]"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-[#090b10]/85 px-3.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#090b10] sm:h-10 sm:gap-2 sm:px-4"
                 >
                   {isPlaying ? (
                     <>

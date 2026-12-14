@@ -25,13 +25,13 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
-const SITE_URL = process.env.APP_URL || 'https://cookieshield.app';
+const SITE_URL = process.env.APP_URL || 'https://klargate.app';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'CookieShield — 100% BITV & DSGVO Consent Studio',
-    template: '%s | CookieShield',
+    default: 'KlarGate — 100% BITV & DSGVO Consent Studio',
+    template: '%s | KlarGate',
   },
   description:
     'Design, translate, and export 100% BITV 2.0 and GDPR/DSGVO compliant cookie consent banners with live WCAG contrast verification and Firestore cloud sync.',
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     'Cookie Consent',
     'TDDDG',
     'Casian Blanaru',
-    'CookieShield',
+    'KlarGate',
   ],
   authors: [{ name: 'Casian Blanaru' }],
   creator: 'Casian Blanaru',
@@ -63,8 +63,8 @@ export const metadata: Metadata = {
     locale: 'de_DE',
     alternateLocale: ['en_US', 'fr_FR'],
     url: '/',
-    siteName: 'CookieShield',
-    title: 'CookieShield — 100% BITV & DSGVO Consent Studio',
+    siteName: 'KlarGate',
+    title: 'KlarGate — 100% BITV & DSGVO Consent Studio',
     description:
       'Design, translate, and export 100% BITV 2.0 and GDPR/DSGVO compliant cookie consent banners with zero-dependency website integration.',
     images: [
@@ -72,13 +72,13 @@ export const metadata: Metadata = {
         url: '/favicon/web-app-manifest-512x512.png',
         width: 512,
         height: 512,
-        alt: 'CookieShield Logo',
+        alt: 'KlarGate Logo',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'CookieShield — 100% BITV & DSGVO Consent Studio',
+    title: 'KlarGate — 100% BITV & DSGVO Consent Studio',
     description:
       'Design, translate, and export 100% BITV 2.0 and GDPR/DSGVO compliant cookie consent banners.',
     images: ['/favicon/web-app-manifest-512x512.png'],
@@ -98,7 +98,7 @@ export const viewport: Viewport = {
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'CookieShield',
+  name: 'KlarGate',
   applicationCategory: 'DeveloperApplication',
   operatingSystem: 'Web',
   description:

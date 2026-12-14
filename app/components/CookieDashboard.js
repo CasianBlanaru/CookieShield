@@ -5,6 +5,7 @@ import Link from 'next/link';
 import gsap from 'gsap';
 import BannerPreview from './BannerPreview';
 import AppPreloader from './AppPreloader';
+import BrandLogo from './BrandLogo';
 import { useFirebaseAuth } from './FirebaseProvider';
 import {
   DEFAULT_BANNER_SETTINGS,
@@ -44,6 +45,7 @@ import {
   CodeBracketIcon,
   ChevronDownIcon,
   SparklesIcon,
+  ArrowUturnLeftIcon,
 } from '@heroicons/react/24/outline';
 
 const THEME_PRESETS = [
@@ -115,9 +117,37 @@ const POSITION_MATRIX = [
 const INPUT_DARK =
   'w-full min-h-[42px] rounded-xl border border-white/10 bg-[#0b0d12] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 transition-colors focus:border-[#60a5fa] focus:outline-none';
 
-const LABEL_DARK = 'block text-xs font-semibold tracking-wide text-white/70 mb-1.5';
+function RevertButton({ canRevert, onClick, label = 'Rückgängig', title }) {
+  return (
+    <button
+      type="button"
+      disabled={!canRevert}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      title={title || (canRevert ? `${label} rückgängig machen` : 'Unverändert')}
+      aria-label={`${label} rückgängig machen`}
+      className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors ${
+        canRevert
+          ? 'border-[#60a5fa]/40 bg-[#3b82f6]/15 text-[#93c5fd] hover:bg-[#3b82f6]/35 hover:text-white cursor-pointer'
+          : 'border-white/8 bg-white/[0.02] text-white/25 cursor-default'
+      }`}
+    >
+      <ArrowUturnLeftIcon className="h-3.5 w-3.5" aria-hidden="true" />
+    </button>
+  );
+}
 
-function SwatchColorField({ id, label, value, onChange }) {
+function SwatchColorField({
+  id,
+  label,
+  value,
+  onChange,
+  canRevert = false,
+  onRevert,
+  revertTitle,
+}) {
   const safeHex = /^#[0-9a-fA-F]{6}$/.test(value) ? value : '#000000';
   return (
     <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0b0d12]/80 px-3 py-2.5 transition-colors focus-within:border-[#60a5fa]">
@@ -139,40 +169,53 @@ function SwatchColorField({ id, label, value, onChange }) {
         />
         <span className="truncate text-xs font-medium text-white/80">{label}</span>
       </div>
-      <input
-        type="text"
-        aria-label={`${label} hex value`}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-[74px] shrink-0 bg-transparent text-right font-mono text-xs text-white/95 focus:outline-none"
-      />
+      <div className="flex items-center gap-1.5 shrink-0">
+        <input
+          type="text"
+          aria-label={`${label} hex value`}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-[74px] shrink-0 bg-transparent text-right font-mono text-xs text-white/95 focus:outline-none"
+        />
+        {onRevert && (
+          <RevertButton
+            canRevert={canRevert}
+            onClick={onRevert}
+            label={label}
+            title={revertTitle}
+          />
+        )}
+      </div>
     </div>
   );
 }
 
-function AccordionSection({ title, defaultOpen = true, badge, children }) {
+function AccordionSection({ title, defaultOpen = true, badge, headerAction, children }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="border-t border-white/8 pt-4">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between py-1 text-left"
-      >
-        <span className="text-xs font-bold uppercase tracking-[0.12em] text-white/80">
-          {title}
-        </span>
-        <div className="flex items-center gap-2">
-          {badge && <span className="font-mono text-[11px] text-[#93c5fd]">{badge}</span>}
-          <ChevronDownIcon
-            className={`h-4 w-4 text-white/55 transition-transform duration-200 ${
-              open ? 'rotate-180' : ''
-            }`}
-            aria-hidden="true"
-          />
-        </div>
-      </button>
+      <div className="flex items-center justify-between gap-2 py-1">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="flex flex-1 items-center justify-between text-left"
+        >
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-white/80">
+            {title}
+          </span>
+          <div className="flex items-center gap-2">
+            {badge && <span className="font-mono text-[11px] text-[#93c5fd]">{badge}</span>}
+            <ChevronDownIcon
+              className={`h-4 w-4 text-white/55 transition-transform duration-200 ${
+                open ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </div>
+        </button>
+        {headerAction && <div className="shrink-0">{headerAction}</div>}
+      </div>
       {open && <div className="mt-3.5 space-y-4">{children}</div>}
     </div>
   );
@@ -189,9 +232,15 @@ export default function CookieDashboard() {
   const [projectDomain, setProjectDomain] = useState('nordwerk.studio');
   const [syncingCloud, setSyncingCloud] = useState(false);
 
+  const [savedSnapshot, setSavedSnapshot] = useState({
+    name: 'Main Website Banner',
+    domain: 'nordwerk.studio',
+    settings: DEFAULT_BANNER_SETTINGS,
+  });
+  const [undoStack, setUndoStack] = useState([]);
+
   const [hydrated, setHydrated] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [activeTab, setActiveTab] = useState('design');
   const [editLang, setEditLang] = useState('de');
   const [exportFormat, setExportFormat] = useState('standalone');
@@ -212,6 +261,14 @@ export default function CookieDashboard() {
 
   const fileInputRef = useRef(null);
   const studioRootRef = useRef(null);
+
+  const hasUnsavedChanges = useMemo(() => {
+    return (
+      projectName !== savedSnapshot.name ||
+      projectDomain !== savedSnapshot.domain ||
+      JSON.stringify(settings) !== JSON.stringify(savedSnapshot.settings)
+    );
+  }, [projectName, projectDomain, settings, savedSnapshot]);
 
   useEffect(() => {
     const prefersReduced =
@@ -242,21 +299,80 @@ export default function CookieDashboard() {
     setTimeout(() => setToast(null), 3200);
   };
 
+  const persistLocalDraft = (nextSettings, nextName = projectName, nextDomain = projectDomain) => {
+    try {
+      localStorage.setItem('banner_settings_v2', JSON.stringify(nextSettings));
+      localStorage.setItem(
+        'banner_meta_v2',
+        JSON.stringify({ name: nextName, domain: nextDomain })
+      );
+    } catch {
+      // Ignore quota errors
+    }
+  };
+
+  const pushUndoSnapshot = () => {
+    setUndoStack((prev) => [
+      ...prev.slice(-39),
+      { name: projectName, domain: projectDomain, settings },
+    ]);
+  };
+
+  const handleGlobalUndo = () => {
+    if (undoStack.length === 0) return;
+    const previous = undoStack[undoStack.length - 1];
+    setUndoStack((prev) => prev.slice(0, -1));
+    setProjectName(previous.name);
+    setProjectDomain(previous.domain);
+    setSettings(previous.settings);
+    persistLocalDraft(previous.settings, previous.name, previous.domain);
+    displayToast('Letzte Änderung rückgängig gemacht');
+  };
+
   useEffect(() => {
     try {
       const raw = localStorage.getItem('banner_settings_v2');
+      const rawMeta = localStorage.getItem('banner_meta_v2');
+      let loadedName = 'Main Website Banner';
+      let loadedDomain = 'nordwerk.studio';
+      let loadedSettings = DEFAULT_BANNER_SETTINGS;
+
+      if (rawMeta) {
+        const parsedMeta = JSON.parse(rawMeta);
+        if (parsedMeta?.name) loadedName = parsedMeta.name;
+        if (parsedMeta?.domain !== undefined) loadedDomain = parsedMeta.domain;
+      }
+
       if (raw) {
         const parsed = JSON.parse(raw);
-        setSettings((prev) => ({
-          ...prev,
+        loadedSettings = {
+          ...DEFAULT_BANNER_SETTINGS,
           ...parsed,
           translations: {
-            de: { ...prev.translations.de, ...(parsed.translations?.de || {}) },
-            en: { ...prev.translations.en, ...(parsed.translations?.en || {}) },
-            fr: { ...prev.translations.fr, ...(parsed.translations?.fr || {}) },
+            de: {
+              ...DEFAULT_BANNER_SETTINGS.translations.de,
+              ...(parsed.translations?.de || {}),
+            },
+            en: {
+              ...DEFAULT_BANNER_SETTINGS.translations.en,
+              ...(parsed.translations?.en || {}),
+            },
+            fr: {
+              ...DEFAULT_BANNER_SETTINGS.translations.fr,
+              ...(parsed.translations?.fr || {}),
+            },
           },
-        }));
+        };
       }
+
+      setProjectName(loadedName);
+      setProjectDomain(loadedDomain);
+      setSettings(loadedSettings);
+      setSavedSnapshot({
+        name: loadedName,
+        domain: loadedDomain,
+        settings: loadedSettings,
+      });
     } catch {
       // Ignore malformed local draft
     } finally {
@@ -284,11 +400,26 @@ export default function CookieDashboard() {
         setProjects(userBanners);
         if (userBanners.length > 0) {
           const first = userBanners[0];
+          const domainVal = first.domain || 'nordwerk.studio';
           setActiveBannerId(first.id);
           setProjectName(first.name);
-          setProjectDomain(first.domain || 'nordwerk.studio');
+          setProjectDomain(domainVal);
           setSettings(first.settings);
-          setHasUnsavedChanges(false);
+          setSavedSnapshot({
+            name: first.name,
+            domain: domainVal,
+            settings: first.settings,
+          });
+          setUndoStack([]);
+          try {
+            localStorage.setItem('banner_settings_v2', JSON.stringify(first.settings));
+            localStorage.setItem(
+              'banner_meta_v2',
+              JSON.stringify({ name: first.name, domain: domainVal })
+            );
+          } catch {
+            // Ignore quota errors
+          }
         }
       } catch {
         if (!cancelled) {
@@ -311,24 +442,17 @@ export default function CookieDashboard() {
     }
   }, [settings.forcedLang]);
 
-  const persistLocalDraft = (next) => {
-    try {
-      localStorage.setItem('banner_settings_v2', JSON.stringify(next));
-    } catch {
-      // Ignore quota errors
-    }
-  };
-
   const updateField = (name, value) => {
+    pushUndoSnapshot();
     setSettings((prev) => {
       const next = { ...prev, [name]: value };
       persistLocalDraft(next);
       return next;
     });
-    setHasUnsavedChanges(true);
   };
 
   const updateTranslation = (lang, field, value) => {
+    pushUndoSnapshot();
     setSettings((prev) => {
       const next = {
         ...prev,
@@ -343,10 +467,145 @@ export default function CookieDashboard() {
       persistLocalDraft(next);
       return next;
     });
-    setHasUnsavedChanges(true);
+  };
+
+  const isSameValue = (a, b) => {
+    if (a === b) return true;
+    if (typeof a === 'object' || typeof b === 'object') {
+      return JSON.stringify(a) === JSON.stringify(b);
+    }
+    return false;
+  };
+
+  const getFieldRevertMeta = (field) => {
+    const current = settings[field];
+    const saved = savedSnapshot.settings[field];
+    const fallback = DEFAULT_BANNER_SETTINGS[field];
+    if (!isSameValue(current, saved)) {
+      return {
+        canRevert: true,
+        target: saved,
+        title: 'Auf gespeicherten Stand zurücksetzen',
+      };
+    }
+    if (!isSameValue(current, fallback)) {
+      return {
+        canRevert: true,
+        target: fallback,
+        title: 'Auf Standard zurücksetzen',
+      };
+    }
+    return { canRevert: false, target: current, title: 'Unverändert' };
+  };
+
+  const revertField = (field) => {
+    const meta = getFieldRevertMeta(field);
+    if (!meta.canRevert) return;
+    pushUndoSnapshot();
+    setSettings((prev) => {
+      const next = { ...prev, [field]: meta.target };
+      persistLocalDraft(next);
+      return next;
+    });
+    if (field === 'bannerAnimation' || field === 'animationSpeed') {
+      setAnimationKey((k) => k + 1);
+    }
+    displayToast('Element zurückgesetzt');
+  };
+
+  const canRevertFields = (fields) =>
+    fields.some((f) => getFieldRevertMeta(f).canRevert);
+
+  const revertFields = (fields) => {
+    if (!canRevertFields(fields)) return;
+    pushUndoSnapshot();
+    const anyDiffFromSaved = fields.some(
+      (f) => !isSameValue(settings[f], savedSnapshot.settings[f])
+    );
+    setSettings((prev) => {
+      const next = { ...prev };
+      fields.forEach((f) => {
+        next[f] = anyDiffFromSaved
+          ? savedSnapshot.settings[f]
+          : DEFAULT_BANNER_SETTINGS[f];
+      });
+      persistLocalDraft(next);
+      return next;
+    });
+    displayToast('Bereich zurückgesetzt');
+  };
+
+  const getTranslationRevertMeta = (lang, field) => {
+    const current = settings.translations?.[lang]?.[field] || '';
+    const saved = savedSnapshot.settings.translations?.[lang]?.[field] || '';
+    const fallback = DEFAULT_BANNER_SETTINGS.translations?.[lang]?.[field] || '';
+    if (current !== saved) {
+      return {
+        canRevert: true,
+        target: saved,
+        title: 'Auf gespeicherten Stand zurücksetzen',
+      };
+    }
+    if (current !== fallback) {
+      return {
+        canRevert: true,
+        target: fallback,
+        title: 'Auf Standard zurücksetzen',
+      };
+    }
+    return { canRevert: false, target: current, title: 'Unverändert' };
+  };
+
+  const revertTranslationField = (lang, field) => {
+    const meta = getTranslationRevertMeta(lang, field);
+    if (!meta.canRevert) return;
+    pushUndoSnapshot();
+    setSettings((prev) => {
+      const next = {
+        ...prev,
+        translations: {
+          ...prev.translations,
+          [lang]: {
+            ...(prev.translations?.[lang] || {}),
+            [field]: meta.target,
+          },
+        },
+      };
+      persistLocalDraft(next);
+      return next;
+    });
+    displayToast('Übersetzung zurückgesetzt');
+  };
+
+  const getMetaRevert = (key) => {
+    const current = key === 'name' ? projectName : projectDomain;
+    const saved = key === 'name' ? savedSnapshot.name : savedSnapshot.domain;
+    const fallback = key === 'name' ? 'Main Website Banner' : 'nordwerk.studio';
+    if (current !== saved) {
+      return { canRevert: true, target: saved, title: 'Auf gespeicherten Stand zurücksetzen' };
+    }
+    if (current !== fallback) {
+      return { canRevert: true, target: fallback, title: 'Auf Standard zurücksetzen' };
+    }
+    return { canRevert: false, target: current, title: 'Unverändert' };
+  };
+
+  const revertMeta = (key) => {
+    const meta = getMetaRevert(key);
+    if (!meta.canRevert) return;
+    pushUndoSnapshot();
+    if (key === 'name') {
+      setProjectName(meta.target);
+      persistLocalDraft(settings, meta.target, projectDomain);
+    } else {
+      setProjectDomain(meta.target);
+      persistLocalDraft(settings, projectName, meta.target);
+    }
+    displayToast('Feld zurückgesetzt');
   };
 
   const applyPreset = (preset) => {
+    pushUndoSnapshot();
     setSettings((prev) => {
       const next = {
         ...prev,
@@ -361,11 +620,11 @@ export default function CookieDashboard() {
       persistLocalDraft(next);
       return next;
     });
-    setHasUnsavedChanges(true);
   };
 
   const toggleCategory = (category) => {
     if (category === 'necessary') return;
+    pushUndoSnapshot();
     setSettings((prev) => {
       const categories = prev.categories.includes(category)
         ? prev.categories.filter((c) => c !== category)
@@ -374,7 +633,6 @@ export default function CookieDashboard() {
       persistLocalDraft(next);
       return next;
     });
-    setHasUnsavedChanges(true);
   };
 
   const handleAddCookie = (e) => {
@@ -402,12 +660,18 @@ export default function CookieDashboard() {
   };
 
   const handleSelectProject = (project) => {
+    const domainVal = project.domain || 'nordwerk.studio';
     setActiveBannerId(project.id);
     setProjectName(project.name);
-    setProjectDomain(project.domain || 'nordwerk.studio');
+    setProjectDomain(domainVal);
     setSettings(project.settings);
-    persistLocalDraft(project.settings);
-    setHasUnsavedChanges(false);
+    setSavedSnapshot({
+      name: project.name,
+      domain: domainVal,
+      settings: project.settings,
+    });
+    setUndoStack([]);
+    persistLocalDraft(project.settings, project.name, domainVal);
   };
 
   const handleCreateNewProject = async () => {
@@ -445,6 +709,11 @@ export default function CookieDashboard() {
         setActiveBannerId(null);
         setProjectName('Main Website Banner');
         setProjectDomain('nordwerk.studio');
+        setSavedSnapshot({
+          name: 'Main Website Banner',
+          domain: 'nordwerk.studio',
+          settings: DEFAULT_BANNER_SETTINGS,
+        });
       }
       displayToast('Banner deleted from Firestore');
     } catch {
@@ -455,49 +724,78 @@ export default function CookieDashboard() {
   };
 
   const handleSave = async () => {
+    const normalizedName = projectName.trim() || 'Main Website Banner';
+    const normalizedDomain = projectDomain.trim();
+    if (normalizedName !== projectName) setProjectName(normalizedName);
+    if (normalizedDomain !== projectDomain) setProjectDomain(normalizedDomain);
+
     setSaving(true);
-    persistLocalDraft(settings);
+    persistLocalDraft(settings, normalizedName, normalizedDomain);
 
     if (!user) {
+      setSavedSnapshot({
+        name: normalizedName,
+        domain: normalizedDomain,
+        settings,
+      });
       setSaving(false);
-      setHasUnsavedChanges(false);
-      displayToast('Saved locally · Sign in to sync to Firestore');
+      displayToast('Lokal gespeichert · Für Firestore-Sync anmelden');
       return;
     }
 
     if (!isVerified) {
       setSaving(false);
-      displayToast('Saved locally · Verify your email to enable Firestore sync', 'error');
+      displayToast('Lokal gespeichert · E-Mail für Firestore-Sync bestätigen', 'error');
       return;
     }
 
     try {
+      await ensureUserProfiles(user);
       if (activeBannerId) {
-        await updateBannerConfig(activeBannerId, {
-          name: projectName,
-          domain: projectDomain,
-          settings,
-        });
-        setProjects((prev) =>
-          prev.map((p) =>
-            p.id === activeBannerId
-              ? { ...p, name: projectName, domain: projectDomain, settings }
-              : p
-          )
-        );
+        try {
+          await updateBannerConfig(activeBannerId, {
+            name: normalizedName,
+            domain: normalizedDomain,
+            settings,
+          });
+          setProjects((prev) =>
+            prev.map((p) =>
+              p.id === activeBannerId
+                ? { ...p, name: normalizedName, domain: normalizedDomain, settings }
+                : p
+            )
+          );
+        } catch (updateErr) {
+          const msg = updateErr instanceof Error ? updateErr.message : '';
+          if (msg.includes('No document to update') || msg.includes('not-found')) {
+            const recreated = await createBannerConfig(user.uid, {
+              name: normalizedName,
+              domain: normalizedDomain,
+              settings,
+            });
+            setProjects((prev) => [recreated, ...prev.filter((p) => p.id !== activeBannerId)]);
+            setActiveBannerId(recreated.id);
+          } else {
+            throw updateErr;
+          }
+        }
       } else {
         const created = await createBannerConfig(user.uid, {
-          name: projectName,
-          domain: projectDomain,
+          name: normalizedName,
+          domain: normalizedDomain,
           settings,
         });
         setProjects((prev) => [created, ...prev]);
         setActiveBannerId(created.id);
       }
-      setHasUnsavedChanges(false);
-      displayToast('Saved & synced to Firestore');
+      setSavedSnapshot({
+        name: normalizedName,
+        domain: normalizedDomain,
+        settings,
+      });
+      displayToast('Gespeichert & mit Firestore synchronisiert');
     } catch {
-      displayToast('Saved locally · Cloud sync permission check failed', 'error');
+      displayToast('Lokal gespeichert · Cloud-Sync fehlgeschlagen', 'error');
     } finally {
       setSaving(false);
     }
@@ -523,6 +821,7 @@ export default function CookieDashboard() {
   const fixContrast = () => {
     const fixedBannerText = suggestAccessibleForeground(settings.bannerBgColor);
     const fixedButtonText = suggestAccessibleForeground(settings.buttonBgColor);
+    pushUndoSnapshot();
     setSettings((prev) => {
       const next = {
         ...prev,
@@ -532,7 +831,6 @@ export default function CookieDashboard() {
       persistLocalDraft(next);
       return next;
     });
-    setHasUnsavedChanges(true);
     displayToast('BITV contrast automatically corrected');
   };
 
@@ -564,12 +862,12 @@ export default function CookieDashboard() {
 
   const activeExportFilename =
     exportFormat === 'standalone'
-      ? 'cookieshield.js'
+      ? 'klargate.js'
       : exportFormat === 'html'
-        ? 'cookieshield-embed.html'
+        ? 'klargate-embed.html'
         : exportFormat === 'react'
           ? 'CookieBanner.tsx'
-          : 'cookieshield-config.json';
+          : 'klargate-config.json';
 
   const copyExport = async () => {
     try {
@@ -602,6 +900,8 @@ export default function CookieDashboard() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result || '{}'));
+        pushUndoSnapshot();
+        const nextDomain = parsed.domain || projectDomain;
         setSettings((prev) => {
           const next = {
             ...prev,
@@ -634,14 +934,13 @@ export default function CookieDashboard() {
             cookies: Array.isArray(parsed.cookies) ? parsed.cookies : prev.cookies,
             translations: parsed.translations || prev.translations,
           };
-          persistLocalDraft(next);
+          persistLocalDraft(next, projectName, nextDomain);
           return next;
         });
         if (parsed.domain) setProjectDomain(parsed.domain);
-        setHasUnsavedChanges(true);
         displayToast('Configuration imported successfully');
       } catch {
-        displayToast('Invalid CookieShield JSON file', 'error');
+        displayToast('Invalid KlarGate JSON file', 'error');
       }
     };
     reader.readAsText(file);
@@ -654,7 +953,7 @@ export default function CookieDashboard() {
   return (
     <div
       ref={studioRootRef}
-      className="flex min-h-screen flex-col bg-[#0b0d12] text-white lg:h-screen lg:overflow-hidden"
+      className="flex min-h-screen flex-col overflow-x-clip bg-[#0b0d12] text-white lg:h-screen lg:overflow-hidden"
       style={{
         backgroundImage:
           'radial-gradient(ellipse 65% 45% at 68% 12%, rgba(37, 99, 235, 0.14), transparent 70%)',
@@ -668,26 +967,13 @@ export default function CookieDashboard() {
 
       {/* AIRY FLOATING 3-CAPSULE NAVIGATION BAR */}
       <header className="relative z-30 shrink-0 px-3 pt-3 pb-1 sm:px-5 sm:pt-4">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2 sm:gap-3">
           {/* Float Capsule 1: Brand Wordmark */}
           <Link
             href="/"
-            className="studio-float-enter inline-flex h-12 items-center gap-2.5 rounded-full border border-white/12 bg-[#131722]/90 px-4 text-white shadow-[0_10px_30px_-8px_rgba(0,0,0,0.5)] backdrop-blur-xl transition-colors hover:border-white/25 whitespace-nowrap shrink-0"
+            className="studio-float-enter inline-flex h-11 items-center rounded-full border border-white/12 bg-[#131722]/90 px-3.5 text-white shadow-[0_10px_30px_-8px_rgba(0,0,0,0.5)] backdrop-blur-xl transition-colors hover:border-white/25 whitespace-nowrap shrink-0 sm:h-12 sm:px-4"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M12 2.5L4.5 5.8V11.4C4.5 16.4 7.7 20.6 12 22C16.3 20.6 19.5 16.4 19.5 11.4V5.8L12 2.5Z"
-                fill="#ffffff"
-              />
-              <path
-                d="M9.5 12L11.2 13.7L14.8 10.1"
-                stroke="#0b0d12"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span className="font-display text-[15px] font-bold tracking-tight">CookieShield</span>
+            <BrandLogo size={20} variant="dark" />
           </Link>
 
           {/* Float Capsule 2: Segmented Studio Navigation */}
@@ -718,12 +1004,12 @@ export default function CookieDashboard() {
           </nav>
 
           {/* Float Capsule 3: Account & Save Action */}
-          <div className="studio-float-enter inline-flex h-12 items-center gap-1.5 rounded-full border border-white/12 bg-[#131722]/90 p-1.5 shadow-[0_10px_30px_-8px_rgba(0,0,0,0.5)] backdrop-blur-xl shrink-0">
+          <div className="studio-float-enter inline-flex h-11 items-center gap-1 rounded-full border border-white/12 bg-[#131722]/90 p-1 shadow-[0_10px_30px_-8px_rgba(0,0,0,0.5)] backdrop-blur-xl shrink-0 sm:h-12 sm:gap-1.5 sm:p-1.5">
             {user ? (
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-white/85 transition-colors hover:bg-white/[0.07] hover:text-white whitespace-nowrap shrink-0"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium text-white/85 transition-colors hover:bg-white/[0.07] hover:text-white whitespace-nowrap shrink-0 sm:px-3"
                 aria-label="Sign out of account"
               >
                 <ArrowRightOnRectangleIcon className="h-4 w-4" aria-hidden="true" />
@@ -734,23 +1020,36 @@ export default function CookieDashboard() {
             ) : (
               <Link
                 href="/login"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-white/85 transition-colors hover:bg-white/[0.07] hover:text-white whitespace-nowrap shrink-0"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium text-white/85 transition-colors hover:bg-white/[0.07] hover:text-white whitespace-nowrap shrink-0 sm:px-3.5"
+                aria-label="Sign in"
               >
                 <UserCircleIcon className="h-4 w-4" aria-hidden="true" />
-                <span>Sign in</span>
+                <span className="hidden sm:inline">Sign in</span>
               </Link>
             )}
             <button
               type="button"
+              onClick={handleGlobalUndo}
+              disabled={undoStack.length === 0}
+              title={undoStack.length > 0 ? 'Letzten Schritt rückgängig machen' : 'Keine Schritte zum Rückgängigmachen'}
+              aria-label="Letzten Schritt rückgängig machen"
+              className="hidden lg:inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-white/85 transition-colors hover:bg-white/[0.08] hover:text-white disabled:opacity-35 disabled:hover:bg-transparent whitespace-nowrap shrink-0"
+            >
+              <ArrowUturnLeftIcon className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden xl:inline">Rückgängig</span>
+            </button>
+            <button
+              type="button"
               onClick={handleSave}
               disabled={saving}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold transition-all active:scale-[0.97] disabled:opacity-60 whitespace-nowrap shrink-0 ${
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition-all active:scale-[0.97] disabled:opacity-60 whitespace-nowrap shrink-0 sm:px-4 sm:text-[13px] ${
                 hasUnsavedChanges
                   ? 'bg-[#3b82f6] text-white hover:bg-[#2563eb]'
                   : 'bg-white text-[#0b0d12] hover:bg-white/90'
               }`}
             >
-              {saving ? 'Saving...' : hasUnsavedChanges ? 'Save Changes' : 'Saved'}
+              <span className="sm:hidden">{saving ? '...' : hasUnsavedChanges ? 'Save' : 'Saved'}</span>
+              <span className="hidden sm:inline">{saving ? 'Saving...' : hasUnsavedChanges ? 'Save Changes' : 'Saved'}</span>
             </button>
           </div>
         </div>
@@ -879,31 +1178,51 @@ export default function CookieDashboard() {
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label htmlFor="projectName" className={LABEL_DARK}>
-                    Banner Name
-                  </label>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="projectName" className="text-xs font-semibold tracking-wide text-white/70">
+                      Banner Name
+                    </label>
+                    <RevertButton
+                      canRevert={getMetaRevert('name').canRevert}
+                      onClick={() => revertMeta('name')}
+                      label="Banner Name"
+                      title={getMetaRevert('name').title}
+                    />
+                  </div>
                   <input
                     id="projectName"
                     type="text"
                     value={projectName}
                     onChange={(e) => {
-                      setProjectName(e.target.value);
-                      setHasUnsavedChanges(true);
+                      const val = e.target.value;
+                      pushUndoSnapshot();
+                      setProjectName(val);
+                      persistLocalDraft(settings, val, projectDomain);
                     }}
                     className={INPUT_DARK}
                   />
                 </div>
                 <div>
-                  <label htmlFor="projectDomain" className={LABEL_DARK}>
-                    Target Domain
-                  </label>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="projectDomain" className="text-xs font-semibold tracking-wide text-white/70">
+                      Target Domain
+                    </label>
+                    <RevertButton
+                      canRevert={getMetaRevert('domain').canRevert}
+                      onClick={() => revertMeta('domain')}
+                      label="Target Domain"
+                      title={getMetaRevert('domain').title}
+                    />
+                  </div>
                   <input
                     id="projectDomain"
                     type="text"
                     value={projectDomain}
                     onChange={(e) => {
-                      setProjectDomain(e.target.value);
-                      setHasUnsavedChanges(true);
+                      const val = e.target.value;
+                      pushUndoSnapshot();
+                      setProjectDomain(val);
+                      persistLocalDraft(settings, projectName, val);
                     }}
                     className={`${INPUT_DARK} font-mono`}
                   />
@@ -952,7 +1271,35 @@ export default function CookieDashboard() {
                 </div>
 
                 {/* Theme Presets */}
-                <AccordionSection title="Theme Presets" defaultOpen={true}>
+                <AccordionSection
+                  title="Theme Presets"
+                  defaultOpen={true}
+                  headerAction={
+                    <RevertButton
+                      canRevert={canRevertFields([
+                        'bannerBgColor',
+                        'bannerTextColor',
+                        'buttonBgColor',
+                        'buttonTextColor',
+                        'linkColor',
+                        'activeColor',
+                        'borderStyle',
+                      ])}
+                      onClick={() =>
+                        revertFields([
+                          'bannerBgColor',
+                          'bannerTextColor',
+                          'buttonBgColor',
+                          'buttonTextColor',
+                          'linkColor',
+                          'activeColor',
+                          'borderStyle',
+                        ])
+                      }
+                      label="Theme Presets"
+                    />
+                  }
+                >
                   <div className="grid grid-cols-2 gap-2">
                     {THEME_PRESETS.map((preset) => {
                       const isCurrent =
@@ -983,53 +1330,102 @@ export default function CookieDashboard() {
                 </AccordionSection>
 
                 {/* Visual Layout & Spatial Position Matrix */}
-                <AccordionSection title="Layout & Spatial Grid" defaultOpen={true}>
-                  {/* 3 Visual Geometric Layout Cards */}
-                  <div className="grid grid-cols-3 gap-2">
-                    {LAYOUT_OPTIONS.map((opt) => {
-                      const active = settings.bannerLayout === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => updateField('bannerLayout', opt.id)}
-                          aria-pressed={active}
-                          className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 transition-all ${
-                            active
-                              ? 'border-[#60a5fa] bg-[#3b82f6]/15 text-white'
-                              : 'border-white/10 bg-[#0b0d12]/70 text-white/70 hover:border-white/25 hover:text-white'
-                          }`}
-                        >
-                          <svg viewBox="0 0 48 30" className="h-7 w-11" aria-hidden="true">
-                            <rect
-                              x="1"
-                              y="1"
-                              width="46"
-                              height="28"
-                              rx="4"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeOpacity="0.28"
-                            />
-                            {opt.id === 'modal' && (
-                              <rect x="13" y="7" width="22" height="16" rx="2.5" fill="currentColor" />
-                            )}
-                            {opt.id === 'floating-card' && (
-                              <rect x="25" y="12" width="18" height="13" rx="2" fill="currentColor" />
-                            )}
-                            {opt.id === 'bar' && (
-                              <rect x="4" y="20" width="40" height="6" rx="1.5" fill="currentColor" />
-                            )}
-                          </svg>
-                          <span className="text-xs font-semibold">{opt.label}</span>
-                        </button>
-                      );
-                    })}
+                <AccordionSection
+                  title="Layout & Spatial Grid"
+                  defaultOpen={true}
+                  headerAction={
+                    <RevertButton
+                      canRevert={canRevertFields([
+                        'bannerLayout',
+                        'bannerPosition',
+                        'borderStyle',
+                        'fontFamily',
+                        'buttonBorderRadius',
+                        'fontSize',
+                      ])}
+                      onClick={() =>
+                        revertFields([
+                          'bannerLayout',
+                          'bannerPosition',
+                          'borderStyle',
+                          'fontFamily',
+                          'buttonBorderRadius',
+                          'fontSize',
+                        ])
+                      }
+                      label="Layout & Spatial Grid"
+                    />
+                  }
+                >
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold tracking-wide text-white/70">
+                        Banner Layout
+                      </span>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('bannerLayout').canRevert}
+                        onClick={() => revertField('bannerLayout')}
+                        label="Banner Layout"
+                        title={getFieldRevertMeta('bannerLayout').title}
+                      />
+                    </div>
+                    {/* 3 Visual Geometric Layout Cards */}
+                    <div className="grid grid-cols-3 gap-2">
+                      {LAYOUT_OPTIONS.map((opt) => {
+                        const active = settings.bannerLayout === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => updateField('bannerLayout', opt.id)}
+                            aria-pressed={active}
+                            className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 transition-all ${
+                              active
+                                ? 'border-[#60a5fa] bg-[#3b82f6]/15 text-white'
+                                : 'border-white/10 bg-[#0b0d12]/70 text-white/70 hover:border-white/25 hover:text-white'
+                            }`}
+                          >
+                            <svg viewBox="0 0 48 30" className="h-7 w-11" aria-hidden="true">
+                              <rect
+                                x="1"
+                                y="1"
+                                width="46"
+                                height="28"
+                                rx="4"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeOpacity="0.28"
+                              />
+                              {opt.id === 'modal' && (
+                                <rect x="13" y="7" width="22" height="16" rx="2.5" fill="currentColor" />
+                              )}
+                              {opt.id === 'floating-card' && (
+                                <rect x="25" y="12" width="18" height="13" rx="2" fill="currentColor" />
+                              )}
+                              {opt.id === 'bar' && (
+                                <rect x="4" y="20" width="40" height="6" rx="1.5" fill="currentColor" />
+                              )}
+                            </svg>
+                            <span className="text-xs font-semibold">{opt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   {/* Interactive 6-Zone Spatial Screen Matrix */}
                   <div>
-                    <span className={LABEL_DARK}>Viewport Position</span>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold tracking-wide text-white/70">
+                        Viewport Position
+                      </span>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('bannerPosition').canRevert}
+                        onClick={() => revertField('bannerPosition')}
+                        label="Viewport Position"
+                        title={getFieldRevertMeta('bannerPosition').title}
+                      />
+                    </div>
                     <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-[#0b0d12]/80 p-2">
                       {POSITION_MATRIX.map((pos) => {
                         const active = settings.bannerPosition === pos.id;
@@ -1054,9 +1450,17 @@ export default function CookieDashboard() {
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label htmlFor="borderStyle" className={LABEL_DARK}>
-                        Surface Frame
-                      </label>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <label htmlFor="borderStyle" className="text-xs font-semibold tracking-wide text-white/70">
+                          Surface Frame
+                        </label>
+                        <RevertButton
+                          canRevert={getFieldRevertMeta('borderStyle').canRevert}
+                          onClick={() => revertField('borderStyle')}
+                          label="Surface Frame"
+                          title={getFieldRevertMeta('borderStyle').title}
+                        />
+                      </div>
                       <select
                         id="borderStyle"
                         value={settings.borderStyle}
@@ -1069,9 +1473,17 @@ export default function CookieDashboard() {
                       </select>
                     </div>
                     <div>
-                      <label htmlFor="fontFamily" className={LABEL_DARK}>
-                        Typography
-                      </label>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <label htmlFor="fontFamily" className="text-xs font-semibold tracking-wide text-white/70">
+                          Typography
+                        </label>
+                        <RevertButton
+                          canRevert={getFieldRevertMeta('fontFamily').canRevert}
+                          onClick={() => revertField('fontFamily')}
+                          label="Typography"
+                          title={getFieldRevertMeta('fontFamily').title}
+                        />
+                      </div>
                       <select
                         id="fontFamily"
                         value={settings.fontFamily}
@@ -1088,13 +1500,21 @@ export default function CookieDashboard() {
 
                   <div className="grid grid-cols-2 gap-3 pt-1">
                     <div>
-                      <div className="mb-1.5 flex items-center justify-between">
+                      <div className="mb-1.5 flex items-center justify-between gap-1.5">
                         <label htmlFor="buttonBorderRadius" className="text-xs font-medium text-white/70">
                           Radius
                         </label>
-                        <span className="font-mono text-xs text-white tabular-nums">
-                          {settings.buttonBorderRadius}px
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-xs text-white tabular-nums">
+                            {settings.buttonBorderRadius}px
+                          </span>
+                          <RevertButton
+                            canRevert={getFieldRevertMeta('buttonBorderRadius').canRevert}
+                            onClick={() => revertField('buttonBorderRadius')}
+                            label="Radius"
+                            title={getFieldRevertMeta('buttonBorderRadius').title}
+                          />
+                        </div>
                       </div>
                       <input
                         id="buttonBorderRadius"
@@ -1107,13 +1527,21 @@ export default function CookieDashboard() {
                       />
                     </div>
                     <div>
-                      <div className="mb-1.5 flex items-center justify-between">
+                      <div className="mb-1.5 flex items-center justify-between gap-1.5">
                         <label htmlFor="fontSize" className="text-xs font-medium text-white/70">
                           Size
                         </label>
-                        <span className="font-mono text-xs text-white tabular-nums">
-                          {settings.fontSize}px
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-xs text-white tabular-nums">
+                            {settings.fontSize}px
+                          </span>
+                          <RevertButton
+                            canRevert={getFieldRevertMeta('fontSize').canRevert}
+                            onClick={() => revertField('fontSize')}
+                            label="Size"
+                            title={getFieldRevertMeta('fontSize').title}
+                          />
+                        </div>
                       </div>
                       <input
                         id="fontSize"
@@ -1129,60 +1557,133 @@ export default function CookieDashboard() {
                 </AccordionSection>
 
                 {/* Surface & Action Colors */}
-                <AccordionSection title="Color Matrix" defaultOpen={false}>
+                <AccordionSection
+                  title="Color Matrix"
+                  defaultOpen={false}
+                  headerAction={
+                    <RevertButton
+                      canRevert={canRevertFields([
+                        'bannerBgColor',
+                        'bannerTextColor',
+                        'buttonBgColor',
+                        'buttonTextColor',
+                        'linkColor',
+                        'activeColor',
+                        'overlayBgColor',
+                      ])}
+                      onClick={() =>
+                        revertFields([
+                          'bannerBgColor',
+                          'bannerTextColor',
+                          'buttonBgColor',
+                          'buttonTextColor',
+                          'linkColor',
+                          'activeColor',
+                          'overlayBgColor',
+                        ])
+                      }
+                      label="Color Matrix"
+                    />
+                  }
+                >
                   <div className="grid grid-cols-1 gap-2">
                     <SwatchColorField
                       id="bannerBgColor"
                       label="Banner Surface"
                       value={settings.bannerBgColor}
                       onChange={(v) => updateField('bannerBgColor', v)}
+                      canRevert={getFieldRevertMeta('bannerBgColor').canRevert}
+                      onRevert={() => revertField('bannerBgColor')}
+                      revertTitle={getFieldRevertMeta('bannerBgColor').title}
                     />
                     <SwatchColorField
                       id="bannerTextColor"
                       label="Body Text"
                       value={settings.bannerTextColor}
                       onChange={(v) => updateField('bannerTextColor', v)}
+                      canRevert={getFieldRevertMeta('bannerTextColor').canRevert}
+                      onRevert={() => revertField('bannerTextColor')}
+                      revertTitle={getFieldRevertMeta('bannerTextColor').title}
                     />
                     <SwatchColorField
                       id="buttonBgColor"
                       label="Primary Button"
                       value={settings.buttonBgColor}
                       onChange={(v) => updateField('buttonBgColor', v)}
+                      canRevert={getFieldRevertMeta('buttonBgColor').canRevert}
+                      onRevert={() => revertField('buttonBgColor')}
+                      revertTitle={getFieldRevertMeta('buttonBgColor').title}
                     />
                     <SwatchColorField
                       id="buttonTextColor"
                       label="Button Label"
                       value={settings.buttonTextColor}
                       onChange={(v) => updateField('buttonTextColor', v)}
+                      canRevert={getFieldRevertMeta('buttonTextColor').canRevert}
+                      onRevert={() => revertField('buttonTextColor')}
+                      revertTitle={getFieldRevertMeta('buttonTextColor').title}
                     />
                     <SwatchColorField
                       id="linkColor"
                       label="Links"
                       value={settings.linkColor}
                       onChange={(v) => updateField('linkColor', v)}
+                      canRevert={getFieldRevertMeta('linkColor').canRevert}
+                      onRevert={() => revertField('linkColor')}
+                      revertTitle={getFieldRevertMeta('linkColor').title}
                     />
                     <SwatchColorField
                       id="activeColor"
                       label="Focus & Switches"
                       value={settings.activeColor}
                       onChange={(v) => updateField('activeColor', v)}
+                      canRevert={getFieldRevertMeta('activeColor').canRevert}
+                      onRevert={() => revertField('activeColor')}
+                      revertTitle={getFieldRevertMeta('activeColor').title}
                     />
                     <SwatchColorField
                       id="overlayBgColor"
                       label="Backdrop Scrim"
                       value={settings.overlayBgColor}
                       onChange={(v) => updateField('overlayBgColor', v)}
+                      canRevert={getFieldRevertMeta('overlayBgColor').canRevert}
+                      onRevert={() => revertField('overlayBgColor')}
+                      revertTitle={getFieldRevertMeta('overlayBgColor').title}
                     />
                   </div>
                 </AccordionSection>
 
                 {/* Motion & Backdrop */}
-                <AccordionSection title="Motion & Backdrop" defaultOpen={false}>
+                <AccordionSection
+                  title="Motion & Backdrop"
+                  defaultOpen={false}
+                  headerAction={
+                    <RevertButton
+                      canRevert={canRevertFields([
+                        'bannerAnimation',
+                        'animationSpeed',
+                        'overlayBlur',
+                      ])}
+                      onClick={() =>
+                        revertFields(['bannerAnimation', 'animationSpeed', 'overlayBlur'])
+                      }
+                      label="Motion & Backdrop"
+                    />
+                  }
+                >
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label htmlFor="bannerAnimation" className={LABEL_DARK}>
-                        Entrance
-                      </label>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <label htmlFor="bannerAnimation" className="text-xs font-semibold tracking-wide text-white/70">
+                          Entrance
+                        </label>
+                        <RevertButton
+                          canRevert={getFieldRevertMeta('bannerAnimation').canRevert}
+                          onClick={() => revertField('bannerAnimation')}
+                          label="Entrance"
+                          title={getFieldRevertMeta('bannerAnimation').title}
+                        />
+                      </div>
                       <select
                         id="bannerAnimation"
                         value={settings.bannerAnimation}
@@ -1201,9 +1702,17 @@ export default function CookieDashboard() {
                       </select>
                     </div>
                     <div>
-                      <label htmlFor="animationSpeed" className={LABEL_DARK}>
-                        Speed
-                      </label>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <label htmlFor="animationSpeed" className="text-xs font-semibold tracking-wide text-white/70">
+                          Speed
+                        </label>
+                        <RevertButton
+                          canRevert={getFieldRevertMeta('animationSpeed').canRevert}
+                          onClick={() => revertField('animationSpeed')}
+                          label="Speed"
+                          title={getFieldRevertMeta('animationSpeed').title}
+                        />
+                      </div>
                       <select
                         id="animationSpeed"
                         value={settings.animationSpeed}
@@ -1219,26 +1728,34 @@ export default function CookieDashboard() {
                       </select>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between pt-1">
+                  <div className="flex items-center justify-between gap-2 pt-1">
                     <label htmlFor="overlayBlurToggle" className="text-[13px] font-medium text-white/85">
                       Backdrop Blur
                     </label>
-                    <button
-                      id="overlayBlurToggle"
-                      type="button"
-                      role="switch"
-                      aria-checked={settings.overlayBlur}
-                      onClick={() => updateField('overlayBlur', !settings.overlayBlur)}
-                      className={`relative inline-flex h-6 w-10 items-center rounded-full transition-colors ${
-                        settings.overlayBlur ? 'bg-[#3b82f6]' : 'bg-white/20'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
-                          settings.overlayBlur ? 'translate-x-5' : 'translate-x-0.5'
-                        }`}
+                    <div className="flex items-center gap-2">
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('overlayBlur').canRevert}
+                        onClick={() => revertField('overlayBlur')}
+                        label="Backdrop Blur"
+                        title={getFieldRevertMeta('overlayBlur').title}
                       />
-                    </button>
+                      <button
+                        id="overlayBlurToggle"
+                        type="button"
+                        role="switch"
+                        aria-checked={settings.overlayBlur}
+                        onClick={() => updateField('overlayBlur', !settings.overlayBlur)}
+                        className={`relative inline-flex h-6 w-10 items-center rounded-full transition-colors ${
+                          settings.overlayBlur ? 'bg-[#3b82f6]' : 'bg-white/20'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
+                            settings.overlayBlur ? 'translate-x-5' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </button>
+                    </div>
                   </div>
                 </AccordionSection>
 
@@ -1247,83 +1764,144 @@ export default function CookieDashboard() {
                   title="Floating Cookie Button"
                   defaultOpen={true}
                   badge={(settings.showFloatButton ?? true) ? 'ON' : 'OFF'}
+                  headerAction={
+                    <RevertButton
+                      canRevert={canRevertFields([
+                        'showFloatButton',
+                        'floatButtonStyle',
+                        'floatButtonPosition',
+                        'floatButtonLabel',
+                      ])}
+                      onClick={() =>
+                        revertFields([
+                          'showFloatButton',
+                          'floatButtonStyle',
+                          'floatButtonPosition',
+                          'floatButtonLabel',
+                        ])
+                      }
+                      label="Floating Cookie Button"
+                    />
+                  }
                 >
                   <div className="flex items-center justify-between gap-2">
                     <label htmlFor="showFloatButtonToggle" className="text-[13px] text-white/85">
                       DSGVO Art. 7 Reopen Trigger
                     </label>
-                    <button
-                      id="showFloatButtonToggle"
-                      type="button"
-                      role="switch"
-                      aria-checked={settings.showFloatButton ?? true}
-                      onClick={() => updateField('showFloatButton', !(settings.showFloatButton ?? true))}
-                      className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
-                        (settings.showFloatButton ?? true) ? 'bg-[#3b82f6]' : 'bg-white/20'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
-                          (settings.showFloatButton ?? true) ? 'translate-x-5' : 'translate-x-0.5'
-                        }`}
+                    <div className="flex items-center gap-2">
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('showFloatButton').canRevert}
+                        onClick={() => revertField('showFloatButton')}
+                        label="DSGVO Art. 7 Reopen Trigger"
+                        title={getFieldRevertMeta('showFloatButton').title}
                       />
-                    </button>
+                      <button
+                        id="showFloatButtonToggle"
+                        type="button"
+                        role="switch"
+                        aria-checked={settings.showFloatButton ?? true}
+                        onClick={() => updateField('showFloatButton', !(settings.showFloatButton ?? true))}
+                        className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
+                          (settings.showFloatButton ?? true) ? 'bg-[#3b82f6]' : 'bg-white/20'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
+                            (settings.showFloatButton ?? true) ? 'translate-x-5' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </button>
+                    </div>
                   </div>
 
                   {(settings.showFloatButton ?? true) && (
                     <div className="space-y-3">
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {[
-                          { id: 'shield', label: 'Shield' },
-                          { id: 'pill', label: 'Pill' },
-                          { id: 'minimal', label: 'Minimal' },
-                        ].map((st) => {
-                          const active = (settings.floatButtonStyle || 'shield') === st.id;
-                          return (
-                            <button
-                              key={st.id}
-                              type="button"
-                              onClick={() => updateField('floatButtonStyle', st.id)}
-                              className={`min-h-[38px] rounded-lg border text-xs font-semibold transition-all ${
-                                active
-                                  ? 'border-white bg-white text-[#0b0d12]'
-                                  : 'border-white/10 bg-[#0b0d12]/70 text-white/75 hover:text-white'
-                              }`}
-                            >
-                              {st.label}
-                            </button>
-                          );
-                        })}
+                      <div>
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold tracking-wide text-white/70">
+                            Float Style
+                          </span>
+                          <RevertButton
+                            canRevert={getFieldRevertMeta('floatButtonStyle').canRevert}
+                            onClick={() => revertField('floatButtonStyle')}
+                            label="Float Style"
+                            title={getFieldRevertMeta('floatButtonStyle').title}
+                          />
+                        </div>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {[
+                            { id: 'shield', label: 'Shield' },
+                            { id: 'pill', label: 'Pill' },
+                            { id: 'minimal', label: 'Minimal' },
+                          ].map((st) => {
+                            const active = (settings.floatButtonStyle || 'shield') === st.id;
+                            return (
+                              <button
+                                key={st.id}
+                                type="button"
+                                onClick={() => updateField('floatButtonStyle', st.id)}
+                                className={`min-h-[38px] rounded-lg border text-xs font-semibold transition-all ${
+                                  active
+                                    ? 'border-white bg-white text-[#0b0d12]'
+                                    : 'border-white/10 bg-[#0b0d12]/70 text-white/75 hover:text-white'
+                                }`}
+                              >
+                                {st.label}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {[
-                          { id: 'bottom-left', label: 'Bottom Left' },
-                          { id: 'bottom-right', label: 'Bottom Right' },
-                        ].map((pos) => {
-                          const active = (settings.floatButtonPosition || 'bottom-left') === pos.id;
-                          return (
-                            <button
-                              key={pos.id}
-                              type="button"
-                              onClick={() => updateField('floatButtonPosition', pos.id)}
-                              className={`min-h-[38px] rounded-lg border text-xs font-semibold transition-all ${
-                                active
-                                  ? 'border-[#60a5fa] bg-[#3b82f6]/20 text-white'
-                                  : 'border-white/10 bg-[#0b0d12]/70 text-white/75 hover:text-white'
-                              }`}
-                            >
-                              {pos.label}
-                            </button>
-                          );
-                        })}
+                      <div>
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold tracking-wide text-white/70">
+                            Float Position
+                          </span>
+                          <RevertButton
+                            canRevert={getFieldRevertMeta('floatButtonPosition').canRevert}
+                            onClick={() => revertField('floatButtonPosition')}
+                            label="Float Position"
+                            title={getFieldRevertMeta('floatButtonPosition').title}
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {[
+                            { id: 'bottom-left', label: 'Bottom Left' },
+                            { id: 'bottom-right', label: 'Bottom Right' },
+                          ].map((pos) => {
+                            const active = (settings.floatButtonPosition || 'bottom-left') === pos.id;
+                            return (
+                              <button
+                                key={pos.id}
+                                type="button"
+                                onClick={() => updateField('floatButtonPosition', pos.id)}
+                                className={`min-h-[38px] rounded-lg border text-xs font-semibold transition-all ${
+                                  active
+                                    ? 'border-[#60a5fa] bg-[#3b82f6]/20 text-white'
+                                    : 'border-white/10 bg-[#0b0d12]/70 text-white/75 hover:text-white'
+                                }`}
+                              >
+                                {pos.label}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
 
                       <div className="flex items-end gap-2">
                         <div className="flex-1">
-                          <label htmlFor="floatButtonLabel" className={LABEL_DARK}>
-                            Label (ARIA &amp; Text)
-                          </label>
+                          <div className="mb-1.5 flex items-center justify-between gap-2">
+                            <label htmlFor="floatButtonLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                              Label (ARIA &amp; Text)
+                            </label>
+                            <RevertButton
+                              canRevert={getFieldRevertMeta('floatButtonLabel').canRevert}
+                              onClick={() => revertField('floatButtonLabel')}
+                              label="Label"
+                              title={getFieldRevertMeta('floatButtonLabel').title}
+                            />
+                          </div>
                           <input
                             id="floatButtonLabel"
                             type="text"
@@ -1360,9 +1938,17 @@ export default function CookieDashboard() {
                 </div>
 
                 <div>
-                  <label htmlFor="bannerMessage" className={LABEL_DARK}>
-                    Banner Message (Default Fallback)
-                  </label>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="bannerMessage" className="text-xs font-semibold tracking-wide text-white/70">
+                      Banner Message (Default Fallback)
+                    </label>
+                    <RevertButton
+                      canRevert={getFieldRevertMeta('bannerMessage').canRevert}
+                      onClick={() => revertField('bannerMessage')}
+                      label="Banner Message"
+                      title={getFieldRevertMeta('bannerMessage').title}
+                    />
+                  </div>
                   <textarea
                     id="bannerMessage"
                     rows={3}
@@ -1374,9 +1960,17 @@ export default function CookieDashboard() {
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label htmlFor="acceptAllLabel" className={LABEL_DARK}>
-                      Accept All
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="acceptAllLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        Accept All
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('acceptAllLabel').canRevert}
+                        onClick={() => revertField('acceptAllLabel')}
+                        label="Accept All"
+                        title={getFieldRevertMeta('acceptAllLabel').title}
+                      />
+                    </div>
                     <input
                       id="acceptAllLabel"
                       type="text"
@@ -1386,9 +1980,17 @@ export default function CookieDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="denyAllLabel" className={LABEL_DARK}>
-                      Reject All
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="denyAllLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        Reject All
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('denyAllLabel').canRevert}
+                        onClick={() => revertField('denyAllLabel')}
+                        label="Reject All"
+                        title={getFieldRevertMeta('denyAllLabel').title}
+                      />
+                    </div>
                     <input
                       id="denyAllLabel"
                       type="text"
@@ -1398,9 +2000,17 @@ export default function CookieDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="settingsLabel" className={LABEL_DARK}>
-                      Preferences
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="settingsLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        Preferences
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('settingsLabel').canRevert}
+                        onClick={() => revertField('settingsLabel')}
+                        label="Preferences"
+                        title={getFieldRevertMeta('settingsLabel').title}
+                      />
+                    </div>
                     <input
                       id="settingsLabel"
                       type="text"
@@ -1410,9 +2020,17 @@ export default function CookieDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="saveLabel" className={LABEL_DARK}>
-                      Save Button
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="saveLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        Save Button
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('saveLabel').canRevert}
+                        onClick={() => revertField('saveLabel')}
+                        label="Save Button"
+                        title={getFieldRevertMeta('saveLabel').title}
+                      />
+                    </div>
                     <input
                       id="saveLabel"
                       type="text"
@@ -1425,9 +2043,17 @@ export default function CookieDashboard() {
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label htmlFor="privacyUrl" className={LABEL_DARK}>
-                      Datenschutz URL
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="privacyUrl" className="text-xs font-semibold tracking-wide text-white/70">
+                        Datenschutz URL
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('privacyUrl').canRevert}
+                        onClick={() => revertField('privacyUrl')}
+                        label="Datenschutz URL"
+                        title={getFieldRevertMeta('privacyUrl').title}
+                      />
+                    </div>
                     <input
                       id="privacyUrl"
                       type="text"
@@ -1437,9 +2063,17 @@ export default function CookieDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="imprintUrl" className={LABEL_DARK}>
-                      Impressum URL
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="imprintUrl" className="text-xs font-semibold tracking-wide text-white/70">
+                        Impressum URL
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('imprintUrl').canRevert}
+                        onClick={() => revertField('imprintUrl')}
+                        label="Impressum URL"
+                        title={getFieldRevertMeta('imprintUrl').title}
+                      />
+                    </div>
                     <input
                       id="imprintUrl"
                       type="text"
@@ -1451,9 +2085,17 @@ export default function CookieDashboard() {
                 </div>
 
                 <div>
-                  <label htmlFor="cookiePolicyText" className={LABEL_DARK}>
-                    Cookie Policy Intro
-                  </label>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="cookiePolicyText" className="text-xs font-semibold tracking-wide text-white/70">
+                      Cookie Policy Intro
+                    </label>
+                    <RevertButton
+                      canRevert={getFieldRevertMeta('cookiePolicyText').canRevert}
+                      onClick={() => revertField('cookiePolicyText')}
+                      label="Cookie Policy Intro"
+                      title={getFieldRevertMeta('cookiePolicyText').title}
+                    />
+                  </div>
                   <textarea
                     id="cookiePolicyText"
                     rows={3}
@@ -1464,9 +2106,17 @@ export default function CookieDashboard() {
                 </div>
 
                 <div>
-                  <label htmlFor="cookieDescriptionText" className={LABEL_DARK}>
-                    Cookie Explanation
-                  </label>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="cookieDescriptionText" className="text-xs font-semibold tracking-wide text-white/70">
+                      Cookie Explanation
+                    </label>
+                    <RevertButton
+                      canRevert={getFieldRevertMeta('cookieDescriptionText').canRevert}
+                      onClick={() => revertField('cookieDescriptionText')}
+                      label="Cookie Explanation"
+                      title={getFieldRevertMeta('cookieDescriptionText').title}
+                    />
+                  </div>
                   <textarea
                     id="cookieDescriptionText"
                     rows={3}
@@ -1478,9 +2128,17 @@ export default function CookieDashboard() {
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label htmlFor="settingsTabLabel" className={LABEL_DARK}>
-                      Settings Tab
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="settingsTabLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        Settings Tab
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('settingsTabLabel').canRevert}
+                        onClick={() => revertField('settingsTabLabel')}
+                        label="Settings Tab"
+                        title={getFieldRevertMeta('settingsTabLabel').title}
+                      />
+                    </div>
                     <input
                       id="settingsTabLabel"
                       type="text"
@@ -1490,9 +2148,17 @@ export default function CookieDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="cookiesTabLabel" className={LABEL_DARK}>
-                      Cookies Tab
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="cookiesTabLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        Cookies Tab
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('cookiesTabLabel').canRevert}
+                        onClick={() => revertField('cookiesTabLabel')}
+                        label="Cookies Tab"
+                        title={getFieldRevertMeta('cookiesTabLabel').title}
+                      />
+                    </div>
                     <input
                       id="cookiesTabLabel"
                       type="text"
@@ -1502,9 +2168,17 @@ export default function CookieDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="policyTabLabel" className={LABEL_DARK}>
-                      Policy Tab
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="policyTabLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        Policy Tab
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('policyTabLabel').canRevert}
+                        onClick={() => revertField('policyTabLabel')}
+                        label="Policy Tab"
+                        title={getFieldRevertMeta('policyTabLabel').title}
+                      />
+                    </div>
                     <input
                       id="policyTabLabel"
                       type="text"
@@ -1514,9 +2188,17 @@ export default function CookieDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="myDataTabLabel" className={LABEL_DARK}>
-                      Rights Tab
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="myDataTabLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        Rights Tab
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('myDataTabLabel').canRevert}
+                        onClick={() => revertField('myDataTabLabel')}
+                        label="Rights Tab"
+                        title={getFieldRevertMeta('myDataTabLabel').title}
+                      />
+                    </div>
                     <input
                       id="myDataTabLabel"
                       type="text"
@@ -1540,9 +2222,17 @@ export default function CookieDashboard() {
                 </div>
 
                 <div>
-                  <label htmlFor="forcedLang" className={LABEL_DARK}>
-                    Default Language Detection
-                  </label>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="forcedLang" className="text-xs font-semibold tracking-wide text-white/70">
+                      Default Language Detection
+                    </label>
+                    <RevertButton
+                      canRevert={getFieldRevertMeta('forcedLang').canRevert}
+                      onClick={() => revertField('forcedLang')}
+                      label="Default Language Detection"
+                      title={getFieldRevertMeta('forcedLang').title}
+                    />
+                  </div>
                   <select
                     id="forcedLang"
                     value={settings.forcedLang}
@@ -1581,9 +2271,17 @@ export default function CookieDashboard() {
                 </div>
 
                 <div>
-                  <label htmlFor="lang-weUseCookies" className={LABEL_DARK}>
-                    Headline ({editLang.toUpperCase()})
-                  </label>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="lang-weUseCookies" className="text-xs font-semibold tracking-wide text-white/70">
+                      Headline ({editLang.toUpperCase()})
+                    </label>
+                    <RevertButton
+                      canRevert={getTranslationRevertMeta(editLang, 'weUseCookies').canRevert}
+                      onClick={() => revertTranslationField(editLang, 'weUseCookies')}
+                      label={`Headline (${editLang.toUpperCase()})`}
+                      title={getTranslationRevertMeta(editLang, 'weUseCookies').title}
+                    />
+                  </div>
                   <input
                     id="lang-weUseCookies"
                     type="text"
@@ -1594,9 +2292,17 @@ export default function CookieDashboard() {
                 </div>
 
                 <div>
-                  <label htmlFor="lang-bannerMessage" className={LABEL_DARK}>
-                    Banner Message ({editLang.toUpperCase()})
-                  </label>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="lang-bannerMessage" className="text-xs font-semibold tracking-wide text-white/70">
+                      Banner Message ({editLang.toUpperCase()})
+                    </label>
+                    <RevertButton
+                      canRevert={getTranslationRevertMeta(editLang, 'bannerMessage').canRevert}
+                      onClick={() => revertTranslationField(editLang, 'bannerMessage')}
+                      label={`Banner Message (${editLang.toUpperCase()})`}
+                      title={getTranslationRevertMeta(editLang, 'bannerMessage').title}
+                    />
+                  </div>
                   <textarea
                     id="lang-bannerMessage"
                     rows={3}
@@ -1608,9 +2314,17 @@ export default function CookieDashboard() {
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label htmlFor="lang-accept" className={LABEL_DARK}>
-                      Accept All
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="lang-accept" className="text-xs font-semibold tracking-wide text-white/70">
+                        Accept All
+                      </label>
+                      <RevertButton
+                        canRevert={getTranslationRevertMeta(editLang, 'acceptAllLabel').canRevert}
+                        onClick={() => revertTranslationField(editLang, 'acceptAllLabel')}
+                        label={`Accept All (${editLang.toUpperCase()})`}
+                        title={getTranslationRevertMeta(editLang, 'acceptAllLabel').title}
+                      />
+                    </div>
                     <input
                       id="lang-accept"
                       type="text"
@@ -1620,9 +2334,17 @@ export default function CookieDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="lang-deny" className={LABEL_DARK}>
-                      Reject All
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="lang-deny" className="text-xs font-semibold tracking-wide text-white/70">
+                        Reject All
+                      </label>
+                      <RevertButton
+                        canRevert={getTranslationRevertMeta(editLang, 'denyAllLabel').canRevert}
+                        onClick={() => revertTranslationField(editLang, 'denyAllLabel')}
+                        label={`Reject All (${editLang.toUpperCase()})`}
+                        title={getTranslationRevertMeta(editLang, 'denyAllLabel').title}
+                      />
+                    </div>
                     <input
                       id="lang-deny"
                       type="text"
@@ -1632,9 +2354,17 @@ export default function CookieDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="lang-settings" className={LABEL_DARK}>
-                      Preferences
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="lang-settings" className="text-xs font-semibold tracking-wide text-white/70">
+                        Preferences
+                      </label>
+                      <RevertButton
+                        canRevert={getTranslationRevertMeta(editLang, 'settingsLabel').canRevert}
+                        onClick={() => revertTranslationField(editLang, 'settingsLabel')}
+                        label={`Preferences (${editLang.toUpperCase()})`}
+                        title={getTranslationRevertMeta(editLang, 'settingsLabel').title}
+                      />
+                    </div>
                     <input
                       id="lang-settings"
                       type="text"
@@ -1644,9 +2374,17 @@ export default function CookieDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="lang-save" className={LABEL_DARK}>
-                      Save
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="lang-save" className="text-xs font-semibold tracking-wide text-white/70">
+                        Save
+                      </label>
+                      <RevertButton
+                        canRevert={getTranslationRevertMeta(editLang, 'saveLabel').canRevert}
+                        onClick={() => revertTranslationField(editLang, 'saveLabel')}
+                        label={`Save (${editLang.toUpperCase()})`}
+                        title={getTranslationRevertMeta(editLang, 'saveLabel').title}
+                      />
+                    </div>
                     <input
                       id="lang-save"
                       type="text"
@@ -1672,7 +2410,7 @@ export default function CookieDashboard() {
                 </div>
 
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between py-1">
+                  <div className="flex items-center justify-between gap-2 py-1">
                     <div>
                       <label htmlFor="equalButtonsToggle" className="text-[13px] font-semibold text-white">
                         Equal-Weight Buttons
@@ -1681,25 +2419,33 @@ export default function CookieDashboard() {
                         TDDDG/DSGVO equal prominence for Reject &amp; Accept
                       </p>
                     </div>
-                    <button
-                      id="equalButtonsToggle"
-                      type="button"
-                      role="switch"
-                      aria-checked={settings.equalButtons}
-                      onClick={() => updateField('equalButtons', !settings.equalButtons)}
-                      className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
-                        settings.equalButtons ? 'bg-[#3b82f6]' : 'bg-white/20'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
-                          settings.equalButtons ? 'translate-x-5' : 'translate-x-0.5'
-                        }`}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('equalButtons').canRevert}
+                        onClick={() => revertField('equalButtons')}
+                        label="Equal-Weight Buttons"
+                        title={getFieldRevertMeta('equalButtons').title}
                       />
-                    </button>
+                      <button
+                        id="equalButtonsToggle"
+                        type="button"
+                        role="switch"
+                        aria-checked={settings.equalButtons}
+                        onClick={() => updateField('equalButtons', !settings.equalButtons)}
+                        className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
+                          settings.equalButtons ? 'bg-[#3b82f6]' : 'bg-white/20'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
+                            settings.equalButtons ? 'translate-x-5' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="flex items-center justify-between py-1">
+                  <div className="flex items-center justify-between gap-2 py-1">
                     <div>
                       <label htmlFor="gcmToggle" className="text-[13px] font-semibold text-white">
                         Google Consent Mode v2
@@ -1708,29 +2454,45 @@ export default function CookieDashboard() {
                         Emit gtag(&apos;consent&apos;) updates automatically
                       </p>
                     </div>
-                    <button
-                      id="gcmToggle"
-                      type="button"
-                      role="switch"
-                      aria-checked={settings.googleConsentMode}
-                      onClick={() => updateField('googleConsentMode', !settings.googleConsentMode)}
-                      className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
-                        settings.googleConsentMode ? 'bg-[#3b82f6]' : 'bg-white/20'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
-                          settings.googleConsentMode ? 'translate-x-5' : 'translate-x-0.5'
-                        }`}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('googleConsentMode').canRevert}
+                        onClick={() => revertField('googleConsentMode')}
+                        label="Google Consent Mode v2"
+                        title={getFieldRevertMeta('googleConsentMode').title}
                       />
-                    </button>
+                      <button
+                        id="gcmToggle"
+                        type="button"
+                        role="switch"
+                        aria-checked={settings.googleConsentMode}
+                        onClick={() => updateField('googleConsentMode', !settings.googleConsentMode)}
+                        className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
+                          settings.googleConsentMode ? 'bg-[#3b82f6]' : 'bg-white/20'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
+                            settings.googleConsentMode ? 'translate-x-5' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </button>
+                    </div>
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="consentLifetime" className={LABEL_DARK}>
-                    Consent Lifetime (seconds)
-                  </label>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="consentLifetime" className="text-xs font-semibold tracking-wide text-white/70">
+                      Consent Lifetime (seconds)
+                    </label>
+                    <RevertButton
+                      canRevert={getFieldRevertMeta('consentLifetime').canRevert}
+                      onClick={() => revertField('consentLifetime')}
+                      label="Consent Lifetime"
+                      title={getFieldRevertMeta('consentLifetime').title}
+                    />
+                  </div>
                   <input
                     id="consentLifetime"
                     type="number"
@@ -1745,51 +2507,74 @@ export default function CookieDashboard() {
                   </p>
                 </div>
 
-                <div className="divide-y divide-white/8 border-y border-white/8">
-                  {[
-                    { id: 'necessary', label: 'Necessary', desc: 'Core session and consent storage' },
-                    { id: 'performance', label: 'Performance', desc: 'Anonymous traffic & speed analytics' },
-                    { id: 'functional', label: 'Functional', desc: 'Preferences & embedded media' },
-                    { id: 'advertising', label: 'Advertising', desc: 'Marketing pixels & attribution' },
-                  ].map((cat) => {
-                    const isLocked = cat.id === 'necessary';
-                    const checked = settings.categories.includes(cat.id);
-                    return (
-                      <div key={cat.id} className="flex items-center justify-between gap-4 py-3.5">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[13px] font-semibold text-white">{cat.label}</span>
-                            {isLocked && (
-                              <span className="text-[11px] text-white/55">· Required</span>
-                            )}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold tracking-wide text-white/70">
+                      Consent Categories
+                    </span>
+                    <RevertButton
+                      canRevert={getFieldRevertMeta('categories').canRevert}
+                      onClick={() => revertField('categories')}
+                      label="Consent Categories"
+                      title={getFieldRevertMeta('categories').title}
+                    />
+                  </div>
+                  <div className="divide-y divide-white/8 border-y border-white/8">
+                    {[
+                      { id: 'necessary', label: 'Necessary', desc: 'Core session and consent storage' },
+                      { id: 'performance', label: 'Performance', desc: 'Anonymous traffic & speed analytics' },
+                      { id: 'functional', label: 'Functional', desc: 'Preferences & embedded media' },
+                      { id: 'advertising', label: 'Advertising', desc: 'Marketing pixels & attribution' },
+                    ].map((cat) => {
+                      const isLocked = cat.id === 'necessary';
+                      const checked = settings.categories.includes(cat.id);
+                      return (
+                        <div key={cat.id} className="flex items-center justify-between gap-4 py-3.5">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[13px] font-semibold text-white">{cat.label}</span>
+                              {isLocked && (
+                                <span className="text-[11px] text-white/55">· Required</span>
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-xs text-white/60">{cat.desc}</p>
                           </div>
-                          <p className="mt-0.5 text-xs text-white/60">{cat.desc}</p>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={checked}
+                            disabled={isLocked}
+                            onClick={() => toggleCategory(cat.id)}
+                            className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
+                              isLocked ? 'cursor-default opacity-65' : 'cursor-pointer'
+                            } ${checked ? 'bg-[#3b82f6]' : 'bg-white/20'}`}
+                            aria-label={`Toggle ${cat.label} category`}
+                          >
+                            <span
+                              className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
+                                checked ? 'translate-x-5' : 'translate-x-0.5'
+                              }`}
+                            />
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={checked}
-                          disabled={isLocked}
-                          onClick={() => toggleCategory(cat.id)}
-                          className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
-                            isLocked ? 'cursor-default opacity-65' : 'cursor-pointer'
-                          } ${checked ? 'bg-[#3b82f6]' : 'bg-white/20'}`}
-                          aria-label={`Toggle ${cat.label} category`}
-                        >
-                          <span
-                            className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
-                              checked ? 'translate-x-5' : 'translate-x-0.5'
-                            }`}
-                          />
-                        </button>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Cookie Inventory Manager */}
                 <div className="space-y-3">
-                  <span className={LABEL_DARK}>Declared Cookies ({settings.cookies?.length || 0})</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold tracking-wide text-white/70">
+                      Declared Cookies ({settings.cookies?.length || 0})
+                    </span>
+                    <RevertButton
+                      canRevert={getFieldRevertMeta('cookies').canRevert}
+                      onClick={() => revertField('cookies')}
+                      label="Declared Cookies"
+                      title={getFieldRevertMeta('cookies').title}
+                    />
+                  </div>
                   <div className="divide-y divide-white/8 border-y border-white/8">
                     {(settings.cookies || []).map((cookie, idx) => (
                       <div key={`${cookie.name}-${idx}`} className="flex items-center justify-between gap-2 py-2.5 text-[13px]">
@@ -1945,7 +2730,7 @@ export default function CookieDashboard() {
                 </div>
 
                 <div className="flex items-center justify-between border-t border-white/8 pt-4">
-                  <span className="text-[13px] text-white/60">Import CookieShield JSON</span>
+                  <span className="text-[13px] text-white/60">Import KlarGate JSON</span>
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -1968,7 +2753,7 @@ export default function CookieDashboard() {
 
           <footer className="border-t border-white/8 px-5 py-4 text-xs text-white/55">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span>Casian Blanaru · CookieShield</span>
+              <span>Casian Blanaru · KlarGate</span>
               <div className="flex items-center gap-4">
                 <Link href="/impressum" className="hover:text-white">
                   Impressum
@@ -2122,18 +2907,18 @@ export default function CookieDashboard() {
       {/* Mobile Airy Floating Action Dock */}
       <nav
         aria-label="Mobile Studio Quick Actions"
-        className="pointer-events-none fixed inset-x-0 bottom-3.5 z-40 flex justify-center px-4 lg:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 lg:hidden"
       >
-        <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/15 bg-[#131722]/95 p-1.5 text-white shadow-[0_18px_45px_-10px_rgba(0,0,0,0.7)] backdrop-blur-xl">
+        <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-full border border-white/15 bg-[#131722]/95 p-1 text-white shadow-[0_18px_45px_-10px_rgba(0,0,0,0.7)] backdrop-blur-xl">
           <button
             type="button"
             onClick={() => setMobilePane(mobilePane === 'editor' ? 'preview' : 'editor')}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-white px-4 py-2 text-[13px] font-bold text-[#0b0d12] transition-transform active:scale-95 whitespace-nowrap"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#0b0d12] transition-transform active:scale-95 whitespace-nowrap"
           >
             {mobilePane === 'editor' ? (
               <>
                 <EyeIcon className="h-4 w-4" aria-hidden="true" />
-                <span>Live-Vorschau</span>
+                <span>Vorschau</span>
               </>
             ) : (
               <>
@@ -2147,7 +2932,7 @@ export default function CookieDashboard() {
             <button
               type="button"
               onClick={() => setBannerDismissed((d) => !d)}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold text-white/90 transition-colors hover:bg-white/10 whitespace-nowrap"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-white/90 transition-colors hover:bg-white/10 whitespace-nowrap"
             >
               <ShieldCheckIcon className="h-4 w-4 text-[#60a5fa]" aria-hidden="true" />
               <span>{bannerDismissed ? 'Banner' : 'Float'}</span>
@@ -2161,7 +2946,7 @@ export default function CookieDashboard() {
               setMobilePane('editor');
             }}
             aria-label="Zu Export wechseln"
-            className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors whitespace-nowrap ${
+            className={`inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
               mobilePane === 'editor' && activeTab === 'export'
                 ? 'bg-white/15 text-white'
                 : 'text-white/80 hover:bg-white/10'
@@ -2173,10 +2958,20 @@ export default function CookieDashboard() {
 
           <button
             type="button"
+            onClick={handleGlobalUndo}
+            disabled={undoStack.length === 0}
+            aria-label="Letzten Schritt rückgängig machen"
+            className="inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 disabled:opacity-35"
+          >
+            <ArrowUturnLeftIcon className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
             onClick={handleSave}
             disabled={saving}
             aria-label="Änderungen speichern"
-            className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-bold transition-colors whitespace-nowrap ${
+            className={`inline-flex min-h-[40px] items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
               hasUnsavedChanges
                 ? 'bg-[#3b82f6] text-white'
                 : 'bg-white/10 text-white/90'

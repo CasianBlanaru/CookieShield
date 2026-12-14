@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import BrandLogo from '../components/BrandLogo';
 
 export const metadata: Metadata = {
   title: 'Impressum',
-  description: 'Gesetzliche Anbieterkennzeichnung gemäß § 5 DDG für CookieShield von Casian Blanaru.',
+  description: 'Gesetzliche Anbieterkennzeichnung gemäß § 5 DDG für KlarGate von Casian Blanaru.',
 };
 
 export default function ImpressumPage() {
@@ -13,31 +14,31 @@ export default function ImpressumPage() {
         Zum Hauptinhalt springen
       </a>
 
-      <header className="pointer-events-none sticky top-4 z-40 px-4 pt-4">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+      <header className="pointer-events-none sticky top-3 z-40 px-3 pt-3 sm:top-4 sm:px-4 sm:pt-4">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 sm:gap-3">
           <Link
             href="/"
-            className="pointer-events-auto inline-flex h-12 items-center rounded-full border border-[#0f1115]/12 bg-white/90 px-5 font-display text-[15px] font-bold tracking-tight text-[#0f1115] shadow-md backdrop-blur-xl whitespace-nowrap"
+            className="pointer-events-auto inline-flex h-11 items-center rounded-full border border-[#0f1115]/12 bg-white/90 px-3.5 text-[#0f1115] shadow-md backdrop-blur-xl whitespace-nowrap sm:h-12 sm:px-5"
           >
-            CookieShield
+            <BrandLogo size={20} variant="light" />
           </Link>
           <nav
             aria-label="Rechtliche Navigation"
-            className="pointer-events-auto inline-flex h-12 items-center gap-1 rounded-full border border-[#0f1115]/12 bg-white/90 p-1.5 text-[13px] font-semibold text-[#374151] shadow-md backdrop-blur-xl"
+            className="pointer-events-auto inline-flex h-11 items-center gap-1 rounded-full border border-[#0f1115]/12 bg-white/90 p-1 text-xs font-semibold text-[#374151] shadow-md backdrop-blur-xl sm:h-12 sm:p-1.5 sm:text-[13px]"
           >
-            <Link href="/studio" className="rounded-full px-4 py-2 hover:bg-[#0f1115]/5 hover:text-[#0f1115] whitespace-nowrap">
+            <Link href="/studio" className="rounded-full px-3 py-1.5 hover:bg-[#0f1115]/5 hover:text-[#0f1115] whitespace-nowrap sm:px-4 sm:py-2">
               Studio
             </Link>
-            <Link href="/impressum" aria-current="page" className="rounded-full bg-[#0f1115] px-4 py-2 text-white whitespace-nowrap">
+            <Link href="/impressum" aria-current="page" className="rounded-full bg-[#0f1115] px-3 py-1.5 text-white whitespace-nowrap sm:px-4 sm:py-2">
               Impressum
             </Link>
-            <Link href="/datenschutz" className="rounded-full px-4 py-2 hover:bg-[#0f1115]/5 hover:text-[#0f1115] whitespace-nowrap">
+            <Link href="/datenschutz" className="rounded-full px-3 py-1.5 hover:bg-[#0f1115]/5 hover:text-[#0f1115] whitespace-nowrap sm:px-4 sm:py-2">
               Datenschutz
             </Link>
           </nav>
           <Link
             href="/studio"
-            className="pointer-events-auto hidden sm:inline-flex h-12 items-center rounded-full bg-[#0f1115] px-5 text-[13px] font-bold text-white shadow-md hover:bg-[#1f2937] whitespace-nowrap"
+            className="pointer-events-auto hidden md:inline-flex h-12 items-center rounded-full bg-[#0f1115] px-5 text-[13px] font-bold text-white shadow-md hover:bg-[#1f2937] whitespace-nowrap"
           >
             Zum Studio
           </Link>
@@ -61,7 +62,7 @@ export default function ImpressumPage() {
               <p className="mt-2">
                 <strong>Casian Blanaru</strong>
                 <br />
-                PixelCoda · CookieShield
+                PixelCoda · KlarGate
                 <br />
                 [Straße und Hausnummer bitte ergänzen]
                 <br />
@@ -96,7 +97,7 @@ export default function ImpressumPage() {
                 Barrierefreiheit (BITV 2.0 / WCAG 2.1)
               </h2>
               <p className="mt-2">
-                CookieShield wird nach den Vorgaben der Barrierefreie-Informationstechnik-Verordnung (BITV 2.0) und der WCAG 2.1 Konformitätsstufe AA/AAA entwickelt. Solltest du auf Barrieren stoßen, melde dich bitte direkt per E-Mail.
+                KlarGate wird nach den Vorgaben der Barrierefreie-Informationstechnik-Verordnung (BITV 2.0) und der WCAG 2.1 Konformitätsstufe AA/AAA entwickelt. Solltest du auf Barrieren stoßen, melde dich bitte direkt per E-Mail.
               </p>
             </section>
 

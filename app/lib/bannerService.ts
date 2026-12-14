@@ -158,8 +158,8 @@ export const DEFAULT_BANNER_SETTINGS: BannerSettings = {
   floatButtonLabel: 'Cookie-Einstellungen',
   cookies: [
     {
-      name: 'cookie_consent',
-      provider: 'CookieShield',
+      name: 'klargate_consent',
+      provider: 'KlarGate',
       category: 'necessary',
       duration: '1 Jahr',
       purpose: 'Speichert den aktuellen Einwilligungsstatus des Nutzers.',
@@ -312,7 +312,15 @@ export function sanitizeSettingsForFirestore(raw: BannerSettings): BannerSetting
     denyAllLabel: String(raw.denyAllLabel || 'Reject All').slice(0, 100),
     settingsLabel: String(raw.settingsLabel || 'Preferences').slice(0, 100),
     saveLabel: String(raw.saveLabel || 'Save Settings').slice(0, 100),
-    consentLifetime: Math.max(0, Math.min(315360000, Math.round(Number(raw.consentLifetime) || 31536000))),
+    consentLifetime: Math.max(
+      0,
+      Math.min(
+        315360000,
+        Math.round(
+          Number.isFinite(Number(raw.consentLifetime)) ? Number(raw.consentLifetime) : 31536000
+        )
+      )
+    ),
     categories: Array.isArray(raw.categories) && raw.categories.length > 0
       ? raw.categories.slice(0, 6).map((c) => String(c))
       : ['necessary'],
@@ -331,8 +339,19 @@ export function sanitizeSettingsForFirestore(raw: BannerSettings): BannerSetting
     equalButtons: Boolean(raw.equalButtons),
     googleConsentMode: Boolean(raw.googleConsentMode),
     fontFamily: String(raw.fontFamily || 'DM Sans, sans-serif').slice(0, 100),
-    fontSize: Math.max(12, Math.min(22, Math.round(Number(raw.fontSize) || 14))),
-    buttonBorderRadius: Math.max(0, Math.min(32, Math.round(Number(raw.buttonBorderRadius) || 6))),
+    fontSize: Math.max(
+      12,
+      Math.min(22, Math.round(Number.isFinite(Number(raw.fontSize)) ? Number(raw.fontSize) : 14))
+    ),
+    buttonBorderRadius: Math.max(
+      0,
+      Math.min(
+        32,
+        Math.round(
+          Number.isFinite(Number(raw.buttonBorderRadius)) ? Number(raw.buttonBorderRadius) : 6
+        )
+      )
+    ),
     bannerAnimation: String(raw.bannerAnimation || 'fade').slice(0, 32),
     animationSpeed: String(raw.animationSpeed || 'normal').slice(0, 20),
     forcedLang: String(raw.forcedLang || '').slice(0, 10),
@@ -442,7 +461,7 @@ export async function createBannerConfig(
 ): Promise<BannerProject> {
   const safeId = `banner_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
   const path = `banners/${safeId}`;
-  const cleanName = (payload.name || 'Standard Banner').trim().slice(0, 100);
+  const cleanName = (payload.name || '').trim().slice(0, 100) || 'Standard Banner';
   const cleanDomain = (payload.domain || '').trim().slice(0, 253);
   const cleanSettings = sanitizeSettingsForFirestore(payload.settings);
 
@@ -472,7 +491,7 @@ export async function updateBannerConfig(
   payload: { name: string; domain: string; settings: BannerSettings }
 ): Promise<void> {
   const path = `banners/${bannerId}`;
-  const cleanName = (payload.name || 'Standard Banner').trim().slice(0, 100);
+  const cleanName = (payload.name || '').trim().slice(0, 100) || 'Standard Banner';
   const cleanDomain = (payload.domain || '').trim().slice(0, 253);
   const cleanSettings = sanitizeSettingsForFirestore(payload.settings);
 

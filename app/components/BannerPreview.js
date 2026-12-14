@@ -211,8 +211,8 @@ export default function BannerPreview({
       ? settings.cookies
       : [
           {
-            name: 'cookie_consent',
-            provider: 'CookieShield',
+            name: 'klargate_consent',
+            provider: 'KlarGate',
             category: 'necessary',
             duration: '1 Jahr',
             purpose: 'Speichert den Einwilligungsstatus',
@@ -240,11 +240,11 @@ export default function BannerPreview({
             <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
             <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
           </div>
-          <div className="flex items-center gap-2 rounded-md border border-white/10 bg-[#0d0f14]/80 px-3.5 py-1 text-xs font-mono text-white/80">
-            <LockClosedIcon className="h-3.5 w-3.5 text-[#60a5fa]" aria-hidden="true" />
-            <span className="max-w-[200px] truncate">{domain || 'your-domain.com'}</span>
+          <div className="flex items-center gap-2 rounded-md border border-white/10 bg-[#0d0f14]/80 px-2.5 py-1 text-xs font-mono text-white/80 sm:px-3.5 min-w-0">
+            <LockClosedIcon className="h-3.5 w-3.5 shrink-0 text-[#60a5fa]" aria-hidden="true" />
+            <span className="max-w-[140px] truncate sm:max-w-[200px]">{domain || 'your-domain.com'}</span>
           </div>
-          <div className="w-14 text-right font-mono text-xs uppercase text-white/50 tabular-nums">
+          <div className="hidden w-14 text-right font-mono text-xs uppercase text-white/50 tabular-nums sm:block">
             {previewDevice === 'mobile' ? '390px' : '1280px'}
           </div>
         </div>
@@ -343,7 +343,11 @@ export default function BannerPreview({
             </div>
 
             {/* Host Site Index Strip */}
-            <div className="mt-9 grid grid-cols-3 gap-4 border-t border-[#0f1115]/10 pt-6">
+            <div
+              className={`mt-9 grid gap-4 border-t border-[#0f1115]/10 pt-6 ${
+                previewDevice === 'mobile' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-3'
+              }`}
+            >
               {[
                 { num: '01', title: 'Spatial Typography', desc: 'Fluid editorial grid scales' },
                 { num: '02', title: 'Motion Choreography', desc: 'Compositor-only 60fps reveals' },
@@ -453,8 +457,8 @@ export default function BannerPreview({
                 }}
               >
                 {/* Banner Header */}
-                <div className="flex items-center justify-between border-b border-black/10 px-5 py-3">
-                  <div className="relative" ref={langRef}>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 px-4 py-2.5 sm:px-5 sm:py-3">
+                  <div className="relative shrink-0" ref={langRef}>
                     <button
                       type="button"
                       onClick={() => setLangMenuOpen((v) => !v)}
@@ -498,7 +502,7 @@ export default function BannerPreview({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                     <span className="truncate text-[11px] font-medium underline underline-offset-2" style={{ color: linkColor }}>
                       {t('privacyTerms', 'Datenschutz · Impressum')}
                     </span>
@@ -506,7 +510,7 @@ export default function BannerPreview({
                       <button
                         type="button"
                         onClick={() => onToggleDetailedView?.(false)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100"
                         style={{ color: bannerText }}
                         aria-label="Close detailed preferences"
                       >
@@ -518,22 +522,26 @@ export default function BannerPreview({
 
                 {!showDetailedView ? (
                   /* COMPACT BANNER VIEW */
-                  <div className="p-5">
+                  <div className="p-4 sm:p-5">
                     <h3
                       id="preview-banner-title"
-                      className="text-[1.08em] font-bold tracking-tight"
+                      className="text-[1.05em] font-bold tracking-tight sm:text-[1.08em]"
                       style={{ color: bannerText }}
                     >
                       {t('weUseCookies', currentLang === 'de' ? 'Ihre Privatsphäre-Einstellungen' : 'Your Privacy Preferences')}
                     </h3>
-                    <p className="mt-2 text-[0.92em] leading-relaxed opacity-90" style={{ color: bannerText }}>
+                    <p className="mt-2 text-[0.9em] leading-relaxed opacity-90 sm:text-[0.92em]" style={{ color: bannerText }}>
                       {t('bannerMessage', 'We use cookies to enhance your experience.')}
                     </p>
 
                     {/* Category Switches */}
                     <div
-                      className={`mt-4 grid gap-x-5 gap-y-2.5 border-y border-black/10 py-3.5 ${
-                        layout === 'bar' && previewDevice === 'desktop' ? 'grid-cols-4' : 'grid-cols-2'
+                      className={`mt-4 grid gap-x-5 gap-y-2 border-y border-black/10 py-3 ${
+                        previewDevice === 'mobile'
+                          ? 'grid-cols-1'
+                          : layout === 'bar'
+                            ? 'grid-cols-1 sm:grid-cols-2 md:grid-cols-4'
+                            : 'grid-cols-1 sm:grid-cols-2'
                       }`}
                     >
                       {categoryMeta.map((cat) => {
@@ -572,7 +580,11 @@ export default function BannerPreview({
                     </div>
 
                     {/* BITV / DSGVO Action Buttons */}
-                    <div className={`mt-4 flex gap-2 ${previewDevice === 'mobile' ? 'flex-col' : 'flex-row'}`}>
+                    <div
+                      className={`mt-4 flex flex-wrap gap-2 ${
+                        previewDevice === 'mobile' ? 'flex-col' : 'flex-col sm:flex-row'
+                      }`}
+                    >
                       <button
                         type="button"
                         onClick={() => onToggleDetailedView?.(true)}
@@ -824,7 +836,7 @@ export default function BannerPreview({
                     </div>
 
                     {/* Detailed Footer */}
-                    <div className="flex items-center justify-end gap-2 border-t border-black/10 px-5 py-3.5">
+                    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-black/10 px-4 py-3 sm:px-5 sm:py-3.5">
                       <button
                         type="button"
                         onClick={() => handleSimulatedDecision(cookieChoices)}
