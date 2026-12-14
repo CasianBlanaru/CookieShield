@@ -10,7 +10,6 @@ export default function RegisterPage() {
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
 
   const handleRegistrationSuccess = () => {
-    // Display success message before redirecting to login page
     setShowSuccessAlert(true);
   };
 
@@ -20,12 +19,11 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="bg-gradient-to-br from-purple-50 to-blue-50 min-h-screen">
+    <main className="min-h-screen bg-white">
       <RegisterForm onRegistrationSuccess={handleRegistrationSuccess} />
-      
       {showSuccessAlert && (
-        <SuccessAlert 
-          message="Registration successful! Please sign in now."
+        <SuccessAlert
+          message="Your account has been created. Please sign in to continue."
           onClose={handleCloseAlert}
           autoClose={true}
           autoCloseTime={3000}
@@ -33,4 +31,4 @@ export default function RegisterPage() {
       )}
     </main>
   );
-} 
+}

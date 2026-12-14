@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { register } from '../lib/api';
+import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 
 export default function RegisterForm({ onRegistrationSuccess }) {
   const [name, setName] = useState('');
@@ -20,140 +20,164 @@ export default function RegisterForm({ onRegistrationSuccess }) {
 
     try {
       if (password !== passwordConfirmation) {
-        throw new Error('Die Passwörter stimmen nicht überein.');
+        throw new Error('Passwords do not match.');
       }
 
       await register(name, email, password, passwordConfirmation);
       if (onRegistrationSuccess) {
         onRegistrationSuccess();
       }
-    } catch (error) {
-      setError(error.message || 'Registrierung fehlgeschlagen. Bitte versuche es erneut.');
+    } catch (err) {
+      setError(err.message || 'Registration failed. Please try again.');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[#f8fafc]">
-      <div className="w-full max-w-md fade-in">
-        <div className="bg-white p-8 rounded-lg shadow-md">
-          <div className="text-center mb-8">
-            <div className="flex justify-center mb-4">
-              <Image 
-                src="/logo.svg" 
-                alt="CookieShield Logo" 
-                width={64}
-                height={64}
-                className="w-24 h-24"
-              />
-            </div>
-            <h1 className="text-2xl font-bold text-gray-800">Registrieren</h1>
-            <p className="text-sm text-gray-500 mt-1">Erstelle ein Konto für das Cookie Dashboard</p>
-          </div>
-          
+    <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
+      {/* Left Architectural Showcase Panel */}
+      <div className="relative hidden flex-col justify-between bg-[#0f1115] p-12 text-white lg:flex">
+        <Link href="/" className="inline-flex items-center gap-2.5 whitespace-nowrap">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M12 2.5L4.5 5.8V11.4C4.5 16.4 7.7 20.6 12 22C16.3 20.6 19.5 16.4 19.5 11.4V5.8L12 2.5Z"
+              fill="#ffffff"
+            />
+            <path
+              d="M9.5 12L11.2 13.7L14.8 10.1"
+              stroke="#0f1115"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span className="font-display text-base font-bold tracking-tight">CookieShield</span>
+        </Link>
+
+        <div className="max-w-md space-y-5">
+          <h2 className="font-display text-4xl font-semibold leading-[1.15] tracking-tight text-balance">
+            Built for teams that care about craft and compliance.
+          </h2>
+          <p className="text-[15px] leading-relaxed text-white/65">
+            Create your workspace to sync cookie banner themes, localized German/English/French texts, and retention rules across projects.
+          </p>
+        </div>
+
+        <p className="text-xs text-white/40">CookieShield · GDPR & DSGVO Consent Studio</p>
+      </div>
+
+      {/* Right Crisp Form Panel */}
+      <div className="flex flex-col justify-between bg-white px-6 py-8 sm:px-12 lg:px-16">
+        <div className="flex items-center justify-between">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#525866] transition-colors hover:text-[#0f1115]"
+          >
+            <ArrowLeftIcon className="h-3.5 w-3.5" />
+            <span>Back to Studio</span>
+          </Link>
+        </div>
+
+        <div className="mx-auto w-full max-w-sm py-12">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#0f1115]">
+            Create account
+          </h1>
+          <p className="mt-1.5 text-sm text-[#525866]">
+            Start managing your consent configurations with cloud sync.
+          </p>
+
           {error && (
-            <div className="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700 rounded-md slide-up">
-              <div className="flex">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                </svg>
-                <span>{error}</span>
-              </div>
+            <div className="mt-6 rounded-lg border border-[#dc2626]/20 bg-[#fef2f2] px-4 py-3 text-xs font-medium text-[#b91c1c]">
+              {error}
             </div>
           )}
-          
-          <form onSubmit={handleSubmit}>
-            <div className="mb-4">
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
-                Name
+
+          <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+            <div>
+              <label htmlFor="name" className="mb-1.5 block text-xs font-medium text-[#525866]">
+                Full name
               </label>
               <input
                 id="name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full p-2.5 text-gray-900 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 required
-                placeholder="Dein Name"
+                placeholder="Alex Morgan"
+                className="w-full rounded-lg border border-[#0f1115]/14 bg-white px-3.5 py-2.5 text-sm text-[#0f1115] placeholder:text-[#7b8291] transition-colors focus:border-[#2563eb] focus:outline-none focus:ring-2 focus:ring-[#2563eb]/12"
               />
             </div>
 
-            <div className="mb-4">
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                Email
+            <div>
+              <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-[#525866]">
+                Email address
               </label>
               <input
                 id="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full p-2.5 text-gray-900 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 required
-                placeholder="deine.email@beispiel.de"
+                placeholder="you@company.com"
+                className="w-full rounded-lg border border-[#0f1115]/14 bg-white px-3.5 py-2.5 text-sm text-[#0f1115] placeholder:text-[#7b8291] transition-colors focus:border-[#2563eb] focus:outline-none focus:ring-2 focus:ring-[#2563eb]/12"
               />
             </div>
-            
-            <div className="mb-4">
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-                Passwort
+
+            <div>
+              <label htmlFor="password" className="mb-1.5 block text-xs font-medium text-[#525866]">
+                Password
               </label>
               <input
                 id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full p-2.5 text-gray-900 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 required
-                placeholder="••••••••"
-                minLength="8"
+                minLength={8}
+                placeholder="At least 8 characters"
+                className="w-full rounded-lg border border-[#0f1115]/14 bg-white px-3.5 py-2.5 text-sm text-[#0f1115] placeholder:text-[#7b8291] transition-colors focus:border-[#2563eb] focus:outline-none focus:ring-2 focus:ring-[#2563eb]/12"
               />
             </div>
 
-            <div className="mb-6">
-              <label htmlFor="passwordConfirmation" className="block text-sm font-medium text-gray-700 mb-1">
-                Passwort bestätigen
+            <div>
+              <label
+                htmlFor="passwordConfirmation"
+                className="mb-1.5 block text-xs font-medium text-[#525866]"
+              >
+                Confirm password
               </label>
               <input
                 id="passwordConfirmation"
                 type="password"
                 value={passwordConfirmation}
                 onChange={(e) => setPasswordConfirmation(e.target.value)}
-                className="w-full p-2.5 text-gray-900 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 required
-                placeholder="••••••••"
-                minLength="8"
+                minLength={8}
+                placeholder="Repeat password"
+                className="w-full rounded-lg border border-[#0f1115]/14 bg-white px-3.5 py-2.5 text-sm text-[#0f1115] placeholder:text-[#7b8291] transition-colors focus:border-[#2563eb] focus:outline-none focus:ring-2 focus:ring-[#2563eb]/12"
               />
             </div>
-            
-            <div>
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-md font-medium transition-colors"
-              >
-                {isLoading ? (
-                  <span className="flex items-center justify-center">
-                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                    Registrierung läuft...
-                  </span>
-                ) : (
-                  'Registrieren'
-                )}
-              </button>
-            </div>
-            
-            <div className="mt-6 text-center">
-              <p className="text-sm text-gray-600">
-                Bereits registriert?{' '}
-                <Link href="/login" className="font-medium text-indigo-600 hover:text-indigo-500">
-                  Zum Login
-                </Link>
-              </p>
-            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="mt-2 w-full rounded-lg bg-[#0f1115] py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#232730] active:scale-[0.99] disabled:opacity-60"
+            >
+              {isLoading ? 'Creating account...' : 'Create Account'}
+            </button>
           </form>
+
+          <p className="mt-6 text-center text-xs text-[#525866]">
+            Already have an account?{' '}
+            <Link href="/login" className="font-semibold text-[#0f1115] underline underline-offset-2">
+              Sign in
+            </Link>
+          </p>
         </div>
+
+        <div className="text-xs text-[#7b8291]">© CookieShield</div>
       </div>
     </div>
   );
-} 
+}

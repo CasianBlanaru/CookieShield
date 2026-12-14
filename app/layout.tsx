@@ -1,12 +1,32 @@
 import './globals.css';
-import { GeistSans } from 'geist/font/sans';
-import { GeistMono } from 'geist/font/mono';
-import { Metadata, Viewport } from 'next';
-import { Analytics } from '@vercel/analytics/react';
+import { Plus_Jakarta_Sans, DM_Sans, JetBrains_Mono } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-display',
+  display: 'swap',
+});
+
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sans',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-mono',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
-  title: 'CookieShield - Advanced GDPR/DSGVO Cookie Consent Solution',
-  description: 'CookieShield helps websites comply with GDPR/DSGVO regulations by providing an advanced and customizable cookie consent solution.',
+  title: 'CookieShield — GDPR Consent Studio',
+  description:
+    'Design, translate, and preview GDPR/DSGVO cookie consent banners with live precision controls.',
   manifest: '/manifest.json',
   icons: [
     { rel: 'icon', url: '/favicon/favicon.ico' },
@@ -15,12 +35,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#5364fc',
+  themeColor: '#0f1115',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-}
+};
 
 export default function RootLayout({
   children,
@@ -28,21 +46,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
-      <head>
-        {(process.env.NODE_ENV === "development" || process.env.VERCEL_ENV === "preview") && (
-          // eslint-disable-next-line @next/next/no-sync-scripts
-          <script
-            data-recording-token="NoL24zQeB0OuF4PaWu97I9LcJy7pnBE5YMA6Hw4A"
-            data-is-production-environment="false"
-            src="https://snippet.meticulous.ai/v1/meticulous.js"
-          />
-        )}
-        <link rel="manifest" href="/manifest.json" />
-      </head>
-      <body>
+    <html
+      lang="en"
+      className={`${plusJakartaSans.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="font-sans antialiased bg-[#f5f6f8] text-[#0f1115] selection:bg-[#2563eb]/15 selection:text-[#1d4ed8]">
         {children}
-        <Analytics />
       </body>
     </html>
   );

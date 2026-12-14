@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { CheckIcon } from '@heroicons/react/24/outline';
 
 interface SuccessAlertProps {
   message: string;
@@ -14,81 +15,45 @@ export default function SuccessAlert({
   message,
   onClose,
   autoClose = true,
-  autoCloseTime = 5000
+  autoCloseTime = 4000,
 }: SuccessAlertProps) {
   useEffect(() => {
     if (autoClose && onClose) {
-      const timer = setTimeout(() => {
-        onClose();
-      }, autoCloseTime);
-      
+      const timer = setTimeout(onClose, autoCloseTime);
       return () => clearTimeout(timer);
     }
   }, [autoClose, onClose, autoCloseTime]);
 
   return (
     <AnimatePresence>
-      <div className="z-50 fixed inset-0 flex justify-center items-center bg-black/40 backdrop-blur-sm">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f1115]/40 p-4 backdrop-blur-sm">
         <motion.div
-          initial={{ opacity: 0, scale: 0.8, y: 20 }}
+          initial={{ opacity: 0, scale: 0.96, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.8, y: 20 }}
-          transition={{ 
-            type: "spring", 
-            stiffness: 400, 
-            damping: 30,
-            duration: 0.4 
-          }}
-          className="bg-white dark:bg-gray-800 shadow-xl mx-4 rounded-lg w-full max-w-md overflow-hidden"
+          exit={{ opacity: 0, scale: 0.96, y: 10 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="w-full max-w-sm rounded-xl border border-[#0f1115]/10 bg-white p-6 shadow-2xl"
         >
-          <div className="bg-gradient-to-r from-indigo-500 to-blue-500 p-1" />
-          <div className="p-6">
-            <div className="flex items-start">
-              <div className="flex-shrink-0">
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ delay: 0.2, type: "spring" }}
-                >
-                  <div className="flex justify-center items-center bg-green-100 rounded-full w-10 h-10">
-                    <svg className="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                      <title>Check mark</title>
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
-                </motion.div>
-              </div>
-              <div className="flex-1 ml-4">
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
-                >
-                  <h3 className="font-medium text-gray-900 dark:text-white text-lg">Success!</h3>
-                </motion.div>
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.4 }}
-                  className="mt-2"
-                >
-                  <p className="text-gray-600 dark:text-gray-300">{message}</p>
-                </motion.div>
-              </div>
+          <div className="flex items-start gap-4">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ecfdf5] text-[#059669]">
+              <CheckIcon className="h-5 w-5" />
             </div>
-            <div className="flex justify-end mt-6">
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={onClose}
-                className="inline-flex items-center bg-indigo-600 hover:bg-indigo-700 shadow-sm px-4 py-2 border border-transparent rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 font-medium text-white text-sm"
-              >
-                OK
-              </motion.button>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-display text-base font-semibold text-[#0f1115]">Done</h3>
+              <p className="mt-1 text-sm leading-relaxed text-[#525866]">{message}</p>
             </div>
+          </div>
+          <div className="mt-6 flex justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg bg-[#0f1115] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#232730]"
+            >
+              Continue
+            </button>
           </div>
         </motion.div>
       </div>
     </AnimatePresence>
   );
-} 
+}

@@ -12,18 +12,16 @@ export default function LoginPage() {
   const handleLogin = async (email, password) => {
     try {
       const token = await login(email, password);
-      // Token im localStorage speichern
       localStorage.setItem('auth_token', token);
-      // Zur Hauptseite weiterleiten
       router.push('/');
     } catch {
-      setError('Login fehlgeschlagen. Bitte überprüfe deine Anmeldedaten.');
+      setError('Sign in failed. Please check your credentials.');
     }
   };
 
   return (
-    <main className="bg-gradient-to-br from-purple-50 to-blue-50 min-h-screen">
+    <main className="min-h-screen bg-white">
       <LoginForm onLogin={handleLogin} error={error} />
     </main>
   );
-} 
+}
