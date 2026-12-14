@@ -62,20 +62,59 @@ export default function ShowreelStage() {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const ctx = gsap.context(() => {
-      if (frameRef.current && !prefersReduced) {
+      if (!prefersReduced) {
         gsap.fromTo(
-          frameRef.current,
-          { scale: 0.94, y: 36, opacity: 0 },
+          '.showreel-head-item',
+          { y: 26, opacity: 0 },
           {
-            scale: 1,
             y: 0,
             opacity: 1,
-            duration: 0.9,
+            duration: 0.72,
+            stagger: 0.08,
             ease: 'power3.out',
             clearProps: 'transform,opacity',
             scrollTrigger: {
               trigger: sectionRef.current,
-              start: 'top 84%',
+              start: 'top 86%',
+              toggleActions: 'play none none none',
+            },
+          }
+        );
+
+        if (frameRef.current) {
+          gsap.fromTo(
+            frameRef.current,
+            { scale: 0.93, y: 44, rotateX: 4, opacity: 0 },
+            {
+              scale: 1,
+              y: 0,
+              rotateX: 0,
+              opacity: 1,
+              duration: 0.95,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+              scrollTrigger: {
+                trigger: frameRef.current,
+                start: 'top 84%',
+                toggleActions: 'play none none none',
+              },
+            }
+          );
+        }
+
+        gsap.fromTo(
+          '.showreel-chapter',
+          { y: 18, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.6,
+            stagger: 0.07,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: '.showreel-chapters-grid',
+              start: 'top 90%',
               toggleActions: 'play none none none',
             },
           }
@@ -299,97 +338,99 @@ export default function ShowreelStage() {
       <div className="mx-auto max-w-7xl">
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#93c5fd]">
+            <p className="showreel-head-item font-mono text-xs uppercase tracking-[0.18em] text-[#93c5fd]">
               Motion Architecture · Scroll-Interactive Reel
             </p>
-            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-5xl">
+            <h2 className="showreel-head-item mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-5xl">
               So arbeitet CookieShield in Echtzeit.
             </h2>
           </div>
-          <p className="font-mono text-xs text-white/60 tabular-nums">
+          <p className="showreel-head-item font-mono text-xs text-white/60 tabular-nums">
             {CHAPTERS[activeChapter].time} / 00:16 · 60 FPS
           </p>
         </div>
 
         {/* Widescreen Cinema Showreel Frame */}
-        <div
-          ref={frameRef}
-          className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0b0d12] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)]"
-        >
-          <div className="relative aspect-[16/10] w-full sm:aspect-[16/8.2]">
-            <canvas ref={canvasRef} className="block h-full w-full" aria-hidden="true" />
+        <div className="[perspective:1200px]">
+          <div
+            ref={frameRef}
+            className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0b0d12] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] will-change-transform"
+          >
+            <div className="relative aspect-[16/10] w-full sm:aspect-[16/8.2]">
+              <canvas ref={canvasRef} className="block h-full w-full" aria-hidden="true" />
 
-            {/* Top Overlay Controls */}
-            <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-3 sm:inset-x-6 sm:top-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#090b10]/75 px-3.5 py-1.5 backdrop-blur-md">
-                <span className="font-mono text-xs font-semibold text-[#60a5fa]">
-                  {CHAPTERS[activeChapter].code}
-                </span>
-                <span className="text-xs font-medium text-white/90 sm:text-sm">
-                  {CHAPTERS[activeChapter].title}
-                </span>
+              {/* Top Overlay Controls */}
+              <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-3 sm:inset-x-6 sm:top-6">
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#090b10]/75 px-3.5 py-1.5 backdrop-blur-md">
+                  <span className="font-mono text-xs font-semibold text-[#60a5fa]">
+                    {CHAPTERS[activeChapter].code}
+                  </span>
+                  <span className="text-xs font-medium text-white/90 sm:text-sm">
+                    {CHAPTERS[activeChapter].title}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsPlaying((p) => !p)}
+                  aria-label={isPlaying ? 'Showreel pausieren' : 'Showreel abspielen'}
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-[#090b10]/80 px-4 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#090b10]"
+                >
+                  {isPlaying ? (
+                    <>
+                      <PauseIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Pause</span>
+                    </>
+                  ) : (
+                    <>
+                      <PlayIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Play</span>
+                    </>
+                  )}
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setIsPlaying((p) => !p)}
-                aria-label={isPlaying ? 'Showreel pausieren' : 'Showreel abspielen'}
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-[#090b10]/80 px-4 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#090b10]"
-              >
-                {isPlaying ? (
-                  <>
-                    <PauseIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Pause</span>
-                  </>
-                ) : (
-                  <>
-                    <PlayIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Play</span>
-                  </>
-                )}
-              </button>
+              {/* Bottom Progress Scrub Bar */}
+              <div className="absolute inset-x-0 bottom-0 h-1 bg-white/12">
+                <div
+                  ref={progressFillRef}
+                  className="h-full origin-left bg-[#3b82f6]"
+                  style={{ transform: 'scaleX(0)' }}
+                />
+              </div>
             </div>
 
-            {/* Bottom Progress Scrub Bar */}
-            <div className="absolute inset-x-0 bottom-0 h-1 bg-white/12">
-              <div
-                ref={progressFillRef}
-                className="h-full origin-left bg-[#3b82f6]"
-                style={{ transform: 'scaleX(0)' }}
-              />
+            {/* Chapter Navigation Strip */}
+            <div className="showreel-chapters-grid grid grid-cols-2 divide-y divide-white/10 border-t border-white/10 bg-[#0d1017] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+              {CHAPTERS.map((ch, idx) => {
+                const active = activeChapter === idx;
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => jumpToChapter(idx)}
+                    className={`showreel-chapter flex flex-col items-start gap-1 px-4 py-4 text-left transition-colors sm:px-6 ${
+                      active ? 'bg-white/[0.06]' : 'hover:bg-white/[0.03]'
+                    }`}
+                  >
+                    <span
+                      className={`font-mono text-xs font-bold tabular-nums ${
+                        active ? 'text-[#60a5fa]' : 'text-white/45'
+                      }`}
+                    >
+                      {ch.code} · {ch.time}
+                    </span>
+                    <span
+                      className={`text-sm font-semibold ${
+                        active ? 'text-white' : 'text-white/70'
+                      }`}
+                    >
+                      {ch.title}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-          </div>
-
-          {/* Chapter Navigation Strip */}
-          <div className="grid grid-cols-2 divide-y divide-white/10 border-t border-white/10 bg-[#0d1017] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-            {CHAPTERS.map((ch, idx) => {
-              const active = activeChapter === idx;
-              return (
-                <button
-                  key={ch.id}
-                  type="button"
-                  onClick={() => jumpToChapter(idx)}
-                  className={`flex flex-col items-start gap-1 px-4 py-4 text-left transition-colors sm:px-6 ${
-                    active ? 'bg-white/[0.06]' : 'hover:bg-white/[0.03]'
-                  }`}
-                >
-                  <span
-                    className={`font-mono text-xs font-bold tabular-nums ${
-                      active ? 'text-[#60a5fa]' : 'text-white/45'
-                    }`}
-                  >
-                    {ch.code} · {ch.time}
-                  </span>
-                  <span
-                    className={`text-sm font-semibold ${
-                      active ? 'text-white' : 'text-white/70'
-                    }`}
-                  >
-                    {ch.title}
-                  </span>
-                </button>
-              );
-            })}
           </div>
         </div>
       </div>
