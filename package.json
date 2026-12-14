@@ -1,36 +1,41 @@
 {
-  "name": "cookie-dashboard",
-  "version": "0.1.0",
-  "private": true,
+  "name": "klargate",
+  "version": "1.0.0",
+  "license": "MIT",
   "author": "Casian Blanaru <casian@me.com>",
   "company": "PixelCoda",
-  "description": "CookieShield Dashboard - A 100% GDPR/DSGVO and BITV compliant cookie consent solution with free customizable design",
+  "description": "KlarGate — 100% GDPR/DSGVO, TDDDG and BITV 2.0 compliant cookie consent studio with free customizable design and zero-dependency exports",
   "keywords": [
-    "cookie",
-    "consent",
+    "cookie-consent",
     "gdpr",
     "dsgvo",
-    "bitv",
-    "free",
-    "customizable"
+    "tdddg",
+    "bitv-2",
+    "wcag",
+    "accessibility",
+    "consent-mode-v2",
+    "klargate",
+    "open-source"
   ],
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3000 -H 0.0.0.0",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"
   },
   "dependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@headlessui/react": "^2.2.2",
     "@heroicons/react": "^2.2.0",
     "@tailwindcss/postcss": "^4",
-    "@vercel/analytics": "^1.5.0",
     "ajv": "6.12.6",
     "axios": "^1.9.0",
     "critters": "0.0.23",
+    "firebase": "^13.5.0",
     "framer-motion": "^12.10.5",
     "geist": "^1.4.2",
-    "next": "15.3.3",
+    "gsap": "^3.15.1",
+    "next": "15.3.2",
     "next-pwa": "^5.6.0",
     "next-themes": "^0.4.6",
     "react": "^19.0.0",
@@ -48,7 +53,7 @@
     "minimatch": "^10.0.1",
     "typescript": "^5.8.3"
   },
-  "resolutions": {
+  "overrides": {
     "ajv": "^6.12.6"
   }
 }

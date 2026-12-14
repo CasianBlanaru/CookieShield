@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
+import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import BrandLogo from './BrandLogo';
 
-export default function LoginForm({ onLogin, error }) {
+export default function LoginForm({ onLogin, onGoogleLogin, error }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -15,59 +16,146 @@ export default function LoginForm({ onLogin, error }) {
     try {
       await onLogin(email, password);
     } catch {
-      // Fehler wird bereits in onLogin behandelt
+      // Handled in parent
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogle = async () => {
+    setIsLoading(true);
+    try {
+      await onGoogleLogin();
+    } catch {
+      // Handled in parent
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[#f8fafc]">
-      <div className="w-full max-w-md fade-in">
-        <div className="bg-white p-8 rounded-lg shadow-md">
-          <div className="text-center mb-8">
-            <div className="flex justify-center mb-4">
-              <Image 
-                src="/logo.svg" 
-                alt="CookieShield Logo" 
-                width={64}
-                height={64}
-                className="w-24 h-24"
-              />
+    <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
+      {/* Left Architectural Showcase Panel */}
+      <div className="relative hidden flex-col justify-between bg-[#0f1115] p-12 text-white lg:flex">
+        <Link href="/" className="inline-flex items-center whitespace-nowrap">
+          <BrandLogo size={24} variant="dark" wordmarkClassName="font-display text-lg font-bold tracking-tight" />
+        </Link>
+
+        <div className="max-w-md space-y-6">
+          <h2 className="font-display text-4xl font-semibold leading-[1.12] tracking-tight text-balance sm:text-[2.75rem]">
+            Privacy consent engineered for clarity.
+          </h2>
+          <p className="text-base leading-relaxed text-white/80 sm:text-[17px]">
+            Design, localize, and preview 100% BITV 2.0 &amp; DSGVO compliant cookie banners—with multi-user Firestore cloud sync and zero-dependency website exports.
+          </p>
+
+          <div className="rounded-xl border border-white/15 bg-white/[0.05] p-6">
+            <div className="flex items-center justify-between text-xs text-white/70">
+              <span>BITV 2.0 · DSGVO</span>
+              <span className="font-mono">DE · EN · FR</span>
             </div>
-            <h1 className="text-2xl font-bold text-gray-800">Cookie Dashboard</h1>
-            <p className="text-sm text-gray-500 mt-1">Manage your cookie consent settings</p>
+            <p className="mt-3 text-base font-semibold text-white">Ihre Privatsphäre-Einstellungen</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-white/75">
+              Transparente Cookie-Kontrolle mit Barrierefreiheit und eigener Cloud-Konfiguration.
+            </p>
           </div>
-          
+        </div>
+
+        <div className="flex items-center justify-between text-[13px] text-white/65">
+          <span>Casian Blanaru · KlarGate</span>
+          <div className="flex gap-4">
+            <Link href="/impressum" className="underline underline-offset-2 hover:text-white">
+              Impressum
+            </Link>
+            <Link href="/datenschutz" className="underline underline-offset-2 hover:text-white">
+              Datenschutz
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Crisp Form Panel */}
+      <div className="flex flex-col justify-between bg-white px-6 py-8 sm:px-12 lg:px-16">
+        <div className="flex items-center justify-between">
+          <Link
+            href="/studio"
+            className="inline-flex min-h-[40px] items-center gap-2 text-sm font-semibold text-[#374151] transition-colors hover:text-[#0f1115]"
+          >
+            <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
+            <span>Back to Studio</span>
+          </Link>
+        </div>
+
+        <div className="mx-auto w-full max-w-md py-10">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-[#0f1115]">
+            Sign in
+          </h1>
+          <p className="mt-2 text-base text-[#374151]">
+            Access your saved banner configurations across devices.
+          </p>
+
           {error && (
-            <div className="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700 rounded-md slide-up">
-              <div className="flex">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                </svg>
-                <span>{error}</span>
-              </div>
+            <div
+              role="alert"
+              className="mt-5 rounded-lg border border-[#b91c1c]/25 bg-[#fef2f2] px-4 py-3 text-sm font-medium leading-relaxed text-[#991b1b]"
+            >
+              {error}
             </div>
           )}
-          
-          <form onSubmit={handleSubmit}>
-            <div className="mb-4">
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                Email
+
+          {/* Primary Google Sign-In */}
+          <button
+            type="button"
+            onClick={handleGoogle}
+            disabled={isLoading}
+            className="mt-6 flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-lg border border-[#0f1115]/20 bg-white px-4 py-3 text-[15px] font-semibold text-[#0f1115] transition-colors hover:bg-[#f5f6f8] disabled:opacity-60"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
+              />
+            </svg>
+            <span>Mit Google anmelden</span>
+          </button>
+
+          <div className="my-6 flex items-center gap-3 text-xs text-[#4b5563]">
+            <div className="h-px flex-1 bg-[#0f1115]/12" />
+            <span>oder mit E-Mail</span>
+            <div className="h-px flex-1 bg-[#0f1115]/12" />
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="email" className="mb-1.5 block text-[13px] font-semibold text-[#374151]">
+                Email address
               </label>
               <input
                 id="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="futuristic-input w-full p-3 text-gray-900 bg-white bg-opacity-90 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                 required
-                placeholder="admin@example.com"
+                autoComplete="email"
+                placeholder="you@company.com"
+                className="min-h-[46px] w-full rounded-lg border border-[#0f1115]/18 bg-white px-3.5 py-2.5 text-[15px] text-[#0f1115] placeholder:text-[#4b5563] focus:border-[#1d4ed8] focus:outline-none"
               />
             </div>
-            
-            <div className="mb-6">
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+
+            <div>
+              <label htmlFor="password" className="mb-1.5 block text-[13px] font-semibold text-[#374151]">
                 Password
               </label>
               <input
@@ -75,45 +163,40 @@ export default function LoginForm({ onLogin, error }) {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="futuristic-input w-full p-3 text-gray-900 bg-white bg-opacity-90 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                 required
+                autoComplete="current-password"
                 placeholder="••••••••"
+                className="min-h-[46px] w-full rounded-lg border border-[#0f1115]/18 bg-white px-3.5 py-2.5 text-[15px] text-[#0f1115] placeholder:text-[#4b5563] focus:border-[#1d4ed8] focus:outline-none"
               />
             </div>
-            
-            <div>
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-md font-medium transition-colors"
-              >
-                {isLoading ? (
-                  <span className="flex items-center justify-center">
-                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                    Signing in...
-                  </span>
-                ) : (
-                  'Sign In'
-                )}
-              </button>
-            </div>
-            
-            <div className="mt-6 text-center">
-              <p className="text-sm text-gray-600">
-                Noch kein Konto?{' '}
-                <Link href="/register" className="font-medium text-indigo-600 hover:text-indigo-500">
-                  Registrieren
-                </Link>
-              </p>
-            </div>
-            
-            <div className="mt-6 pt-6 border-t border-gray-200 text-center slide-up">
-              <h3 className="text-sm font-medium text-gray-500 mb-2">Demo Credentials</h3>
-              <div className="bg-gray-50 py-2 px-3 rounded-md inline-block text-sm font-mono text-gray-600">
-                admin@example.com / password
-              </div>
-            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="min-h-[48px] w-full rounded-lg bg-[#0f1115] py-3 text-[15px] font-semibold text-white transition-all hover:bg-[#1f2937] disabled:opacity-60"
+            >
+              {isLoading ? 'Signing in...' : 'Sign In'}
+            </button>
           </form>
+
+          <p className="mt-6 text-center text-sm text-[#374151]">
+            Don&apos;t have an account?{' '}
+            <Link href="/register" className="font-semibold text-[#0f1115] underline underline-offset-2">
+              Create account
+            </Link>
+          </p>
+        </div>
+
+        <div className="flex items-center justify-between text-[13px] text-[#4b5563]">
+          <span>© Casian Blanaru</span>
+          <div className="flex gap-4 lg:hidden">
+            <Link href="/impressum" className="underline">
+              Impressum
+            </Link>
+            <Link href="/datenschutz" className="underline">
+              Datenschutz
+            </Link>
+          </div>
         </div>
       </div>
     </div>

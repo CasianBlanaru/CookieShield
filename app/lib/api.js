@@ -1,165 +1,84 @@
-// API-Konfiguration für das Frontend
-// Integriert aus frontend-integration/api.js
+'use client';
 
-// Basis-URL des Backends - Direkt auf die Laravel-API verweisen statt auf einen Proxy
-// Keine doppelten /api-Pfade mehr
-const API_BASE_URL = 'https://cookieshield-backend-main-zdejjv.laravel.cloud/api';
+import {
+  signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  updateProfile,
+  sendEmailVerification,
+  signOut,
+} from 'firebase/auth';
+import { auth, googleProvider } from './firebase';
 
-// Funktion zum Abrufen des CSRF-Tokens (falls benötigt)
-async function getCsrfToken() {
-  try {
-    const response = await fetch(`${API_BASE_URL}/csrf-token`, {
-      method: 'GET',
-      credentials: 'include',
-    });
-    
-    if (!response.ok) {
-      throw new Error(`HTTP Error ${response.status}`);
-    }
-    
-    const data = await response.json();
-    return data.token;
-  } catch (error) {
-    console.error('Failed to fetch CSRF token:', error);
-    return null;
+function mapFirebaseAuthError(error) {
+  const code = error?.code || '';
+  switch (code) {
+    case 'auth/operation-not-allowed':
+      return 'E-Mail/Passwort-Anmeldung ist in der Firebase Console noch nicht aktiviert. Bitte nutze "Mit Google anmelden" oder aktiviere Email/Password unter Authentication > Sign-in method.';
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Ungültige E-Mail-Adresse oder falsches Passwort.';
+    case 'auth/email-already-in-use':
+      return 'Diese E-Mail-Adresse wird bereits verwendet.';
+    case 'auth/weak-password':
+      return 'Das Passwort muss mindestens 6 Zeichen lang sein.';
+    case 'auth/popup-closed-by-user':
+      return 'Google-Anmeldefenster wurde geschlossen.';
+    case 'auth/popup-blocked':
+      return 'Popup wurde blockiert. Bitte Popups für diese Seite erlauben.';
+    case 'auth/too-many-requests':
+      return 'Zu viele Versuche. Bitte warte einen Moment und versuche es erneut.';
+    default:
+      return error?.message || 'Authentifizierung fehlgeschlagen.';
   }
 }
 
-// Funktion zum Registrieren eines Benutzers
-export async function register(name, email, password, passwordConfirmation) {
+export async function loginWithGoogle() {
   try {
-    const userData = {
-      name,
-      email,
-      password,
-      password_confirmation: passwordConfirmation
-    };
-    
-    const response = await fetch(`${API_BASE_URL}/register`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: JSON.stringify(userData),
-      credentials: 'include',
-    });
-    
-    if (!response.ok) {
-      // Versuchen, Fehlermeldung aus der Antwort zu lesen
-      const errorData = await response.json();
-      throw new Error(errorData.message || `HTTP Error ${response.status}`);
-    }
-    
-    return await response.json();
+    const result = await signInWithPopup(auth, googleProvider);
+    return result.user;
   } catch (error) {
-    console.error('Registration failed:', error);
-    throw error;
+    throw new Error(mapFirebaseAuthError(error));
   }
 }
 
-// Funktion zum Einloggen eines Benutzers
 export async function login(email, password) {
   try {
-    const credentials = { email, password };
-    
-    const response = await fetch(`${API_BASE_URL}/login`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: JSON.stringify(credentials),
-      credentials: 'include',
-    });
-    
-    if (!response.ok) {
-      // Versuchen, Fehlermeldung aus der Antwort zu lesen
-      const errorData = await response.json();
-      throw new Error(errorData.message || `HTTP Error ${response.status}`);
-    }
-    
-    const data = await response.json();
-    
-    // Token im localStorage speichern
-    if (data.token) {
-      localStorage.setItem('token', data.token);
-    }
-    
-    return data.token;
+    const result = await signInWithEmailAndPassword(auth, email.trim(), password);
+    return result.user;
   } catch (error) {
-    console.error('Login failed:', error);
-    throw new Error('Login failed');
+    throw new Error(mapFirebaseAuthError(error));
   }
 }
 
-// Funktion zum Abrufen der Cookie-Einstellungen
-export async function fetchSettings(token) {
+export async function register(name, email, password, passwordConfirmation) {
+  if (password !== passwordConfirmation) {
+    throw new Error('Die Passwörter stimmen nicht überein.');
+  }
   try {
-    const authToken = token || localStorage.getItem('token');
-    
-    if (!authToken) {
-      throw new Error('No authentication token found');
+    const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    if (name && name.trim()) {
+      await updateProfile(result.user, { displayName: name.trim().slice(0, 100) });
     }
-    
-    const response = await fetch(`${API_BASE_URL}/cookie-settings`, {
-      method: 'GET',
-      headers: {
-        'Accept': 'application/json',
-        'Authorization': `Bearer ${authToken}`,
-      },
-      credentials: 'include',
-    });
-    
-    if (!response.ok) {
-      throw new Error(`HTTP Error ${response.status}`);
+    try {
+      await sendEmailVerification(result.user);
+    } catch {
+      // Verification email send is best-effort
     }
-    
-    return await response.json();
+    return result.user;
   } catch (error) {
-    console.error('Failed to fetch settings:', error);
-    throw error;
+    throw new Error(mapFirebaseAuthError(error));
   }
 }
 
-// Funktion zum Aktualisieren der Cookie-Einstellungen
-export async function saveSettings(settings, token) {
-  try {
-    const authToken = token || localStorage.getItem('token');
-    
-    if (!authToken) {
-      throw new Error('No authentication token found');
-    }
-    
-    const response = await fetch(`${API_BASE_URL}/cookie-settings`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Authorization': `Bearer ${authToken}`,
-      },
-      body: JSON.stringify(settings),
-      credentials: 'include',
-    });
-    
-    if (!response.ok) {
-      throw new Error(`HTTP Error ${response.status}`);
-    }
-    
-    return await response.json();
-  } catch (error) {
-    console.error('Failed to save settings:', error);
-    throw error;
+export async function resendVerificationEmail() {
+  if (!auth.currentUser) {
+    throw new Error('Kein angemeldeter Benutzer gefunden.');
   }
+  await sendEmailVerification(auth.currentUser);
 }
 
-// Funktion zum Ausloggen eines Benutzers
-export function logout() {
-  localStorage.removeItem('token');
-  // Weitere Aufräumaufgaben hier hinzufügen
+export async function logout() {
+  await signOut(auth);
 }
-
-// Für Kompatibilität mit bestehender Code-Basis
-export { 
-  getCsrfToken
-};

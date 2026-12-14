@@ -4,33 +4,54 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import RegisterForm from '../components/RegisterForm';
 import SuccessAlert from '../components/SuccessAlert';
+import { useFirebaseAuth } from '../components/FirebaseProvider';
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { registerUser, signInGoogle } = useFirebaseAuth();
+  const [error, setError] = useState('');
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
 
-  const handleRegistrationSuccess = () => {
-    // Display success message before redirecting to login page
-    setShowSuccessAlert(true);
+  const handleRegister = async (name, email, password, passwordConfirmation) => {
+    setError('');
+    try {
+      await registerUser(name, email, password, passwordConfirmation);
+      setShowSuccessAlert(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Registration failed.');
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setError('');
+    try {
+      await signInGoogle();
+      router.push('/studio');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google registration failed.');
+    }
   };
 
   const handleCloseAlert = () => {
     setShowSuccessAlert(false);
-    router.push('/login');
+    router.push('/studio');
   };
 
   return (
-    <main className="bg-gradient-to-br from-purple-50 to-blue-50 min-h-screen">
-      <RegisterForm onRegistrationSuccess={handleRegistrationSuccess} />
-      
+    <main className="min-h-screen bg-white">
+      <RegisterForm
+        onRegister={handleRegister}
+        onGoogleLogin={handleGoogleLogin}
+        error={error}
+      />
       {showSuccessAlert && (
-        <SuccessAlert 
-          message="Registration successful! Please sign in now."
+        <SuccessAlert
+          message="Konto erstellt! Wir haben dir eine Bestätigungs-E-Mail gesendet, damit Cloud-Sync in Firestore freigeschaltet wird."
           onClose={handleCloseAlert}
           autoClose={true}
-          autoCloseTime={3000}
+          autoCloseTime={4500}
         />
       )}
     </main>
   );
-} 
+}

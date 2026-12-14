@@ -1,1325 +1,3003 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Image from 'next/image';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import Link from 'next/link';
+import gsap from 'gsap';
 import BannerPreview from './BannerPreview';
-import LoginForm from './LoginForm';
-import { fetchSettings, saveSettings, login } from '../lib/api';
+import AppPreloader from './AppPreloader';
+import BrandLogo from './BrandLogo';
+import { useFirebaseAuth } from './FirebaseProvider';
+import {
+  DEFAULT_BANNER_SETTINGS,
+  ensureUserProfiles,
+  listUserBanners,
+  createBannerConfig,
+  updateBannerConfig,
+  deleteBannerConfig,
+} from '../lib/bannerService';
+import {
+  getContrastRatio,
+  getContrastGrade,
+  suggestAccessibleForeground,
+} from '../lib/contrast';
+import {
+  buildExportConfig,
+  generateStandaloneScript,
+  generateHtmlHeadSnippet,
+  generateReactComponentExport,
+} from '../lib/exportGenerator';
+import {
+  ComputerDesktopIcon,
+  DevicePhoneMobileIcon,
+  ArrowPathIcon,
+  CheckIcon,
+  ClipboardDocumentIcon,
+  ArrowDownTrayIcon,
+  ArrowUpTrayIcon,
+  ArrowRightOnRectangleIcon,
+  UserCircleIcon,
+  PlusIcon,
+  TrashIcon,
+  ShieldCheckIcon,
+  ExclamationTriangleIcon,
+  EyeIcon,
+  AdjustmentsHorizontalIcon,
+  CodeBracketIcon,
+  ChevronDownIcon,
+  SparklesIcon,
+  ArrowUturnLeftIcon,
+} from '@heroicons/react/24/outline';
 
-const defaultSettings = {
-  bannerMessage: 'We use cookies to enhance your experience. By continuing, you agree to our use of cookies.',
-  acceptAllLabel: 'Accept All',
-  denyAllLabel: 'Deny All',
-  settingsLabel: 'Cookie Settings',
-  saveLabel: 'Save Settings',
-  consentLifetime: 31536000, // 1 year in seconds
-  categories: ['necessary', 'performance', 'functional', 'advertising'],
-  bannerPosition: 'center',
-  bannerBgColor: '#ffffff',
-  bannerTextColor: '#333333',
-  buttonBgColor: '#3b82f6',
-  buttonTextColor: '#ffffff',
-  linkColor: '#e97040', // Setting for link color
-  activeColor: '#e97040', // Setting for active elements color
-  overlayBgColor: 'rgba(0, 0, 0, 0.6)', // Neue Einstellung für Overlay-Hintergrundfarbe
-  overlayBlur: true, // Neue Einstellung für Overlay-Blur-Effekt
-  // Tab text settings
-  settingsTabLabel: 'Einstellungen',
-  cookiesTabLabel: 'Cookies',
-  policyTabLabel: 'Cookie-Richtlinie',
-  myDataTabLabel: 'Meine Daten',
-  // New settings
-  forcedLang: '',
-  bannerStyle: 'side', // 'side' or 'full'
-  // Cookie Policy Text
-  cookiePolicyText: 'Diese Cookie-Richtlinie erläutert, wie wir Cookies und ähnliche Technologien auf unserer Website verwenden.',
-  cookieDescriptionText: 'Cookies sind kleine Textdateien, die auf Ihrem Gerät gespeichert werden, wenn Sie unsere Website besuchen. Wir verwenden Cookies für eine Vielzahl von Zwecken, einschließlich der Verbesserung Ihrer Erfahrung, der Analyse der Websitenutzung und der Bereitstellung personalisierter Inhalte.',
-  translations: {
-    de: {
-      language: 'Deutsch',
-      bannerMessage: 'Wir verwenden Cookies, um Ihre Erfahrung zu verbessern. Wenn Sie fortfahren, stimmen Sie der Verwendung von Cookies zu.',
-      acceptAllLabel: 'Alle akzeptieren',
-      denyAllLabel: 'Alle ablehnen',
-      settingsLabel: 'Cookie-Einstellungen',
-      saveLabel: 'Einstellungen speichern',
-      weUseCookies: 'Wir verwenden Cookies',
-      customize: 'Anpassen',
-      reject: 'Ablehnen',
-      acceptAll: 'Alle akzeptieren',
-      necessary: 'Notwendig',
-      performance: 'Performance',
-      functional: 'Funktional',
-      advertising: 'Werbung',
-      privacyTerms: 'Datenschutzbestimmungen | Impressum',
-      settings: 'Einstellungen',
-      cookies: 'Cookies',
-      cookiePolicy: 'Cookie-Richtlinie',
-      myData: 'Meine Daten',
-      cookieList: 'Cookie Liste',
-      cookieListDescription: 'Hier finden Sie eine detaillierte Liste aller Cookies, die wir auf unserer Website verwenden.',
-      necessaryCookies: 'Notwendige Cookies',
-      cookieDescription: 'Cookies sind kleine Textdateien, die auf Ihrem Gerät gespeichert werden, wenn Sie unsere Website besuchen.',
-      gdprRights: 'Nach der DSGVO haben Sie ein Recht auf Auskunft, Berichtigung und Löschung Ihrer Daten.',
-      requestData: 'Meine Daten anfordern',
-      cookiePolicyDescription: 'Diese Cookie-Richtlinie erläutert, wie wir Cookies und ähnliche Technologien auf unserer Website verwenden.',
-      performanceDescription: 'Wir verwenden diese Cookies, um statistische Informationen über unsere Webseite bereitzustellen.',
-      functionalDescription: 'Wir verwenden diese Cookies, um die Funktionalität zu verbessern und die Personalisierung zu ermöglichen.',
-      advertisingDescription: 'Diese Cookies werden von unseren Werbepartnern auf unserer Website gesetzt.',
-      cookieConsent: 'cookie_consent',
-      cookieDuration: '1 Jahr',
-      sessionId: 'session_id',
-      session: 'Session'
-    },
-    fr: {
-      language: 'Français',
-      bannerMessage: 'Nous utilisons des cookies pour améliorer votre expérience. En continuant, vous acceptez notre utilisation des cookies.',
-      acceptAllLabel: 'Tout accepter',
-      denyAllLabel: 'Tout refuser',
-      settingsLabel: 'Paramètres des cookies',
-      saveLabel: 'Enregistrer les paramètres',
-      weUseCookies: 'Nous utilisons des cookies',
-      customize: 'Personnaliser',
-      reject: 'Refuser',
-      acceptAll: 'Tout accepter',
-      necessary: 'Nécessaire',
-      performance: 'Performance',
-      functional: 'Fonctionnel',
-      advertising: 'Publicité',
-      privacyTerms: 'Politique de confidentialité | Mentions légales',
-      settings: 'Paramètres',
-      cookies: 'Cookies',
-      cookiePolicy: 'Politique de cookies',
-      myData: 'Mes données',
-      cookieList: 'Liste des cookies',
-      cookieListDescription: 'Voici une liste détaillée de tous les cookies que nous utilisons sur notre site web.',
-      necessaryCookies: 'Cookies nécessaires',
-      cookieDescription: 'Les cookies sont de petits fichiers texte qui sont stockés sur votre appareil lorsque vous visitez notre site web.',
-      gdprRights: 'Selon le RGPD, vous avez le droit d\'accéder, de rectifier et de supprimer vos données.',
-      requestData: 'Demander mes données',
-      cookiePolicyDescription: 'Cette politique de cookies explique comment nous utilisons les cookies et les technologies similaires sur notre site web.',
-      performanceDescription: 'Nous utilisons ces cookies pour fournir des informations statistiques sur notre site web.',
-      functionalDescription: 'Nous utilisons ces cookies pour améliorer la fonctionnalité et permettre la personnalisation.',
-      advertisingDescription: 'Ces cookies sont définis par nos partenaires publicitaires sur notre site web.',
-      cookieConsent: 'cookie_consent',
-      cookieDuration: '1 an',
-      sessionId: 'session_id',
-      session: 'Session'
-    },
-    en: {
-      language: 'English',
-      bannerMessage: 'We use cookies to enhance your experience. By continuing, you agree to our use of cookies.',
-      acceptAllLabel: 'Accept All',
-      denyAllLabel: 'Deny All',
-      settingsLabel: 'Cookie Settings',
-      saveLabel: 'Save Settings',
-      weUseCookies: 'We use cookies',
-      customize: 'Customize',
-      reject: 'Reject',
-      acceptAll: 'Accept All',
-      necessary: 'Necessary',
-      performance: 'Performance',
-      functional: 'Functional',
-      advertising: 'Advertising',
-      privacyTerms: 'Privacy Policy | Imprint',
-      settings: 'Settings',
-      cookies: 'Cookies',
-      cookiePolicy: 'Cookie Policy',
-      myData: 'My Data',
-      cookieList: 'Cookie List',
-      cookieListDescription: 'Here you can find a detailed list of all cookies we use on our website.',
-      necessaryCookies: 'Necessary Cookies',
-      cookieDescription: 'Cookies are small text files that are stored on your device when you visit our website.',
-      gdprRights: 'According to GDPR, you have the right to access, rectify and delete your data.',
-      requestData: 'Request my data',
-      cookiePolicyDescription: 'This Cookie Policy explains how we use cookies and similar technologies on our website.',
-      performanceDescription: 'We use these cookies to provide statistical information about our website.',
-      functionalDescription: 'We use these cookies to improve functionality and enable personalization.',
-      advertisingDescription: 'These cookies are set by our advertising partners on our website.',
-      cookieConsent: 'cookie_consent',
-      cookieDuration: '1 year',
-      sessionId: 'session_id',
-      session: 'Session'
-    }
+const THEME_PRESETS = [
+  {
+    name: 'Studio Light',
+    bannerBgColor: '#ffffff',
+    bannerTextColor: '#111827',
+    buttonBgColor: '#0f1115',
+    buttonTextColor: '#ffffff',
+    linkColor: '#1d4ed8',
+    activeColor: '#1d4ed8',
+    borderStyle: 'hairline',
   },
-  // Design extensions
-  fontFamily: 'Inter, sans-serif',
-  buttonBorderRadius: '4',
-  bannerAnimation: 'fade',
-};
+  {
+    name: 'Obsidian',
+    bannerBgColor: '#0f1115',
+    bannerTextColor: '#f9fafb',
+    buttonBgColor: '#ffffff',
+    buttonTextColor: '#0f1115',
+    linkColor: '#93c5fd',
+    activeColor: '#60a5fa',
+    borderStyle: 'hairline',
+  },
+  {
+    name: 'Swiss Cobalt',
+    bannerBgColor: '#ffffff',
+    bannerTextColor: '#0f172a',
+    buttonBgColor: '#1d4ed8',
+    buttonTextColor: '#ffffff',
+    linkColor: '#1d4ed8',
+    activeColor: '#1d4ed8',
+    borderStyle: 'elevated',
+  },
+  {
+    name: 'BITV AAA',
+    bannerBgColor: '#ffffff',
+    bannerTextColor: '#000000',
+    buttonBgColor: '#000000',
+    buttonTextColor: '#ffffff',
+    linkColor: '#0000ee',
+    activeColor: '#000000',
+    borderStyle: 'high-contrast',
+  },
+];
 
-export default function CookieDashboard() {
-  const [settings, setSettings] = useState(defaultSettings);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(null);
-  const [token, setToken] = useState(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [activeTab, setActiveTab] = useState('text');
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState('success');
+const NAV_TABS = [
+  { id: 'design', label: 'Appearance' },
+  { id: 'text', label: 'Content' },
+  { id: 'language', label: 'Languages' },
+  { id: 'cookie', label: 'Compliance' },
+  { id: 'export', label: 'Export' },
+];
 
-  // Load settings
-  useEffect(() => {
-    const storedToken = localStorage.getItem('auth_token');
-    
-    // Load local settings, regardless of authentication status
-    const storedSettings = localStorage.getItem('banner_settings');
-    let localSettings = {};
-    
-    if (storedSettings) {
-      try {
-        localSettings = JSON.parse(storedSettings);
-        console.log('Local settings loaded:', localSettings);
-        // Stellen sicher, dass Banner-Position immer "center" ist
-        localSettings.bannerPosition = 'center';
-      } catch (err) {
-        console.error('Error parsing local settings:', err);
-      }
-    }
-    
-    if (storedToken) {
-      setToken(storedToken);
-      setIsAuthenticated(true);
-      fetchSettings(storedToken)
-        .then(data => {
-          // Combine API data with local settings with priority for local settings
-          // Stellen sicher, dass Banner-Position immer "center" ist
-          const mergedSettings = { ...defaultSettings, ...data, ...localSettings, bannerPosition: 'center' };
-          setSettings(mergedSettings);
-          console.log('Combined settings:', mergedSettings);
-          setLoading(false);
-          
-          // Sofort ein Event auslösen, damit die Preview aktualisiert wird
-          setTimeout(() => {
-            const event = new CustomEvent('settingsUpdated', { 
-              detail: mergedSettings
-            });
-            window.dispatchEvent(event);
-          }, 100);
-        })
-        .catch(err => {
-          setError('Failed to load settings');
-          // Still apply local settings
-          // Stellen sicher, dass Banner-Position immer "center" ist
-          const defaultWithLocal = { ...defaultSettings, ...localSettings, bannerPosition: 'center' };
-          setSettings(defaultWithLocal);
-          setLoading(false);
-          
-          // Sofort ein Event auslösen, damit die Preview aktualisiert wird
-          setTimeout(() => {
-            const event = new CustomEvent('settingsUpdated', { 
-              detail: defaultWithLocal
-            });
-            window.dispatchEvent(event);
-          }, 100);
-          
-          console.error(err);
-        });
-    } else {
-      // Also load local settings without token
-      // Stellen sicher, dass Banner-Position immer "center" ist
-      const defaultWithLocal = { ...defaultSettings, ...localSettings, bannerPosition: 'center' };
-      setSettings(defaultWithLocal);
-      setLoading(false);
-      
-      // Sofort ein Event auslösen, damit die Preview aktualisiert wird
-      setTimeout(() => {
-        const event = new CustomEvent('settingsUpdated', { 
-          detail: defaultWithLocal
-        });
-        window.dispatchEvent(event);
-      }, 100);
-    }
-  }, []);
+const LAYOUT_OPTIONS = [
+  { id: 'modal', label: 'Modal' },
+  { id: 'floating-card', label: 'Corner' },
+  { id: 'bar', label: 'Full Bar' },
+];
 
-  // Display toast message
-  const displayToast = (message, type = 'success') => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
+const POSITION_MATRIX = [
+  { id: 'top-bar', label: 'Top', span: 'col-span-3' },
+  { id: 'center', label: 'Center', span: 'col-span-3' },
+  { id: 'bottom-left', label: 'B-Left', span: 'col-span-1' },
+  { id: 'bottom-center', label: 'B-Mid', span: 'col-span-1' },
+  { id: 'bottom-right', label: 'B-Right', span: 'col-span-1' },
+  { id: 'bottom-bar', label: 'Bottom Bar', span: 'col-span-3' },
+];
 
-  // Login handler
-  const handleLogin = async (email, password) => {
-    try {
-      const newToken = await login(email, password);
-      localStorage.setItem('auth_token', newToken);
-      setToken(newToken);
-      setIsAuthenticated(true);
-      setError(null);
-      // Load settings after login
-      const data = await fetchSettings(newToken);
-      setSettings({ ...defaultSettings, ...data });
-      displayToast('Login successful!');
-    } catch (err) {
-      setError('Login failed');
-      console.error(err);
-    }
-  };
+const INPUT_DARK =
+  'w-full min-h-[42px] rounded-xl border border-white/10 bg-[#0b0d12] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 transition-colors focus:border-[#60a5fa] focus:outline-none';
 
-  // Logout handler
-  const handleLogout = () => {
-    localStorage.removeItem('auth_token');
-    setToken(null);
-    setIsAuthenticated(false);
-    displayToast('Successfully logged out');
-  };
+function RevertButton({ canRevert, onClick, label = 'Rückgängig', title }) {
+  return (
+    <button
+      type="button"
+      disabled={!canRevert}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      title={title || (canRevert ? `${label} rückgängig machen` : 'Unverändert')}
+      aria-label={`${label} rückgängig machen`}
+      className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors ${
+        canRevert
+          ? 'border-[#60a5fa]/40 bg-[#3b82f6]/15 text-[#93c5fd] hover:bg-[#3b82f6]/35 hover:text-white cursor-pointer'
+          : 'border-white/8 bg-white/[0.02] text-white/25 cursor-default'
+      }`}
+    >
+      <ArrowUturnLeftIcon className="h-3.5 w-3.5" aria-hidden="true" />
+    </button>
+  );
+}
 
-  // Process form changes and automatically save to localStorage
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    
-    // Common function to update local storage
-    const updateLocalStorage = (newSettings) => {
-      // Load existing settings and update
-      const storedSettings = localStorage.getItem('banner_settings') || '{}';
-      try {
-        const parsedSettings = JSON.parse(storedSettings);
-        // Wenn es sich um die bannerPosition handelt, immer "center" speichern
-        const valueToSave = name === 'bannerPosition' ? 'center' : newSettings[name];
-        localStorage.setItem('banner_settings', JSON.stringify({
-          ...parsedSettings,
-          [name]: valueToSave
-        }));
-        console.log('Local setting saved:', name, valueToSave);
-      } catch (err) {
-        console.error('Error saving local setting:', err);
-        const valueToSave = name === 'bannerPosition' ? 'center' : newSettings[name];
-        localStorage.setItem('banner_settings', JSON.stringify({
-          [name]: valueToSave
-        }));
-      }
-    };
-    
-    // Specifically for numeric values
-    if (name === 'buttonBorderRadius' || name === 'consentLifetime') {
-      setSettings(prev => {
-        const numericValue = Number.parseInt(value, 10);
-        const newSettings = { ...prev, [name]: numericValue };
-        
-        // Local storage
-        updateLocalStorage(newSettings);
-        
-        // Immediate update of preview
-        setTimeout(() => {
-          const event = new CustomEvent('settingsUpdated', { 
-            detail: { ...prev, [name]: numericValue } 
-          });
-          window.dispatchEvent(event);
-        }, 0);
-        
-        return newSettings;
-      });
-    } else if (name === 'bannerAnimation' || name === 'bannerPosition') {
-      // Special handling for animation und Position
-      setSettings(prev => {
-        // Bei bannerPosition immer "center" setzen
-        const finalValue = name === 'bannerPosition' ? 'center' : value;
-        const newSettings = { ...prev, [name]: finalValue };
-        
-        // Local storage
-        updateLocalStorage(newSettings);
-        
-        // Immediate update of preview
-        setTimeout(() => {
-          const event = new CustomEvent('settingsUpdated', { 
-            detail: { ...prev, [name]: finalValue } 
-          });
-          window.dispatchEvent(event);
-        }, 0);
-        
-        return newSettings;
-      });
-    } else {
-      // All other values (including colors)
-      setSettings(prev => {
-        // Bei bannerPosition immer "center" setzen
-        const finalValue = name === 'bannerPosition' ? 'center' : value;
-        const newSettings = { ...prev, [name]: finalValue };
-        
-        // Local storage
-        updateLocalStorage(newSettings);
-        
-        // Immediate update of preview
-        setTimeout(() => {
-          const event = new CustomEvent('settingsUpdated', { 
-            detail: { ...prev, [name]: finalValue } 
-          });
-          window.dispatchEvent(event);
-        }, 0);
-        
-        return newSettings;
-      });
-    }
-  };
-
-  // Save settings
-  const handleSave = async () => {
-    if (!token) {
-      setError('Please log in to save settings');
-      return;
-    }
-    
-    try {
-      setSaving(true);
-      await saveSettings(settings, token);
-      
-      // Also update local settings when saving successfully
-      // Save all important settings, not just animation
-      localStorage.setItem('banner_settings', JSON.stringify({
-        bannerAnimation: settings.bannerAnimation,
-        bannerPosition: 'center',
-        bannerBgColor: settings.bannerBgColor,
-        bannerTextColor: settings.bannerTextColor,
-        buttonBgColor: settings.buttonBgColor,
-        buttonTextColor: settings.buttonTextColor,
-        buttonBorderRadius: settings.buttonBorderRadius,
-        fontFamily: settings.fontFamily,
-        linkColor: settings.linkColor,
-        activeColor: settings.activeColor,
-        overlayBgColor: settings.overlayBgColor,
-        overlayBlur: settings.overlayBlur,
-        // Save tab labels too
-        settingsTabLabel: settings.settingsTabLabel,
-        cookiesTabLabel: settings.cookiesTabLabel,
-        policyTabLabel: settings.policyTabLabel,
-        myDataTabLabel: settings.myDataTabLabel
-      }));
-      
-      setSaving(false);
-      displayToast('Settings saved successfully!');
-    } catch (err) {
-      setSaving(false);
-      setError('Failed to save settings');
-      displayToast('Error saving settings', 'error');
-      console.error(err);
-    }
-  };
-
-  // Process categories
-  const handleCategoryChange = (category) => {
-    setSettings(prev => {
-      const categories = prev.categories.includes(category)
-        ? prev.categories.filter(c => c !== category)
-        : [...prev.categories, category];
-      return { ...prev, categories };
-    });
-  };
-
-  // Process translations
-  const handleTranslationChange = (lang, field, value) => {
-    setSettings(prev => {
-      const updatedTranslations = { 
-        ...prev.translations,
-        [lang]: { 
-          ...prev.translations[lang], 
-          [field]: value 
-        } 
-      };
-      return { ...prev, translations: updatedTranslations };
-    });
-  };
-
-  if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-white to-blue-50">
-      <div className="text-center relative">
-        <div className="spinner-3d-container floating">
-          <div className="spinner-3d">
-            <div className="spinner-3d-face">C</div>
-            <div className="spinner-3d-face">S</div>
-            <div className="spinner-3d-face"><svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" /><path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" /></svg></div>
-            <div className="spinner-3d-face"><svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" /></svg></div>
-            <div className="spinner-3d-face">K</div>
-            <div className="spinner-3d-face">E</div>
-          </div>
-        </div>
-        <div className="mt-12">
-          <h2 className="loading-text">Loading CookieShield Dashboard</h2>
-          <p className="mt-3 text-gray-500 tracking-wide">Preparing your cookie management experience...</p>
-        </div>
-        
-        {/* Shadow under the cube */}
-        <div className="absolute w-16 h-2 bg-black/10 rounded-full blur-md -bottom-10 left-1/2 transform -translate-x-1/2" />
+function SwatchColorField({
+  id,
+  label,
+  value,
+  onChange,
+  canRevert = false,
+  onRevert,
+  revertTitle,
+}) {
+  const safeHex = /^#[0-9a-fA-F]{6}$/.test(value) ? value : '#000000';
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0b0d12]/80 px-3 py-2.5 transition-colors focus-within:border-[#60a5fa]">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <label
+          htmlFor={id}
+          className="h-6 w-6 shrink-0 cursor-pointer rounded-md border border-white/25 shadow-xs"
+          style={{ backgroundColor: value }}
+          title={`Pick ${label}`}
+        >
+          <span className="sr-only">Pick {label}</span>
+        </label>
+        <input
+          id={id}
+          type="color"
+          value={safeHex}
+          onChange={(e) => onChange(e.target.value)}
+          className="sr-only"
+        />
+        <span className="truncate text-xs font-medium text-white/80">{label}</span>
+      </div>
+      <div className="flex items-center gap-1.5 shrink-0">
+        <input
+          type="text"
+          aria-label={`${label} hex value`}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-[74px] shrink-0 bg-transparent text-right font-mono text-xs text-white/95 focus:outline-none"
+        />
+        {onRevert && (
+          <RevertButton
+            canRevert={canRevert}
+            onClick={onRevert}
+            label={label}
+            title={revertTitle}
+          />
+        )}
       </div>
     </div>
   );
+}
 
-  if (!isAuthenticated) {
-    return <LoginForm onLogin={handleLogin} error={error} />;
-  }
+function AccordionSection({ title, defaultOpen = true, badge, headerAction, children }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="border-t border-white/8 pt-4">
+      <div className="flex items-center justify-between gap-2 py-1">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="flex flex-1 items-center justify-between text-left"
+        >
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-white/80">
+            {title}
+          </span>
+          <div className="flex items-center gap-2">
+            {badge && <span className="font-mono text-[11px] text-[#93c5fd]">{badge}</span>}
+            <ChevronDownIcon
+              className={`h-4 w-4 text-white/55 transition-transform duration-200 ${
+                open ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </div>
+        </button>
+        {headerAction && <div className="shrink-0">{headerAction}</div>}
+      </div>
+      {open && <div className="mt-3.5 space-y-4">{children}</div>}
+    </div>
+  );
+}
+
+export default function CookieDashboard() {
+  const { user, authReady, isVerified, resendVerification, refreshUser, signOutUser } =
+    useFirebaseAuth();
+
+  const [settings, setSettings] = useState(DEFAULT_BANNER_SETTINGS);
+  const [projects, setProjects] = useState([]);
+  const [activeBannerId, setActiveBannerId] = useState(null);
+  const [projectName, setProjectName] = useState('Main Website Banner');
+  const [projectDomain, setProjectDomain] = useState('nordwerk.studio');
+  const [syncingCloud, setSyncingCloud] = useState(false);
+
+  const [savedSnapshot, setSavedSnapshot] = useState({
+    name: 'Main Website Banner',
+    domain: 'nordwerk.studio',
+    settings: DEFAULT_BANNER_SETTINGS,
+  });
+  const [undoStack, setUndoStack] = useState([]);
+
+  const [hydrated, setHydrated] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState('design');
+  const [editLang, setEditLang] = useState('de');
+  const [exportFormat, setExportFormat] = useState('standalone');
+  const [showDetailedView, setShowDetailedView] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState('desktop');
+  const [previewLang, setPreviewLang] = useState('de');
+  const [animationKey, setAnimationKey] = useState(0);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+  const [mobilePane, setMobilePane] = useState('editor');
+  const [copied, setCopied] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  const [newCookieName, setNewCookieName] = useState('');
+  const [newCookieProvider, setNewCookieProvider] = useState('');
+  const [newCookieCategory, setNewCookieCategory] = useState('performance');
+  const [newCookieDuration, setNewCookieDuration] = useState('30 Tage');
+  const [newCookiePurpose, setNewCookiePurpose] = useState('');
+
+  const fileInputRef = useRef(null);
+  const studioRootRef = useRef(null);
+
+  const hasUnsavedChanges = useMemo(() => {
+    return (
+      projectName !== savedSnapshot.name ||
+      projectDomain !== savedSnapshot.domain ||
+      JSON.stringify(settings) !== JSON.stringify(savedSnapshot.settings)
+    );
+  }, [projectName, projectDomain, settings, savedSnapshot]);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !studioRootRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.studio-float-enter',
+        { y: 16, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.6,
+          stagger: 0.06,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+        }
+      );
+    }, studioRootRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  const displayToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3200);
+  };
+
+  const persistLocalDraft = (nextSettings, nextName = projectName, nextDomain = projectDomain) => {
+    try {
+      localStorage.setItem('banner_settings_v2', JSON.stringify(nextSettings));
+      localStorage.setItem(
+        'banner_meta_v2',
+        JSON.stringify({ name: nextName, domain: nextDomain })
+      );
+    } catch {
+      // Ignore quota errors
+    }
+  };
+
+  const pushUndoSnapshot = () => {
+    setUndoStack((prev) => [
+      ...prev.slice(-39),
+      { name: projectName, domain: projectDomain, settings },
+    ]);
+  };
+
+  const handleGlobalUndo = () => {
+    if (undoStack.length === 0) return;
+    const previous = undoStack[undoStack.length - 1];
+    setUndoStack((prev) => prev.slice(0, -1));
+    setProjectName(previous.name);
+    setProjectDomain(previous.domain);
+    setSettings(previous.settings);
+    persistLocalDraft(previous.settings, previous.name, previous.domain);
+    displayToast('Letzte Änderung rückgängig gemacht');
+  };
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('banner_settings_v2');
+      const rawMeta = localStorage.getItem('banner_meta_v2');
+      let loadedName = 'Main Website Banner';
+      let loadedDomain = 'nordwerk.studio';
+      let loadedSettings = DEFAULT_BANNER_SETTINGS;
+
+      if (rawMeta) {
+        const parsedMeta = JSON.parse(rawMeta);
+        if (parsedMeta?.name) loadedName = parsedMeta.name;
+        if (parsedMeta?.domain !== undefined) loadedDomain = parsedMeta.domain;
+      }
+
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        loadedSettings = {
+          ...DEFAULT_BANNER_SETTINGS,
+          ...parsed,
+          translations: {
+            de: {
+              ...DEFAULT_BANNER_SETTINGS.translations.de,
+              ...(parsed.translations?.de || {}),
+            },
+            en: {
+              ...DEFAULT_BANNER_SETTINGS.translations.en,
+              ...(parsed.translations?.en || {}),
+            },
+            fr: {
+              ...DEFAULT_BANNER_SETTINGS.translations.fr,
+              ...(parsed.translations?.fr || {}),
+            },
+          },
+        };
+      }
+
+      setProjectName(loadedName);
+      setProjectDomain(loadedDomain);
+      setSettings(loadedSettings);
+      setSavedSnapshot({
+        name: loadedName,
+        domain: loadedDomain,
+        settings: loadedSettings,
+      });
+    } catch {
+      // Ignore malformed local draft
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!authReady || !user) {
+      setProjects([]);
+      setActiveBannerId(null);
+      return;
+    }
+
+    let cancelled = false;
+    setSyncingCloud(true);
+
+    const loadCloud = async () => {
+      try {
+        if (user.emailVerified) {
+          await ensureUserProfiles(user);
+        }
+        const userBanners = await listUserBanners(user.uid);
+        if (cancelled) return;
+        setProjects(userBanners);
+        if (userBanners.length > 0) {
+          const first = userBanners[0];
+          const domainVal = first.domain || 'nordwerk.studio';
+          setActiveBannerId(first.id);
+          setProjectName(first.name);
+          setProjectDomain(domainVal);
+          setSettings(first.settings);
+          setSavedSnapshot({
+            name: first.name,
+            domain: domainVal,
+            settings: first.settings,
+          });
+          setUndoStack([]);
+          try {
+            localStorage.setItem('banner_settings_v2', JSON.stringify(first.settings));
+            localStorage.setItem(
+              'banner_meta_v2',
+              JSON.stringify({ name: first.name, domain: domainVal })
+            );
+          } catch {
+            // Ignore quota errors
+          }
+        }
+      } catch {
+        if (!cancelled) {
+          setProjects([]);
+        }
+      } finally {
+        if (!cancelled) setSyncingCloud(false);
+      }
+    };
+
+    loadCloud();
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, user]);
+
+  useEffect(() => {
+    if (settings.forcedLang) {
+      setPreviewLang(settings.forcedLang);
+    }
+  }, [settings.forcedLang]);
+
+  const updateField = (name, value) => {
+    pushUndoSnapshot();
+    setSettings((prev) => {
+      const next = { ...prev, [name]: value };
+      persistLocalDraft(next);
+      return next;
+    });
+  };
+
+  const updateTranslation = (lang, field, value) => {
+    pushUndoSnapshot();
+    setSettings((prev) => {
+      const next = {
+        ...prev,
+        translations: {
+          ...prev.translations,
+          [lang]: {
+            ...(prev.translations?.[lang] || {}),
+            [field]: value,
+          },
+        },
+      };
+      persistLocalDraft(next);
+      return next;
+    });
+  };
+
+  const isSameValue = (a, b) => {
+    if (a === b) return true;
+    if (typeof a === 'object' || typeof b === 'object') {
+      return JSON.stringify(a) === JSON.stringify(b);
+    }
+    return false;
+  };
+
+  const getFieldRevertMeta = (field) => {
+    const current = settings[field];
+    const saved = savedSnapshot.settings[field];
+    const fallback = DEFAULT_BANNER_SETTINGS[field];
+    if (!isSameValue(current, saved)) {
+      return {
+        canRevert: true,
+        target: saved,
+        title: 'Auf gespeicherten Stand zurücksetzen',
+      };
+    }
+    if (!isSameValue(current, fallback)) {
+      return {
+        canRevert: true,
+        target: fallback,
+        title: 'Auf Standard zurücksetzen',
+      };
+    }
+    return { canRevert: false, target: current, title: 'Unverändert' };
+  };
+
+  const revertField = (field) => {
+    const meta = getFieldRevertMeta(field);
+    if (!meta.canRevert) return;
+    pushUndoSnapshot();
+    setSettings((prev) => {
+      const next = { ...prev, [field]: meta.target };
+      persistLocalDraft(next);
+      return next;
+    });
+    if (field === 'bannerAnimation' || field === 'animationSpeed') {
+      setAnimationKey((k) => k + 1);
+    }
+    displayToast('Element zurückgesetzt');
+  };
+
+  const canRevertFields = (fields) =>
+    fields.some((f) => getFieldRevertMeta(f).canRevert);
+
+  const revertFields = (fields) => {
+    if (!canRevertFields(fields)) return;
+    pushUndoSnapshot();
+    const anyDiffFromSaved = fields.some(
+      (f) => !isSameValue(settings[f], savedSnapshot.settings[f])
+    );
+    setSettings((prev) => {
+      const next = { ...prev };
+      fields.forEach((f) => {
+        next[f] = anyDiffFromSaved
+          ? savedSnapshot.settings[f]
+          : DEFAULT_BANNER_SETTINGS[f];
+      });
+      persistLocalDraft(next);
+      return next;
+    });
+    displayToast('Bereich zurückgesetzt');
+  };
+
+  const getTranslationRevertMeta = (lang, field) => {
+    const current = settings.translations?.[lang]?.[field] || '';
+    const saved = savedSnapshot.settings.translations?.[lang]?.[field] || '';
+    const fallback = DEFAULT_BANNER_SETTINGS.translations?.[lang]?.[field] || '';
+    if (current !== saved) {
+      return {
+        canRevert: true,
+        target: saved,
+        title: 'Auf gespeicherten Stand zurücksetzen',
+      };
+    }
+    if (current !== fallback) {
+      return {
+        canRevert: true,
+        target: fallback,
+        title: 'Auf Standard zurücksetzen',
+      };
+    }
+    return { canRevert: false, target: current, title: 'Unverändert' };
+  };
+
+  const revertTranslationField = (lang, field) => {
+    const meta = getTranslationRevertMeta(lang, field);
+    if (!meta.canRevert) return;
+    pushUndoSnapshot();
+    setSettings((prev) => {
+      const next = {
+        ...prev,
+        translations: {
+          ...prev.translations,
+          [lang]: {
+            ...(prev.translations?.[lang] || {}),
+            [field]: meta.target,
+          },
+        },
+      };
+      persistLocalDraft(next);
+      return next;
+    });
+    displayToast('Übersetzung zurückgesetzt');
+  };
+
+  const getMetaRevert = (key) => {
+    const current = key === 'name' ? projectName : projectDomain;
+    const saved = key === 'name' ? savedSnapshot.name : savedSnapshot.domain;
+    const fallback = key === 'name' ? 'Main Website Banner' : 'nordwerk.studio';
+    if (current !== saved) {
+      return { canRevert: true, target: saved, title: 'Auf gespeicherten Stand zurücksetzen' };
+    }
+    if (current !== fallback) {
+      return { canRevert: true, target: fallback, title: 'Auf Standard zurücksetzen' };
+    }
+    return { canRevert: false, target: current, title: 'Unverändert' };
+  };
+
+  const revertMeta = (key) => {
+    const meta = getMetaRevert(key);
+    if (!meta.canRevert) return;
+    pushUndoSnapshot();
+    if (key === 'name') {
+      setProjectName(meta.target);
+      persistLocalDraft(settings, meta.target, projectDomain);
+    } else {
+      setProjectDomain(meta.target);
+      persistLocalDraft(settings, projectName, meta.target);
+    }
+    displayToast('Feld zurückgesetzt');
+  };
+
+  const applyPreset = (preset) => {
+    pushUndoSnapshot();
+    setSettings((prev) => {
+      const next = {
+        ...prev,
+        bannerBgColor: preset.bannerBgColor,
+        bannerTextColor: preset.bannerTextColor,
+        buttonBgColor: preset.buttonBgColor,
+        buttonTextColor: preset.buttonTextColor,
+        linkColor: preset.linkColor,
+        activeColor: preset.activeColor,
+        borderStyle: preset.borderStyle || prev.borderStyle,
+      };
+      persistLocalDraft(next);
+      return next;
+    });
+  };
+
+  const toggleCategory = (category) => {
+    if (category === 'necessary') return;
+    pushUndoSnapshot();
+    setSettings((prev) => {
+      const categories = prev.categories.includes(category)
+        ? prev.categories.filter((c) => c !== category)
+        : [...prev.categories, category];
+      const next = { ...prev, categories };
+      persistLocalDraft(next);
+      return next;
+    });
+  };
+
+  const handleAddCookie = (e) => {
+    e.preventDefault();
+    if (!newCookieName.trim()) return;
+    const entry = {
+      name: newCookieName.trim().slice(0, 80),
+      provider: (newCookieProvider || 'First-Party').trim().slice(0, 80),
+      category: newCookieCategory,
+      duration: (newCookieDuration || 'Sitzung').trim().slice(0, 60),
+      purpose: (newCookiePurpose || 'Technischer oder analytischer Zweck').trim().slice(0, 240),
+    };
+    updateField('cookies', [...(settings.cookies || []), entry]);
+    setNewCookieName('');
+    setNewCookieProvider('');
+    setNewCookiePurpose('');
+    displayToast('Cookie added to inventory');
+  };
+
+  const handleRemoveCookie = (idx) => {
+    updateField(
+      'cookies',
+      (settings.cookies || []).filter((_, i) => i !== idx)
+    );
+  };
+
+  const handleSelectProject = (project) => {
+    const domainVal = project.domain || 'nordwerk.studio';
+    setActiveBannerId(project.id);
+    setProjectName(project.name);
+    setProjectDomain(domainVal);
+    setSettings(project.settings);
+    setSavedSnapshot({
+      name: project.name,
+      domain: domainVal,
+      settings: project.settings,
+    });
+    setUndoStack([]);
+    persistLocalDraft(project.settings, project.name, domainVal);
+  };
+
+  const handleCreateNewProject = async () => {
+    if (!user || !isVerified) {
+      displayToast('Sign in with a verified account to create cloud projects', 'error');
+      return;
+    }
+    setSaving(true);
+    try {
+      const created = await createBannerConfig(user.uid, {
+        name: `Banner ${projects.length + 1}`,
+        domain: 'new-domain.com',
+        settings: DEFAULT_BANNER_SETTINGS,
+      });
+      setProjects((prev) => [created, ...prev]);
+      handleSelectProject(created);
+      displayToast('New cloud banner project created');
+    } catch {
+      displayToast('Could not create project', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteProject = async () => {
+    if (!activeBannerId || !user) return;
+    setSaving(true);
+    try {
+      await deleteBannerConfig(activeBannerId);
+      const remaining = projects.filter((p) => p.id !== activeBannerId);
+      setProjects(remaining);
+      if (remaining.length > 0) {
+        handleSelectProject(remaining[0]);
+      } else {
+        setActiveBannerId(null);
+        setProjectName('Main Website Banner');
+        setProjectDomain('nordwerk.studio');
+        setSavedSnapshot({
+          name: 'Main Website Banner',
+          domain: 'nordwerk.studio',
+          settings: DEFAULT_BANNER_SETTINGS,
+        });
+      }
+      displayToast('Banner deleted from Firestore');
+    } catch {
+      displayToast('Could not delete banner', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSave = async () => {
+    const normalizedName = projectName.trim() || 'Main Website Banner';
+    const normalizedDomain = projectDomain.trim();
+    if (normalizedName !== projectName) setProjectName(normalizedName);
+    if (normalizedDomain !== projectDomain) setProjectDomain(normalizedDomain);
+
+    setSaving(true);
+    persistLocalDraft(settings, normalizedName, normalizedDomain);
+
+    if (!user) {
+      setSavedSnapshot({
+        name: normalizedName,
+        domain: normalizedDomain,
+        settings,
+      });
+      setSaving(false);
+      displayToast('Lokal gespeichert · Für Firestore-Sync anmelden');
+      return;
+    }
+
+    if (!isVerified) {
+      setSaving(false);
+      displayToast('Lokal gespeichert · E-Mail für Firestore-Sync bestätigen', 'error');
+      return;
+    }
+
+    try {
+      await ensureUserProfiles(user);
+      if (activeBannerId) {
+        try {
+          await updateBannerConfig(activeBannerId, {
+            name: normalizedName,
+            domain: normalizedDomain,
+            settings,
+          });
+          setProjects((prev) =>
+            prev.map((p) =>
+              p.id === activeBannerId
+                ? { ...p, name: normalizedName, domain: normalizedDomain, settings }
+                : p
+            )
+          );
+        } catch (updateErr) {
+          const msg = updateErr instanceof Error ? updateErr.message : '';
+          if (msg.includes('No document to update') || msg.includes('not-found')) {
+            const recreated = await createBannerConfig(user.uid, {
+              name: normalizedName,
+              domain: normalizedDomain,
+              settings,
+            });
+            setProjects((prev) => [recreated, ...prev.filter((p) => p.id !== activeBannerId)]);
+            setActiveBannerId(recreated.id);
+          } else {
+            throw updateErr;
+          }
+        }
+      } else {
+        const created = await createBannerConfig(user.uid, {
+          name: normalizedName,
+          domain: normalizedDomain,
+          settings,
+        });
+        setProjects((prev) => [created, ...prev]);
+        setActiveBannerId(created.id);
+      }
+      setSavedSnapshot({
+        name: normalizedName,
+        domain: normalizedDomain,
+        settings,
+      });
+      displayToast('Gespeichert & mit Firestore synchronisiert');
+    } catch {
+      displayToast('Lokal gespeichert · Cloud-Sync fehlgeschlagen', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await signOutUser();
+    displayToast('Signed out');
+  };
+
+  const textContrast = useMemo(
+    () => getContrastRatio(settings.bannerTextColor, settings.bannerBgColor),
+    [settings.bannerTextColor, settings.bannerBgColor]
+  );
+  const buttonContrast = useMemo(
+    () => getContrastRatio(settings.buttonTextColor, settings.buttonBgColor),
+    [settings.buttonTextColor, settings.buttonBgColor]
+  );
+  const textGrade = getContrastGrade(textContrast);
+  const buttonGrade = getContrastGrade(buttonContrast);
+  const isBitvCompliant = textGrade !== 'FAIL' && buttonGrade !== 'FAIL';
+
+  const fixContrast = () => {
+    const fixedBannerText = suggestAccessibleForeground(settings.bannerBgColor);
+    const fixedButtonText = suggestAccessibleForeground(settings.buttonBgColor);
+    pushUndoSnapshot();
+    setSettings((prev) => {
+      const next = {
+        ...prev,
+        bannerTextColor: fixedBannerText,
+        buttonTextColor: fixedButtonText,
+      };
+      persistLocalDraft(next);
+      return next;
+    });
+    displayToast('BITV contrast automatically corrected');
+  };
+
+  const standaloneCode = useMemo(
+    () => generateStandaloneScript(settings, projectDomain),
+    [settings, projectDomain]
+  );
+  const htmlHeadSnippet = useMemo(
+    () => generateHtmlHeadSnippet(settings, projectDomain),
+    [settings, projectDomain]
+  );
+  const reactComponentCode = useMemo(
+    () => generateReactComponentExport(settings, projectDomain),
+    [settings, projectDomain]
+  );
+  const jsonConfigCode = useMemo(
+    () => JSON.stringify(buildExportConfig(settings, projectDomain), null, 2),
+    [settings, projectDomain]
+  );
+
+  const activeExportText =
+    exportFormat === 'standalone'
+      ? standaloneCode
+      : exportFormat === 'html'
+        ? htmlHeadSnippet
+        : exportFormat === 'react'
+          ? reactComponentCode
+          : jsonConfigCode;
+
+  const activeExportFilename =
+    exportFormat === 'standalone'
+      ? 'klargate.js'
+      : exportFormat === 'html'
+        ? 'klargate-embed.html'
+        : exportFormat === 'react'
+          ? 'CookieBanner.tsx'
+          : 'klargate-config.json';
+
+  const copyExport = async () => {
+    try {
+      await navigator.clipboard.writeText(activeExportText);
+      setCopied(true);
+      displayToast(`${activeExportFilename} copied to clipboard`);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      displayToast('Could not copy to clipboard', 'error');
+    }
+  };
+
+  const downloadExport = () => {
+    const blob = new Blob([activeExportText], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = activeExportFilename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    displayToast(`Downloaded ${activeExportFilename}`);
+  };
+
+  const handleImportJson = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        pushUndoSnapshot();
+        const nextDomain = parsed.domain || projectDomain;
+        setSettings((prev) => {
+          const next = {
+            ...prev,
+            bannerPosition: parsed.position || prev.bannerPosition,
+            bannerLayout: parsed.layout || prev.bannerLayout,
+            bannerStyle: parsed.style || prev.bannerStyle,
+            forcedLang: parsed.forcedLang === 'auto' ? '' : parsed.forcedLang ?? prev.forcedLang,
+            consentLifetime: parsed.consentLifetime ?? prev.consentLifetime,
+            categories: Array.isArray(parsed.categories) ? parsed.categories : prev.categories,
+            equalButtons: parsed.equalButtons ?? prev.equalButtons,
+            googleConsentMode: parsed.googleConsentMode ?? prev.googleConsentMode,
+            bannerBgColor: parsed.theme?.bg || prev.bannerBgColor,
+            bannerTextColor: parsed.theme?.text || prev.bannerTextColor,
+            buttonBgColor: parsed.theme?.buttonBg || prev.buttonBgColor,
+            buttonTextColor: parsed.theme?.buttonText || prev.buttonTextColor,
+            linkColor: parsed.theme?.link || prev.linkColor,
+            activeColor: parsed.theme?.accent || prev.activeColor,
+            overlayBgColor: parsed.theme?.overlayBg || prev.overlayBgColor,
+            overlayBlur: parsed.theme?.overlayBlur ?? prev.overlayBlur,
+            borderStyle: parsed.theme?.borderStyle || prev.borderStyle,
+            buttonBorderRadius: parsed.theme?.radius ?? prev.buttonBorderRadius,
+            fontFamily: parsed.theme?.fontFamily || prev.fontFamily,
+            fontSize: parsed.theme?.fontSize ?? prev.fontSize,
+            bannerAnimation: parsed.theme?.animation || prev.bannerAnimation,
+            animationSpeed: parsed.theme?.animationSpeed || prev.animationSpeed,
+            showFloatButton: parsed.floatButton?.enabled ?? prev.showFloatButton,
+            floatButtonPosition: parsed.floatButton?.position || prev.floatButtonPosition,
+            floatButtonStyle: parsed.floatButton?.style || prev.floatButtonStyle,
+            floatButtonLabel: parsed.floatButton?.label || prev.floatButtonLabel,
+            cookies: Array.isArray(parsed.cookies) ? parsed.cookies : prev.cookies,
+            translations: parsed.translations || prev.translations,
+          };
+          persistLocalDraft(next, projectName, nextDomain);
+          return next;
+        });
+        if (parsed.domain) setProjectDomain(parsed.domain);
+        displayToast('Configuration imported successfully');
+      } catch {
+        displayToast('Invalid KlarGate JSON file', 'error');
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  };
+
+  const lifetimeDays = Math.floor((Number(settings.consentLifetime) || 0) / 86400);
+  const lifetimeHours = Math.floor(((Number(settings.consentLifetime) || 0) % 86400) / 3600);
 
   return (
-    <div className="min-h-screen py-8 relative overflow-hidden">
-      {/* Toast-Benachrichtigung */}
-      {showToast && (
-        <div className={`toast ${toastType === 'success' ? 'toast-success' : 'toast-error'}`}>
-          <div className="flex items-center">
-            {toastType === 'success' ? (
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-              </svg>
+    <div
+      ref={studioRootRef}
+      className="flex min-h-screen flex-col overflow-x-clip bg-[#0b0d12] text-white lg:h-screen lg:overflow-hidden"
+      style={{
+        backgroundImage:
+          'radial-gradient(ellipse 65% 45% at 68% 12%, rgba(37, 99, 235, 0.14), transparent 70%)',
+      }}
+    >
+      <a href="#main-studio" className="skip-link">
+        Skip to studio workspace
+      </a>
+
+      <AppPreloader active={!hydrated || syncingCloud || saving} />
+
+      {/* AIRY FLOATING 3-CAPSULE NAVIGATION BAR */}
+      <header className="relative z-30 shrink-0 px-3 pt-3 pb-1 sm:px-5 sm:pt-4">
+        <div className="flex items-center justify-between gap-2 sm:gap-3">
+          {/* Float Capsule 1: Brand Wordmark */}
+          <Link
+            href="/"
+            className="studio-float-enter inline-flex h-11 items-center rounded-full border border-white/12 bg-[#131722]/90 px-3.5 text-white shadow-[0_10px_30px_-8px_rgba(0,0,0,0.5)] backdrop-blur-xl transition-colors hover:border-white/25 whitespace-nowrap shrink-0 sm:h-12 sm:px-4"
+          >
+            <BrandLogo size={20} variant="dark" />
+          </Link>
+
+          {/* Float Capsule 2: Segmented Studio Navigation */}
+          <nav
+            role="tablist"
+            aria-label="Banner configuration sections"
+            className="studio-float-enter hidden md:flex h-12 items-center gap-1 rounded-full border border-white/12 bg-[#131722]/90 p-1.5 shadow-[0_10px_30px_-8px_rgba(0,0,0,0.5)] backdrop-blur-xl"
+          >
+            {NAV_TABS.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`h-9 rounded-full px-4 text-[13px] font-semibold transition-all whitespace-nowrap shrink-0 ${
+                    isActive
+                      ? 'bg-white text-[#0b0d12] shadow-sm'
+                      : 'text-white/75 hover:text-white hover:bg-white/[0.06]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Float Capsule 3: Account & Save Action */}
+          <div className="studio-float-enter inline-flex h-11 items-center gap-1 rounded-full border border-white/12 bg-[#131722]/90 p-1 shadow-[0_10px_30px_-8px_rgba(0,0,0,0.5)] backdrop-blur-xl shrink-0 sm:h-12 sm:gap-1.5 sm:p-1.5">
+            {user ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium text-white/85 transition-colors hover:bg-white/[0.07] hover:text-white whitespace-nowrap shrink-0 sm:px-3"
+                aria-label="Sign out of account"
+              >
+                <ArrowRightOnRectangleIcon className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline max-w-[130px] truncate">
+                  {user.displayName || user.email}
+                </span>
+              </button>
             ) : (
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-              </svg>
+              <Link
+                href="/login"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium text-white/85 transition-colors hover:bg-white/[0.07] hover:text-white whitespace-nowrap shrink-0 sm:px-3.5"
+                aria-label="Sign in"
+              >
+                <UserCircleIcon className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Sign in</span>
+              </Link>
             )}
-            <span>{toastMessage}</span>
+            <button
+              type="button"
+              onClick={handleGlobalUndo}
+              disabled={undoStack.length === 0}
+              title={undoStack.length > 0 ? 'Letzten Schritt rückgängig machen' : 'Keine Schritte zum Rückgängigmachen'}
+              aria-label="Letzten Schritt rückgängig machen"
+              className="hidden lg:inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-white/85 transition-colors hover:bg-white/[0.08] hover:text-white disabled:opacity-35 disabled:hover:bg-transparent whitespace-nowrap shrink-0"
+            >
+              <ArrowUturnLeftIcon className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden xl:inline">Rückgängig</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition-all active:scale-[0.97] disabled:opacity-60 whitespace-nowrap shrink-0 sm:px-4 sm:text-[13px] ${
+                hasUnsavedChanges
+                  ? 'bg-[#3b82f6] text-white hover:bg-[#2563eb]'
+                  : 'bg-white text-[#0b0d12] hover:bg-white/90'
+              }`}
+            >
+              <span className="sm:hidden">{saving ? '...' : hasUnsavedChanges ? 'Save' : 'Saved'}</span>
+              <span className="hidden sm:inline">{saving ? 'Saving...' : hasUnsavedChanges ? 'Save Changes' : 'Saved'}</span>
+            </button>
           </div>
+        </div>
+      </header>
+
+      {/* Mobile Floating Sub-Nav Pill (scrolls inline when editing so mobile sticky height stays minimal) */}
+      {mobilePane === 'editor' && (
+        <div
+          role="tablist"
+          aria-label="Banner configuration sections mobile"
+          className="flex items-center gap-1.5 overflow-x-auto px-3 pt-2 pb-1 md:hidden"
+        >
+          {NAV_TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(tab.id)}
+                className={`min-h-[38px] shrink-0 rounded-full border px-4 py-1.5 text-[13px] font-semibold transition-colors whitespace-nowrap ${
+                  isActive
+                    ? 'border-white bg-white text-[#0b0d12]'
+                    : 'border-white/10 bg-[#131722]/85 text-white/75'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
       )}
 
-      {/* Two-column layout for settings and preview */}
-      <div className="container">
-        <div className="card mb-6 relative backdrop-blur-sm">
-          <div className="card-header">
-            <div className="flex items-center">
-              <Image 
-                src="/logo.svg" 
-                alt="CookieShield Logo" 
-                width={60}
-                height={60}
-                className="mr-3"
-              />
-              <h1 className="dashboard-title">Cookie Banner Dashboard</h1>
-            </div>
-            <div className="flex items-center space-x-3">
-              <button 
-                type="button"
-                onClick={handleSave}
-                disabled={saving}
-                className="futuristic-button px-4 py-2 rounded-md text-white font-medium transition-all text-sm"
-              >
-                {saving ? (
-                  <span className="flex items-center justify-center">
-                    <span className="loader loader-small mr-2" />
-                    Save Settings
-                  </span>
-                ) : (
-                  'Save Settings'
-                )}
-              </button>
-              <button 
-                type="button"
-                onClick={handleLogout} 
-                className="logout-button"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path fillRule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1V7.414l-4-4H3zm3 9h6m-6 3h6m4-3a1 1 0 010 2h-6m2-12v4h4M9 8h1" clipRule="evenodd" />
-                </svg>
-                Logout
-              </button>
-            </div>
-          </div>
-
-          {error && (
-            <div className="mb-6 p-4 bg-red-50 border-l-4 border-red-400 text-red-700 rounded">
-              <div className="flex">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor" aria-labelledby="error-icon">
-                  <title id="error-icon">Error</title>
-                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                </svg>
-                <span>{error}</span>
-              </div>
-            </div>
-          )}
-
-          {/* Two-column layout for settings and preview */}
-          <div className="flex flex-col md:flex-row">
-            {/* Left column: Settings */}
-            <div className="w-full md:w-1/2 md:border-r border-gray-100 relative">
-              <div className="bg-gradient-to-br from-purple-50/50 to-indigo-50/50 p-4 md:p-6 shadow-xl shadow-indigo-100/30 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br bg-indigo-50 from-indigo-100/20 to-purple-100/20 blur-3xl -translate-y-16 translate-x-16 rounded-full" />
-                {/* Tabs Navigation */}
-                <div className="flex flex-wrap gap-2 mb-6 mt-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('text')}
-                    className={`px-4 py-2 text-sm font-medium rounded-full transition-all ${activeTab === 'text' ? 'bg-indigo-600 text-white shadow-md' : 'bg-white text-gray-700 hover:bg-gray-50'}`}
-                  >
-                    Text Settings
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('language')}
-                    className={`px-4 py-2 text-sm font-medium rounded-full transition-all ${activeTab === 'language' ? 'bg-indigo-600 text-white shadow-md' : 'bg-white text-gray-700 hover:bg-gray-50'}`}
-                  >
-                    Languages
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('cookie')}
-                    className={`px-4 py-2 text-sm font-medium rounded-full transition-all ${activeTab === 'cookie' ? 'bg-indigo-600 text-white shadow-md' : 'bg-white text-gray-700 hover:bg-gray-50'}`}
-                  >
-                    Cookie Settings
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('design')}
-                    className={`px-4 py-2 text-sm font-medium rounded-full transition-all ${activeTab === 'design' ? 'bg-indigo-600 text-white shadow-md' : 'bg-white text-gray-700 hover:bg-gray-50'}`}
-                  >
-                    Design
-                  </button>
-                </div>
-
-                <div className="space-y-6 px-4 py-3">
-                  {/* Text Settings */}
-                  {activeTab === 'text' && (
-                    <section className="form-section">
-                      <h2 className="text-xl font-semibold mb-5 text-primary">Text Settings</h2>
-                      
-                      {/* Banner Message */}
-                      <div className="mb-6">
-                        <label htmlFor="bannerMessage" className="block text-sm font-medium text-gray-700 mb-2">Banner Message</label>
-                        <textarea
-                          id="bannerMessage"
-                          name="bannerMessage"
-                          value={settings.bannerMessage}
-                          onChange={handleChange}
-                          className="futuristic-input block w-full"
-                          rows="4"
-                        />
-                      </div>
-                      
-                      {/* Action Buttons - Side by Side */}
-                      <div className="grid grid-cols-2 gap-6 mb-6">
-                        <div>
-                          <label htmlFor="acceptAllLabel" className="block text-sm font-medium text-gray-700 mb-2">Accept All Button</label>
-                          <input
-                            id="acceptAllLabel"
-                            type="text"
-                            name="acceptAllLabel"
-                            value={settings.acceptAllLabel}
-                            onChange={handleChange}
-                            className="futuristic-input block w-full"
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor="denyAllLabel" className="block text-sm font-medium text-gray-700 mb-2">Deny All Button</label>
-                          <input
-                            id="denyAllLabel"
-                            type="text"
-                            name="denyAllLabel"
-                            value={settings.denyAllLabel}
-                            onChange={handleChange}
-                            className="futuristic-input block w-full"
-                          />
-                        </div>
-                      </div>
-                      
-                      {/* Other Buttons - Side by Side */}
-                      <div className="grid grid-cols-2 gap-6 mb-6">
-                        <div>
-                          <label htmlFor="settingsLabel" className="block text-sm font-medium text-gray-700 mb-2">Settings Button</label>
-                          <input
-                            id="settingsLabel"
-                            type="text"
-                            name="settingsLabel"
-                            value={settings.settingsLabel}
-                            onChange={handleChange}
-                            className="futuristic-input block w-full"
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor="saveLabel" className="block text-sm font-medium text-gray-700 mb-2">Save Button</label>
-                          <input
-                            id="saveLabel"
-                            type="text"
-                            name="saveLabel"
-                            value={settings.saveLabel}
-                            onChange={handleChange}
-                            className="futuristic-input block w-full"
-                          />
-                        </div>
-                      </div>
-                          
-                      {/* Cookie Policy Texts */}
-                      <div className="mb-6">
-                        <label htmlFor="cookiePolicyText" className="block text-sm font-medium text-gray-700 mb-2">Cookie-Richtlinie Text</label>
-                        <textarea
-                          id="cookiePolicyText"
-                          name="cookiePolicyText"
-                          value={settings.cookiePolicyText}
-                          onChange={handleChange}
-                          className="futuristic-input block w-full"
-                          rows="3"
-                        />
-                      </div>
-                      
-                      <div className="mb-6">
-                        <label htmlFor="cookieDescriptionText" className="block text-sm font-medium text-gray-700 mb-2">Cookie-Beschreibung</label>
-                        <textarea
-                          id="cookieDescriptionText"
-                          name="cookieDescriptionText"
-                          value={settings.cookieDescriptionText}
-                          onChange={handleChange}
-                          className="futuristic-input block w-full"
-                          rows="4"
-                        />
-                      </div>
-
-                      {/* Tab Labels Section */}
-                      <div className="mt-10">
-                        <div className="flex items-center mb-5">
-                          <div className="w-10 h-0.5 bg-gradient-to-r from-blue-500 to-purple-600" />
-                          <h3 className="mx-3 text-lg font-semibold text-primary">Tab Labels</h3>
-                          <div className="flex-grow h-0.5 bg-gradient-to-r from-purple-600 to-transparent" />
-                        </div>
-                        
-                        <div className="grid grid-cols-2 gap-6">
-                          <div>
-                            <label htmlFor="settingsTabLabel" className="block text-sm font-medium text-gray-700 mb-2">Settings Tab</label>
-                            <input
-                              id="settingsTabLabel"
-                              type="text"
-                              name="settingsTabLabel"
-                              value={settings.settingsTabLabel}
-                              onChange={handleChange}
-                              className="futuristic-input block w-full"
-                            />
-                          </div>
-                          <div>
-                            <label htmlFor="cookiesTabLabel" className="block text-sm font-medium text-gray-700 mb-2">Cookies Tab</label>
-                            <input
-                              id="cookiesTabLabel"
-                              type="text"
-                              name="cookiesTabLabel"
-                              value={settings.cookiesTabLabel}
-                              onChange={handleChange}
-                              className="futuristic-input block w-full"
-                            />
-                          </div>
-                          <div>
-                            <label htmlFor="policyTabLabel" className="block text-sm font-medium text-gray-700 mb-2">Policy Tab</label>
-                            <input
-                              id="policyTabLabel"
-                              type="text"
-                              name="policyTabLabel"
-                              value={settings.policyTabLabel}
-                              onChange={handleChange}
-                              className="futuristic-input block w-full"
-                            />
-                          </div>
-                          <div>
-                            <label htmlFor="myDataTabLabel" className="block text-sm font-medium text-gray-700 mb-2">My Data Tab</label>
-                            <input
-                              id="myDataTabLabel"
-                              type="text"
-                              name="myDataTabLabel"
-                              value={settings.myDataTabLabel}
-                              onChange={handleChange}
-                              className="futuristic-input block w-full"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </section>
-                  )}
-
-                  {/* Language Settings */}
-                  {activeTab === 'language' && (
-                    <section className="form-section">
-                      <h2 className="text-xl font-semibold mb-5 text-primary">Language Settings</h2>
-                      <div className="space-y-8">
-                        <div className="space-y-3">
-                          <label htmlFor="forcedLang" className="block text-sm font-medium text-gray-700">
-                            Forced Language <span className="text-xs text-gray-500">(leave empty to auto-detect)</span>
-                          </label>
-                          <select
-                            id="forcedLang"
-                            name="forcedLang"
-                            value={settings.forcedLang}
-                            onChange={handleChange}
-                            className="futuristic-input mt-1 block w-full"
-                          >
-                            <option value="">Auto-detect</option>
-                            <option value="en">English</option>
-                            <option value="de">Deutsch</option>
-                            <option value="fr">Français</option>
-                          </select>
-                        </div>
-
-                        <div className="mt-8">
-                          <div className="flex items-center mb-5">
-                            <div className="w-10 h-0.5 bg-gradient-to-r from-blue-500 to-purple-600" />
-                            <h3 className="mx-3 text-lg font-semibold text-primary">German Translations (DE)</h3>
-                            <div className="flex-grow h-0.5 bg-gradient-to-r from-purple-600 to-transparent" />
-                          </div>
-                          
-                          <div className="bg-white bg-opacity-80 backdrop-blur-sm p-6 rounded-lg shadow-sm space-y-6">
-                            <div className="space-y-3">
-                              <label htmlFor="de-bannerMessage" className="block text-sm font-medium text-gray-700">Banner Message (DE)</label>
-                              <textarea
-                                id="de-bannerMessage"
-                                value={settings.translations?.de?.bannerMessage || ''}
-                                onChange={(e) => handleTranslationChange('de', 'bannerMessage', e.target.value)}
-                                className="futuristic-input mt-1 block w-full"
-                                rows="3"
-                              />
-                            </div>
-                            
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                              <div className="space-y-3">
-                                <label htmlFor="de-acceptAllLabel" className="block text-sm font-medium text-gray-700">Accept All (DE)</label>
-                                <input
-                                  id="de-acceptAllLabel"
-                                  type="text"
-                                  value={settings.translations?.de?.acceptAllLabel || ''}
-                                  onChange={(e) => handleTranslationChange('de', 'acceptAllLabel', e.target.value)}
-                                  className="futuristic-input mt-1 block w-full"
-                                />
-                              </div>
-                              <div className="space-y-3">
-                                <label htmlFor="de-denyAllLabel" className="block text-sm font-medium text-gray-700">Deny All (DE)</label>
-                                <input
-                                  id="de-denyAllLabel"
-                                  type="text"
-                                  value={settings.translations?.de?.denyAllLabel || ''}
-                                  onChange={(e) => handleTranslationChange('de', 'denyAllLabel', e.target.value)}
-                                  className="futuristic-input mt-1 block w-full"
-                                />
-                              </div>
-                              <div className="space-y-3">
-                                <label htmlFor="de-settingsLabel" className="block text-sm font-medium text-gray-700">Settings (DE)</label>
-                                <input
-                                  id="de-settingsLabel"
-                                  type="text"
-                                  value={settings.translations?.de?.settingsLabel || ''}
-                                  onChange={(e) => handleTranslationChange('de', 'settingsLabel', e.target.value)}
-                                  className="futuristic-input mt-1 block w-full"
-                                />
-                              </div>
-                            </div>
-
-                            <h3 className="font-medium mb-4 text-sm border-b pb-1 text-indigo-600">Buttons</h3>
-                            <div className="grid grid-cols-2 gap-3 mb-6">
-                              {['acceptAllLabel', 'denyAllLabel', 'settingsLabel', 'saveLabel'].map(field => (
-                                <div key={field} className="space-y-1">
-                                  <label htmlFor={`de-${field}`} className="block text-xs font-medium text-gray-600">{field}</label>
-                                  <input
-                                    id={`de-${field}`}
-                                    type="text"
-                                    value={settings.translations?.de[field] || ''}
-                                    onChange={(e) => handleTranslationChange('de', field, e.target.value)}
-                                    className="futuristic-input text-sm w-full"
-                                  />
-                                </div>
-                              ))}
-                            </div>
-
-                            <h3 className="font-medium mb-4 text-sm border-b pb-1 text-indigo-600">Cookie-Richtlinie Texte</h3>
-                            <div className="space-y-4 mb-6">
-                              <div className="space-y-1">
-                                <label htmlFor="de-cookiePolicyDescription" className="block text-xs font-medium text-gray-600">Cookie Policy Description</label>
-                                <textarea
-                                  id="de-cookiePolicyDescription"
-                                  value={settings.translations?.de?.cookiePolicyDescription || ''}
-                                  onChange={(e) => handleTranslationChange('de', 'cookiePolicyDescription', e.target.value)}
-                                  className="futuristic-input text-sm w-full"
-                                  rows="3"
-                                />
-                              </div>
-                              <div className="space-y-1">
-                                <label htmlFor="de-cookieDescription" className="block text-xs font-medium text-gray-600">Cookie Description</label>
-                                <textarea
-                                  id="de-cookieDescription"
-                                  value={settings.translations?.de?.cookieDescription || ''}
-                                  onChange={(e) => handleTranslationChange('de', 'cookieDescription', e.target.value)}
-                                  className="futuristic-input text-sm w-full"
-                                  rows="3"
-                                />
-                              </div>
-                            </div>
-                            
-                            <h3 className="font-medium mb-4 text-sm border-b pb-1 text-indigo-600">Cookie-Kategorien</h3>
-                            <div className="grid grid-cols-2 gap-3 mb-6">
-                              {['performanceDescription', 'functionalDescription', 'advertisingDescription'].map(field => (
-                                <div key={field} className="space-y-1 col-span-2">
-                                  <label htmlFor={`de-${field}`} className="block text-xs font-medium text-gray-600">{field}</label>
-                                  <textarea
-                                    id={`de-${field}`}
-                                    value={settings.translations?.de[field] || ''}
-                                    onChange={(e) => handleTranslationChange('de', field, e.target.value)}
-                                    className="futuristic-input text-sm w-full"
-                                    rows="2"
-                                  />
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </section>
-                  )}
-
-                  {/* Cookie Settings */}
-                  {activeTab === 'cookie' && (
-                    <section className="form-section">
-                      <h2 className="text-xl font-semibold mb-5 text-primary">Cookie Settings</h2>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div className="space-y-6">
-                          <div className="space-y-3">
-                            <label htmlFor="consentLifetime" className="block text-sm font-medium text-gray-700">Consent Lifetime (seconds)</label>
-                            <input
-                              id="consentLifetime"
-                              type="number"
-                              name="consentLifetime"
-                              value={settings.consentLifetime}
-                              onChange={handleChange}
-                              className="futuristic-input mt-1 block w-full"
-                            />
-                            <p className="text-xs text-gray-500 mt-2">
-                              {Math.floor(settings.consentLifetime / 86400)} days, {Math.floor((settings.consentLifetime % 86400) / 3600)} hours
-                            </p>
-                          </div>
-                        </div>
-                        
-                        <div className="space-y-6">
-                          <fieldset>
-                            <legend className="block text-sm font-medium text-gray-700 mb-3">Categories</legend>
-                            <div className="bg-white bg-opacity-80 backdrop-blur-sm p-5 rounded-lg shadow-sm">
-                              {['necessary', 'performance', 'functional', 'advertising'].map(category => (
-                                <div key={category} className="flex items-center py-3 border-b border-gray-100 last:border-0">
-                                  <input
-                                    type="checkbox"
-                                    id={category}
-                                    checked={settings.categories.includes(category)}
-                                    onChange={() => handleCategoryChange(category)}
-                                    className="h-5 w-5 text-primary border-gray-300 rounded focus:ring-primary mr-3"
-                                    disabled={category === 'necessary'}
-                                  />
-                                  <label htmlFor={category} className="text-sm text-gray-700 flex-grow">
-                                    {category.charAt(0).toUpperCase() + category.slice(1)}
-                                  </label>
-                                  {category === 'necessary' && (
-                                    <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded-full">Required</span>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          </fieldset>
-                        </div>
-                      </div>
-                    </section>
-                  )}
-
-                  {/* Design Settings */}
-                  {activeTab === 'design' && (
-                    <section className="form-section">
-                      <h2 className="text-xl font-semibold mb-6 text-primary">Design Settings</h2>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div className="space-y-6">
-                          <div className="grid grid-cols-1 gap-5">
-                            <div className="flex flex-col">
-                              <label htmlFor="bannerPosition" className="block text-sm font-medium text-gray-700 mb-5 h-6">Banner Position</label>
-                              <select
-                                id="bannerPosition"
-                                name="bannerPosition"
-                                value={settings.bannerPosition}
-                                onChange={handleChange}
-                                className="futuristic-input block w-full"
-                              >
-                                <option value="center">Center</option>
-                                <option value="left">Left</option>
-                                <option value="right">Right</option>
-                              </select>
-                            </div>
-                            
-                            {/* <div className="flex flex-col">
-                              <label htmlFor="bannerStyle" className="block text-sm font-medium text-gray-700 mb-3 h-6">Banner Style</label>
-                              <select
-                                id="bannerStyle"
-                                name="bannerStyle"
-                                value={settings.bannerStyle}
-                                onChange={handleChange}
-                                className="futuristic-input block w-full"
-                              >
-                                <option value="side">Side Panel</option>
-                                <option value="full">Full Width</option>
-                              </select>
-                            </div> */}
-                          </div>
-                          
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                            <div className="flex flex-col">
-                              <label htmlFor="fontFamily" className="block text-sm font-medium text-gray-700 mb-3 h-6">Font Family</label>
-                              <select
-                                id="fontFamily"
-                                name="fontFamily"
-                                value={settings.fontFamily}
-                                onChange={handleChange}
-                                className="futuristic-input block w-full"
-                                style={{ fontFamily: settings.fontFamily }}
-                              >
-                                <option value="Inter, sans-serif" style={{ fontFamily: 'Inter, sans-serif' }}>Inter</option>
-                                <option value="Roboto, sans-serif" style={{ fontFamily: 'Roboto, sans-serif' }}>Roboto</option>
-                                <option value="Open Sans, sans-serif" style={{ fontFamily: 'Open Sans, sans-serif' }}>Open Sans</option>
-                                <option value="Arial, sans-serif" style={{ fontFamily: 'Arial, sans-serif' }}>Arial</option>
-                                <option value="Georgia, serif" style={{ fontFamily: 'Georgia, serif' }}>Georgia</option>
-                              </select>
-                            </div>
-                            
-                            <div className="flex flex-col">
-                              <label htmlFor="bannerAnimation" className="block text-sm font-medium text-gray-700 mb-3 h-6">Animation</label>
-                              <select
-                                id="bannerAnimation"
-                                name="bannerAnimation"
-                                value={settings.bannerAnimation}
-                                onChange={handleChange}
-                                className="futuristic-input block w-full"
-                              >
-                                <option value="none">None</option>
-                                <option value="fade">Fade</option>
-                                <option value="slide">Slide</option>
-                                <option value="bounce">Bounce</option>
-                              </select>
-                            </div>
-                          </div>
-                          
-                          {/* Border Radius with Preview */}
-                          <div className="mt-4">
-                            <label htmlFor="buttonBorderRadius" className="block text-sm font-medium text-gray-700 mb-3">
-                              Button Border Radius
-                            </label>
-                            <div className="flex items-center gap-5">
-                              <input
-                                id="buttonBorderRadius"
-                                type="range"
-                                name="buttonBorderRadius"
-                                min="0"
-                                max="20"
-                                value={settings.buttonBorderRadius}
-                                onChange={handleChange}
-                                className="flex-grow"
-                              />
-                              <div 
-                                className="flex-shrink-0 w-16 h-16 flex items-center justify-center text-sm font-medium bg-gradient-to-br from-indigo-50 to-white shadow-sm border border-gray-100 transition-all"
-                                style={{ 
-                                  borderRadius: `${settings.buttonBorderRadius}px`,
-                                  boxShadow: `0 0 0 1px rgba(${Number.parseInt(settings.buttonBgColor.slice(1, 3), 16)}, ${Number.parseInt(settings.buttonBgColor.slice(3, 5), 16)}, ${Number.parseInt(settings.buttonBgColor.slice(5, 7), 16)}, 0.1)`,
-                                }}
-                              >
-                                {settings.buttonBorderRadius}px
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        
-                        <div className="space-y-6">
-                          {/* Banner Colors */}
-                          <div className="mb-5">
-                            <h3 className="text-base font-medium text-indigo-600 mb-4 inline-flex items-center">
-                              <span className="w-2 h-2 bg-indigo-400 rounded-full mr-2" />
-                              Banner Colors
-                            </h3>
-                            <fieldset className="p-5 bg-gradient-to-br from-gray-50 to-white rounded-xl border border-gray-100 shadow-sm">
-                              <div className="grid grid-cols-2 gap-y-6 gap-x-8">
-                                <div className="flex flex-col items-center">
-                                  <label htmlFor="bannerBgColor" className="block text-xs text-gray-600 mb-3 h-6">Background</label>
-                                  <div className="color-preview-container relative">
-                                    <label htmlFor="bannerBgColor" className="w-14 h-14 rounded-full shadow-sm mb-3 border border-gray-200 overflow-hidden cursor-pointer hover:shadow-md transition-shadow block" 
-                                      style={{backgroundColor: settings.bannerBgColor}}>
-                                      <span className="sr-only">Choose color</span>
-                                    </label>
-                                    <input
-                                      id="bannerBgColor"
-                                      type="color"
-                                      name="bannerBgColor"
-                                      value={settings.bannerBgColor}
-                                      onChange={handleChange}
-                                      className="sr-only"
-                                    />
-                                    <input 
-                                      type="text"
-                                      value={settings.bannerBgColor}
-                                      onChange={(e) => handleChange({target: {name: 'bannerBgColor', value: e.target.value}})}
-                                      className="futuristic-input text-sm text-center w-24"
-                                    />
-                                  </div>
-                                </div>
-                                
-                                <div className="flex flex-col items-center">
-                                  <label htmlFor="bannerTextColor" className="block text-xs text-gray-600 mb-3 h-6">Text</label>
-                                  <div className="color-preview-container relative">
-                                    <label htmlFor="bannerTextColor" className="w-14 h-14 rounded-full shadow-sm mb-3 border border-gray-200 overflow-hidden cursor-pointer hover:shadow-md transition-shadow block" 
-                                      style={{backgroundColor: settings.bannerTextColor}}>
-                                      <span className="sr-only">Choose color</span>
-                                    </label>
-                                    <input
-                                      id="bannerTextColor"
-                                      type="color"
-                                      name="bannerTextColor"
-                                      value={settings.bannerTextColor}
-                                      onChange={handleChange}
-                                      className="sr-only"
-                                    />
-                                    <input 
-                                      type="text"
-                                      value={settings.bannerTextColor}
-                                      onChange={(e) => handleChange({target: {name: 'bannerTextColor', value: e.target.value}})}
-                                      className="futuristic-input text-sm text-center w-24"
-                                    />
-                                  </div>
-                                </div>
-                                
-                                <div className="flex flex-col items-center">
-                                  <label htmlFor="linkColor" className="block text-xs text-gray-600 mb-3 h-6">Link Color</label>
-                                  <div className="color-preview-container relative">
-                                    <label htmlFor="linkColor" className="w-14 h-14 rounded-full shadow-sm mb-3 border border-gray-200 overflow-hidden cursor-pointer hover:shadow-md transition-shadow block" 
-                                      style={{backgroundColor: settings.linkColor}}>
-                                      <span className="sr-only">Choose color</span>
-                                    </label>
-                                    <input
-                                      id="linkColor"
-                                      type="color"
-                                      name="linkColor"
-                                      value={settings.linkColor}
-                                      onChange={handleChange}
-                                      className="sr-only"
-                                    />
-                                    <input 
-                                      type="text"
-                                      value={settings.linkColor}
-                                      onChange={(e) => handleChange({target: {name: 'linkColor', value: e.target.value}})}
-                                      className="futuristic-input text-sm text-center w-24"
-                                    />
-                                  </div>
-                                </div>
-                                
-                                <div className="flex flex-col items-center">
-                                  <label htmlFor="activeColor" className="block text-xs text-gray-600 mb-3 h-6">Active Elements</label>
-                                  <div className="color-preview-container relative">
-                                    <label htmlFor="activeColor" className="w-14 h-14 rounded-full shadow-sm mb-3 border border-gray-200 overflow-hidden cursor-pointer hover:shadow-md transition-shadow block" 
-                                      style={{backgroundColor: settings.activeColor}}>
-                                      <span className="sr-only">Choose color</span>
-                                    </label>
-                                    <input
-                                      id="activeColor"
-                                      type="color"
-                                      name="activeColor"
-                                      value={settings.activeColor}
-                                      onChange={handleChange}
-                                      className="sr-only"
-                                    />
-                                    <input 
-                                      type="text"
-                                      value={settings.activeColor}
-                                      onChange={(e) => handleChange({target: {name: 'activeColor', value: e.target.value}})}
-                                      className="futuristic-input text-sm text-center w-24"
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-                            </fieldset>
-                          </div>
-                          
-                          {/* Button Colors */}
-                          <div className="mb-3">
-                            <h3 className="text-base font-medium text-indigo-600 mb-4 inline-flex items-center">
-                              <span className="w-2 h-2 bg-indigo-400 rounded-full mr-2" />
-                              Button Colors
-                            </h3>
-                            <fieldset className="p-5 bg-gradient-to-br from-gray-50 to-white rounded-xl border border-gray-100 shadow-sm">
-                              <div className="grid grid-cols-2 gap-y-6 gap-x-8">
-                                <div className="flex flex-col items-center">
-                                  <label htmlFor="buttonBgColor" className="block text-xs text-gray-600 mb-3 h-6">Background</label>
-                                  <div className="color-preview-container relative">
-                                    <label htmlFor="buttonBgColor" className="w-14 h-14 rounded-full shadow-sm mb-3 border border-gray-200 overflow-hidden cursor-pointer hover:shadow-md transition-shadow block" 
-                                      style={{backgroundColor: settings.buttonBgColor}}>
-                                      <span className="sr-only">Choose color</span>
-                                    </label>
-                                    <input
-                                      id="buttonBgColor"
-                                      type="color"
-                                      name="buttonBgColor"
-                                      value={settings.buttonBgColor}
-                                      onChange={handleChange}
-                                      className="sr-only"
-                                    />
-                                    <input 
-                                      type="text"
-                                      value={settings.buttonBgColor}
-                                      onChange={(e) => handleChange({target: {name: 'buttonBgColor', value: e.target.value}})}
-                                      className="futuristic-input text-sm text-center w-24"
-                                    />
-                                  </div>
-                                </div>
-                                
-                                <div className="flex flex-col items-center">
-                                  <label htmlFor="buttonTextColor" className="block text-xs text-gray-600 mb-3 h-6">Text</label>
-                                  <div className="color-preview-container relative">
-                                    <label htmlFor="buttonTextColor" className="w-14 h-14 rounded-full shadow-sm mb-3 border border-gray-200 overflow-hidden cursor-pointer hover:shadow-md transition-shadow block" 
-                                      style={{backgroundColor: settings.buttonTextColor}}>
-                                      <span className="sr-only">Choose color</span>
-                                    </label>
-                                    <input
-                                      id="buttonTextColor"
-                                      type="color"
-                                      name="buttonTextColor"
-                                      value={settings.buttonTextColor}
-                                      onChange={handleChange}
-                                      className="sr-only"
-                                    />
-                                    <input 
-                                      type="text"
-                                      value={settings.buttonTextColor}
-                                      onChange={(e) => handleChange({target: {name: 'buttonTextColor', value: e.target.value}})}
-                                      className="futuristic-input text-sm text-center w-24"
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-                            </fieldset>
-                          </div>
-                        </div>
-                        
-                        {/* Overlay Settings */}
-                        <div className="mt-8">
-                          <h3 className="text-base font-medium text-indigo-600 mb-4 inline-flex items-center">
-                            <span className="w-2 h-2 bg-indigo-400 rounded-full mr-2" />
-                            Overlay Einstellungen
-                          </h3>
-                          <fieldset className="p-5 bg-gradient-to-br from-gray-50 to-white rounded-xl border border-gray-100 shadow-sm">
-                            <div className="grid grid-cols-1 gap-4">
-                              <div className="flex flex-col">
-                                <label htmlFor="overlayBgColor" className="block text-xs text-gray-600 mb-3">Overlay Hintergrundfarbe</label>
-                                <div className="color-preview-container relative">
-                                  <label htmlFor="overlayBgColor" className="w-14 h-14 rounded-full shadow-sm mb-3 border border-gray-200 overflow-hidden cursor-pointer hover:shadow-md transition-shadow block" 
-                                    style={{backgroundColor: settings.overlayBgColor}}>
-                                    <span className="sr-only">Choose color</span>
-                                  </label>
-                                  <input
-                                    id="overlayBgColor"
-                                    type="color"
-                                    name="overlayBgColor"
-                                    value={settings.overlayBgColor?.includes('rgba') ? '#000000' : settings.overlayBgColor}
-                                    onChange={(e) => {
-                                      const rgba = `rgba(${Number.parseInt(e.target.value.slice(1, 3), 16)}, ${Number.parseInt(e.target.value.slice(3, 5), 16)}, ${Number.parseInt(e.target.value.slice(5, 7), 16)}, 0.6)`;
-                                      handleChange({target: {name: 'overlayBgColor', value: rgba}});
-                                    }}
-                                    className="sr-only"
-                                  />
-                                  <input 
-                                    type="text"
-                                    value={settings.overlayBgColor}
-                                    onChange={(e) => handleChange({target: {name: 'overlayBgColor', value: e.target.value}})}
-                                    className="futuristic-input text-sm text-center w-32"
-                                  />
-                                </div>
-                              </div>
-                              
-                              <div className="flex items-center">
-                                <input
-                                  id="overlayBlur"
-                                  type="checkbox"
-                                  name="overlayBlur"
-                                  checked={settings.overlayBlur}
-                                  onChange={(e) => handleChange({target: {name: 'overlayBlur', value: e.target.checked}})}
-                                  className="h-4 w-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 mr-2"
-                                />
-                                <label htmlFor="overlayBlur" className="text-sm text-gray-700">Blur-Effekt aktivieren</label>
-                              </div>
-                            </div>
-                          </fieldset>
-                        </div>
-                        
-                      </div>
-                    </section>
-                  )}
-
-                  {/* Save Button */}
-                  <div className="flex justify-end mt-5">
+      {/* MAIN FLOATING STUDIO WORKSPACE */}
+      <div
+        id="main-studio"
+        className="grid flex-1 grid-cols-1 gap-4 p-3 sm:p-5 lg:grid-cols-[435px_1fr] lg:overflow-hidden"
+      >
+        {/* LEFT: Floating Dark-Glass Architectural Inspector Panel */}
+        <aside
+          className={`studio-float-enter studio-scroll-dark flex-col justify-between rounded-2xl border border-white/10 bg-[#12151e]/95 shadow-[0_24px_70px_-20px_rgba(0,0,0,0.75)] backdrop-blur-xl pb-24 lg:overflow-y-auto lg:pb-0 ${
+            mobilePane === 'editor' ? 'flex' : 'hidden lg:flex'
+          }`}
+        >
+          <div className="p-5 space-y-5">
+            {/* Cloud Workspace Switcher */}
+            <section aria-label="Workspace project selector" className="space-y-3">
+              {user && !isVerified && (
+                <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 p-3.5 text-[13px] text-amber-200">
+                  <p className="font-semibold">E-Mail-Bestätigung ausstehend</p>
+                  <p className="mt-1 text-xs leading-relaxed text-amber-200/80">
+                    Bestätige deine E-Mail für Firestore-Sync oder nutze Google Sign-In.
+                  </p>
+                  <div className="mt-2 flex gap-3">
+                    <button type="button" onClick={refreshUser} className="font-semibold underline">
+                      Status prüfen
+                    </button>
                     <button
                       type="button"
-                      onClick={handleSave}
-                      disabled={saving}
-                      className="futuristic-button px-6 py-2 rounded-md text-white font-medium text-sm transition-all"
+                      onClick={() =>
+                        resendVerification()
+                          .then(() => displayToast('Verification email sent'))
+                          .catch(() => displayToast('Could not send email', 'error'))
+                      }
+                      className="font-semibold underline"
                     >
-                      {saving ? (
-                        <span className="flex items-center justify-center">
-                          <span className="loader loader-small mr-2" />
-                          Save
-                        </span>
-                      ) : (
-                        'Save Settings'
-                      )}
+                      Erneut senden
                     </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase tracking-[0.12em] text-white/65">
+                  {user ? 'Cloud Workspace' : 'Local Draft'}
+                </span>
+                {user ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleCreateNewProject}
+                      className="inline-flex h-8 items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-3 text-xs font-semibold text-white/90 hover:bg-white/10"
+                    >
+                      <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>New</span>
+                    </button>
+                    {activeBannerId && (
+                      <button
+                        type="button"
+                        onClick={handleDeleteProject}
+                        aria-label="Delete active banner"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 text-red-300 hover:bg-red-500/15"
+                      >
+                        <TrashIcon className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <Link
+                    href="/login"
+                    className="text-xs font-semibold text-[#60a5fa] hover:text-[#93c5fd]"
+                  >
+                    Cloud Sync aktivieren →
+                  </Link>
+                )}
+              </div>
+
+              {user && projects.length > 0 && (
+                <select
+                  aria-label="Select saved banner project"
+                  value={activeBannerId || ''}
+                  onChange={(e) => {
+                    const found = projects.find((p) => p.id === e.target.value);
+                    if (found) handleSelectProject(found);
+                  }}
+                  className={INPUT_DARK}
+                >
+                  {projects.map((proj) => (
+                    <option key={proj.id} value={proj.id}>
+                      {proj.name} ({proj.domain || 'no domain'})
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="projectName" className="text-xs font-semibold tracking-wide text-white/70">
+                      Banner Name
+                    </label>
+                    <RevertButton
+                      canRevert={getMetaRevert('name').canRevert}
+                      onClick={() => revertMeta('name')}
+                      label="Banner Name"
+                      title={getMetaRevert('name').title}
+                    />
+                  </div>
+                  <input
+                    id="projectName"
+                    type="text"
+                    value={projectName}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      pushUndoSnapshot();
+                      setProjectName(val);
+                      persistLocalDraft(settings, val, projectDomain);
+                    }}
+                    className={INPUT_DARK}
+                  />
+                </div>
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="projectDomain" className="text-xs font-semibold tracking-wide text-white/70">
+                      Target Domain
+                    </label>
+                    <RevertButton
+                      canRevert={getMetaRevert('domain').canRevert}
+                      onClick={() => revertMeta('domain')}
+                      label="Target Domain"
+                      title={getMetaRevert('domain').title}
+                    />
+                  </div>
+                  <input
+                    id="projectDomain"
+                    type="text"
+                    value={projectDomain}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      pushUndoSnapshot();
+                      setProjectDomain(val);
+                      persistLocalDraft(settings, projectName, val);
+                    }}
+                    className={`${INPUT_DARK} font-mono`}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* APPEARANCE TAB */}
+            {activeTab === 'design' && (
+              <div className="space-y-4">
+                {/* Live BITV 2.0 Contrast Telemetry */}
+                <div
+                  className={`rounded-xl border px-3.5 py-3 text-[13px] ${
+                    isBitvCompliant
+                      ? 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200'
+                      : 'border-red-400/30 bg-red-500/15 text-red-200'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 font-semibold">
+                      {isBitvCompliant ? (
+                        <ShieldCheckIcon className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                      ) : (
+                        <ExclamationTriangleIcon className="h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
+                      )}
+                      <span>
+                        {isBitvCompliant ? 'BITV 2.0 / WCAG AA+ OK' : 'Contrast below 4.5:1'}
+                      </span>
+                    </div>
+                    {!isBitvCompliant && (
+                      <button
+                        type="button"
+                        onClick={fixContrast}
+                        className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-bold text-[#0b0d12] hover:bg-white/90"
+                      >
+                        <SparklesIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Auto-Fix</span>
+                      </button>
+                    )}
+                  </div>
+                  <div className="mt-1.5 flex items-center gap-3 font-mono text-xs opacity-90 tabular-nums">
+                    <span>Text {textContrast}:1 ({textGrade})</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Btn {buttonContrast}:1 ({buttonGrade})</span>
+                  </div>
+                </div>
+
+                {/* Theme Presets */}
+                <AccordionSection
+                  title="Theme Presets"
+                  defaultOpen={true}
+                  headerAction={
+                    <RevertButton
+                      canRevert={canRevertFields([
+                        'bannerBgColor',
+                        'bannerTextColor',
+                        'buttonBgColor',
+                        'buttonTextColor',
+                        'linkColor',
+                        'activeColor',
+                        'borderStyle',
+                      ])}
+                      onClick={() =>
+                        revertFields([
+                          'bannerBgColor',
+                          'bannerTextColor',
+                          'buttonBgColor',
+                          'buttonTextColor',
+                          'linkColor',
+                          'activeColor',
+                          'borderStyle',
+                        ])
+                      }
+                      label="Theme Presets"
+                    />
+                  }
+                >
+                  <div className="grid grid-cols-2 gap-2">
+                    {THEME_PRESETS.map((preset) => {
+                      const isCurrent =
+                        settings.bannerBgColor === preset.bannerBgColor &&
+                        settings.buttonBgColor === preset.buttonBgColor;
+                      return (
+                        <button
+                          key={preset.name}
+                          type="button"
+                          onClick={() => applyPreset(preset)}
+                          className={`flex min-h-[42px] items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-[13px] font-semibold transition-all ${
+                            isCurrent
+                              ? 'border-white/55 bg-white/10 text-white'
+                              : 'border-white/10 bg-[#0b0d12]/70 text-white/80 hover:border-white/25 hover:text-white'
+                          }`}
+                        >
+                          <span
+                            className="h-4 w-4 shrink-0 rounded-full border border-white/25"
+                            style={{
+                              background: `linear-gradient(135deg, ${preset.bannerBgColor} 50%, ${preset.buttonBgColor} 50%)`,
+                            }}
+                          />
+                          <span className="truncate">{preset.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </AccordionSection>
+
+                {/* Visual Layout & Spatial Position Matrix */}
+                <AccordionSection
+                  title="Layout & Spatial Grid"
+                  defaultOpen={true}
+                  headerAction={
+                    <RevertButton
+                      canRevert={canRevertFields([
+                        'bannerLayout',
+                        'bannerPosition',
+                        'borderStyle',
+                        'fontFamily',
+                        'buttonBorderRadius',
+                        'fontSize',
+                      ])}
+                      onClick={() =>
+                        revertFields([
+                          'bannerLayout',
+                          'bannerPosition',
+                          'borderStyle',
+                          'fontFamily',
+                          'buttonBorderRadius',
+                          'fontSize',
+                        ])
+                      }
+                      label="Layout & Spatial Grid"
+                    />
+                  }
+                >
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold tracking-wide text-white/70">
+                        Banner Layout
+                      </span>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('bannerLayout').canRevert}
+                        onClick={() => revertField('bannerLayout')}
+                        label="Banner Layout"
+                        title={getFieldRevertMeta('bannerLayout').title}
+                      />
+                    </div>
+                    {/* 3 Visual Geometric Layout Cards */}
+                    <div className="grid grid-cols-3 gap-2">
+                      {LAYOUT_OPTIONS.map((opt) => {
+                        const active = settings.bannerLayout === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => updateField('bannerLayout', opt.id)}
+                            aria-pressed={active}
+                            className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 transition-all ${
+                              active
+                                ? 'border-[#60a5fa] bg-[#3b82f6]/15 text-white'
+                                : 'border-white/10 bg-[#0b0d12]/70 text-white/70 hover:border-white/25 hover:text-white'
+                            }`}
+                          >
+                            <svg viewBox="0 0 48 30" className="h-7 w-11" aria-hidden="true">
+                              <rect
+                                x="1"
+                                y="1"
+                                width="46"
+                                height="28"
+                                rx="4"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeOpacity="0.28"
+                              />
+                              {opt.id === 'modal' && (
+                                <rect x="13" y="7" width="22" height="16" rx="2.5" fill="currentColor" />
+                              )}
+                              {opt.id === 'floating-card' && (
+                                <rect x="25" y="12" width="18" height="13" rx="2" fill="currentColor" />
+                              )}
+                              {opt.id === 'bar' && (
+                                <rect x="4" y="20" width="40" height="6" rx="1.5" fill="currentColor" />
+                              )}
+                            </svg>
+                            <span className="text-xs font-semibold">{opt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Interactive 6-Zone Spatial Screen Matrix */}
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold tracking-wide text-white/70">
+                        Viewport Position
+                      </span>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('bannerPosition').canRevert}
+                        onClick={() => revertField('bannerPosition')}
+                        label="Viewport Position"
+                        title={getFieldRevertMeta('bannerPosition').title}
+                      />
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-[#0b0d12]/80 p-2">
+                      {POSITION_MATRIX.map((pos) => {
+                        const active = settings.bannerPosition === pos.id;
+                        return (
+                          <button
+                            key={pos.id}
+                            type="button"
+                            onClick={() => updateField('bannerPosition', pos.id)}
+                            aria-pressed={active}
+                            className={`${pos.span} min-h-[32px] rounded-lg px-2 py-1 text-[11px] font-semibold transition-all ${
+                              active
+                                ? 'bg-white text-[#0b0d12]'
+                                : 'bg-white/[0.04] text-white/65 hover:bg-white/[0.09] hover:text-white'
+                            }`}
+                          >
+                            {pos.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <label htmlFor="borderStyle" className="text-xs font-semibold tracking-wide text-white/70">
+                          Surface Frame
+                        </label>
+                        <RevertButton
+                          canRevert={getFieldRevertMeta('borderStyle').canRevert}
+                          onClick={() => revertField('borderStyle')}
+                          label="Surface Frame"
+                          title={getFieldRevertMeta('borderStyle').title}
+                        />
+                      </div>
+                      <select
+                        id="borderStyle"
+                        value={settings.borderStyle}
+                        onChange={(e) => updateField('borderStyle', e.target.value)}
+                        className={INPUT_DARK}
+                      >
+                        <option value="hairline">Subtle Hairline</option>
+                        <option value="elevated">Soft Elevation</option>
+                        <option value="high-contrast">2px High-Contrast</option>
+                      </select>
+                    </div>
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <label htmlFor="fontFamily" className="text-xs font-semibold tracking-wide text-white/70">
+                          Typography
+                        </label>
+                        <RevertButton
+                          canRevert={getFieldRevertMeta('fontFamily').canRevert}
+                          onClick={() => revertField('fontFamily')}
+                          label="Typography"
+                          title={getFieldRevertMeta('fontFamily').title}
+                        />
+                      </div>
+                      <select
+                        id="fontFamily"
+                        value={settings.fontFamily}
+                        onChange={(e) => updateField('fontFamily', e.target.value)}
+                        className={INPUT_DARK}
+                      >
+                        <option value="DM Sans, sans-serif">DM Sans</option>
+                        <option value="Plus Jakarta Sans, sans-serif">Plus Jakarta Sans</option>
+                        <option value="system-ui, sans-serif">System UI</option>
+                        <option value="Georgia, serif">Georgia</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between gap-1.5">
+                        <label htmlFor="buttonBorderRadius" className="text-xs font-medium text-white/70">
+                          Radius
+                        </label>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-xs text-white tabular-nums">
+                            {settings.buttonBorderRadius}px
+                          </span>
+                          <RevertButton
+                            canRevert={getFieldRevertMeta('buttonBorderRadius').canRevert}
+                            onClick={() => revertField('buttonBorderRadius')}
+                            label="Radius"
+                            title={getFieldRevertMeta('buttonBorderRadius').title}
+                          />
+                        </div>
+                      </div>
+                      <input
+                        id="buttonBorderRadius"
+                        type="range"
+                        min="0"
+                        max="24"
+                        value={settings.buttonBorderRadius}
+                        onChange={(e) => updateField('buttonBorderRadius', Number(e.target.value))}
+                        className="studio-slider-dark w-full"
+                      />
+                    </div>
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between gap-1.5">
+                        <label htmlFor="fontSize" className="text-xs font-medium text-white/70">
+                          Size
+                        </label>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-xs text-white tabular-nums">
+                            {settings.fontSize}px
+                          </span>
+                          <RevertButton
+                            canRevert={getFieldRevertMeta('fontSize').canRevert}
+                            onClick={() => revertField('fontSize')}
+                            label="Size"
+                            title={getFieldRevertMeta('fontSize').title}
+                          />
+                        </div>
+                      </div>
+                      <input
+                        id="fontSize"
+                        type="range"
+                        min="12"
+                        max="18"
+                        value={settings.fontSize}
+                        onChange={(e) => updateField('fontSize', Number(e.target.value))}
+                        className="studio-slider-dark w-full"
+                      />
+                    </div>
+                  </div>
+                </AccordionSection>
+
+                {/* Surface & Action Colors */}
+                <AccordionSection
+                  title="Color Matrix"
+                  defaultOpen={false}
+                  headerAction={
+                    <RevertButton
+                      canRevert={canRevertFields([
+                        'bannerBgColor',
+                        'bannerTextColor',
+                        'buttonBgColor',
+                        'buttonTextColor',
+                        'linkColor',
+                        'activeColor',
+                        'overlayBgColor',
+                      ])}
+                      onClick={() =>
+                        revertFields([
+                          'bannerBgColor',
+                          'bannerTextColor',
+                          'buttonBgColor',
+                          'buttonTextColor',
+                          'linkColor',
+                          'activeColor',
+                          'overlayBgColor',
+                        ])
+                      }
+                      label="Color Matrix"
+                    />
+                  }
+                >
+                  <div className="grid grid-cols-1 gap-2">
+                    <SwatchColorField
+                      id="bannerBgColor"
+                      label="Banner Surface"
+                      value={settings.bannerBgColor}
+                      onChange={(v) => updateField('bannerBgColor', v)}
+                      canRevert={getFieldRevertMeta('bannerBgColor').canRevert}
+                      onRevert={() => revertField('bannerBgColor')}
+                      revertTitle={getFieldRevertMeta('bannerBgColor').title}
+                    />
+                    <SwatchColorField
+                      id="bannerTextColor"
+                      label="Body Text"
+                      value={settings.bannerTextColor}
+                      onChange={(v) => updateField('bannerTextColor', v)}
+                      canRevert={getFieldRevertMeta('bannerTextColor').canRevert}
+                      onRevert={() => revertField('bannerTextColor')}
+                      revertTitle={getFieldRevertMeta('bannerTextColor').title}
+                    />
+                    <SwatchColorField
+                      id="buttonBgColor"
+                      label="Primary Button"
+                      value={settings.buttonBgColor}
+                      onChange={(v) => updateField('buttonBgColor', v)}
+                      canRevert={getFieldRevertMeta('buttonBgColor').canRevert}
+                      onRevert={() => revertField('buttonBgColor')}
+                      revertTitle={getFieldRevertMeta('buttonBgColor').title}
+                    />
+                    <SwatchColorField
+                      id="buttonTextColor"
+                      label="Button Label"
+                      value={settings.buttonTextColor}
+                      onChange={(v) => updateField('buttonTextColor', v)}
+                      canRevert={getFieldRevertMeta('buttonTextColor').canRevert}
+                      onRevert={() => revertField('buttonTextColor')}
+                      revertTitle={getFieldRevertMeta('buttonTextColor').title}
+                    />
+                    <SwatchColorField
+                      id="linkColor"
+                      label="Links"
+                      value={settings.linkColor}
+                      onChange={(v) => updateField('linkColor', v)}
+                      canRevert={getFieldRevertMeta('linkColor').canRevert}
+                      onRevert={() => revertField('linkColor')}
+                      revertTitle={getFieldRevertMeta('linkColor').title}
+                    />
+                    <SwatchColorField
+                      id="activeColor"
+                      label="Focus & Switches"
+                      value={settings.activeColor}
+                      onChange={(v) => updateField('activeColor', v)}
+                      canRevert={getFieldRevertMeta('activeColor').canRevert}
+                      onRevert={() => revertField('activeColor')}
+                      revertTitle={getFieldRevertMeta('activeColor').title}
+                    />
+                    <SwatchColorField
+                      id="overlayBgColor"
+                      label="Backdrop Scrim"
+                      value={settings.overlayBgColor}
+                      onChange={(v) => updateField('overlayBgColor', v)}
+                      canRevert={getFieldRevertMeta('overlayBgColor').canRevert}
+                      onRevert={() => revertField('overlayBgColor')}
+                      revertTitle={getFieldRevertMeta('overlayBgColor').title}
+                    />
+                  </div>
+                </AccordionSection>
+
+                {/* Motion & Backdrop */}
+                <AccordionSection
+                  title="Motion & Backdrop"
+                  defaultOpen={false}
+                  headerAction={
+                    <RevertButton
+                      canRevert={canRevertFields([
+                        'bannerAnimation',
+                        'animationSpeed',
+                        'overlayBlur',
+                      ])}
+                      onClick={() =>
+                        revertFields(['bannerAnimation', 'animationSpeed', 'overlayBlur'])
+                      }
+                      label="Motion & Backdrop"
+                    />
+                  }
+                >
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <label htmlFor="bannerAnimation" className="text-xs font-semibold tracking-wide text-white/70">
+                          Entrance
+                        </label>
+                        <RevertButton
+                          canRevert={getFieldRevertMeta('bannerAnimation').canRevert}
+                          onClick={() => revertField('bannerAnimation')}
+                          label="Entrance"
+                          title={getFieldRevertMeta('bannerAnimation').title}
+                        />
+                      </div>
+                      <select
+                        id="bannerAnimation"
+                        value={settings.bannerAnimation}
+                        onChange={(e) => {
+                          updateField('bannerAnimation', e.target.value);
+                          setAnimationKey((k) => k + 1);
+                        }}
+                        className={INPUT_DARK}
+                      >
+                        <option value="fade">Fade</option>
+                        <option value="slide-up">Slide Up</option>
+                        <option value="slide-down">Slide Down</option>
+                        <option value="scale-pop">Scale Pop</option>
+                        <option value="shield-reveal">Shield Reveal</option>
+                        <option value="none">None</option>
+                      </select>
+                    </div>
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <label htmlFor="animationSpeed" className="text-xs font-semibold tracking-wide text-white/70">
+                          Speed
+                        </label>
+                        <RevertButton
+                          canRevert={getFieldRevertMeta('animationSpeed').canRevert}
+                          onClick={() => revertField('animationSpeed')}
+                          label="Speed"
+                          title={getFieldRevertMeta('animationSpeed').title}
+                        />
+                      </div>
+                      <select
+                        id="animationSpeed"
+                        value={settings.animationSpeed}
+                        onChange={(e) => {
+                          updateField('animationSpeed', e.target.value);
+                          setAnimationKey((k) => k + 1);
+                        }}
+                        className={INPUT_DARK}
+                      >
+                        <option value="fast">Fast (180ms)</option>
+                        <option value="normal">Normal (320ms)</option>
+                        <option value="gentle">Gentle (520ms)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <label htmlFor="overlayBlurToggle" className="text-[13px] font-medium text-white/85">
+                      Backdrop Blur
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('overlayBlur').canRevert}
+                        onClick={() => revertField('overlayBlur')}
+                        label="Backdrop Blur"
+                        title={getFieldRevertMeta('overlayBlur').title}
+                      />
+                      <button
+                        id="overlayBlurToggle"
+                        type="button"
+                        role="switch"
+                        aria-checked={settings.overlayBlur}
+                        onClick={() => updateField('overlayBlur', !settings.overlayBlur)}
+                        className={`relative inline-flex h-6 w-10 items-center rounded-full transition-colors ${
+                          settings.overlayBlur ? 'bg-[#3b82f6]' : 'bg-white/20'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
+                            settings.overlayBlur ? 'translate-x-5' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+                </AccordionSection>
+
+                {/* Floating Cookie Reopen Button */}
+                <AccordionSection
+                  title="Floating Cookie Button"
+                  defaultOpen={true}
+                  badge={(settings.showFloatButton ?? true) ? 'ON' : 'OFF'}
+                  headerAction={
+                    <RevertButton
+                      canRevert={canRevertFields([
+                        'showFloatButton',
+                        'floatButtonStyle',
+                        'floatButtonPosition',
+                        'floatButtonLabel',
+                      ])}
+                      onClick={() =>
+                        revertFields([
+                          'showFloatButton',
+                          'floatButtonStyle',
+                          'floatButtonPosition',
+                          'floatButtonLabel',
+                        ])
+                      }
+                      label="Floating Cookie Button"
+                    />
+                  }
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="showFloatButtonToggle" className="text-[13px] text-white/85">
+                      DSGVO Art. 7 Reopen Trigger
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('showFloatButton').canRevert}
+                        onClick={() => revertField('showFloatButton')}
+                        label="DSGVO Art. 7 Reopen Trigger"
+                        title={getFieldRevertMeta('showFloatButton').title}
+                      />
+                      <button
+                        id="showFloatButtonToggle"
+                        type="button"
+                        role="switch"
+                        aria-checked={settings.showFloatButton ?? true}
+                        onClick={() => updateField('showFloatButton', !(settings.showFloatButton ?? true))}
+                        className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
+                          (settings.showFloatButton ?? true) ? 'bg-[#3b82f6]' : 'bg-white/20'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
+                            (settings.showFloatButton ?? true) ? 'translate-x-5' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+
+                  {(settings.showFloatButton ?? true) && (
+                    <div className="space-y-3">
+                      <div>
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold tracking-wide text-white/70">
+                            Float Style
+                          </span>
+                          <RevertButton
+                            canRevert={getFieldRevertMeta('floatButtonStyle').canRevert}
+                            onClick={() => revertField('floatButtonStyle')}
+                            label="Float Style"
+                            title={getFieldRevertMeta('floatButtonStyle').title}
+                          />
+                        </div>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {[
+                            { id: 'shield', label: 'Shield' },
+                            { id: 'pill', label: 'Pill' },
+                            { id: 'minimal', label: 'Minimal' },
+                          ].map((st) => {
+                            const active = (settings.floatButtonStyle || 'shield') === st.id;
+                            return (
+                              <button
+                                key={st.id}
+                                type="button"
+                                onClick={() => updateField('floatButtonStyle', st.id)}
+                                className={`min-h-[38px] rounded-lg border text-xs font-semibold transition-all ${
+                                  active
+                                    ? 'border-white bg-white text-[#0b0d12]'
+                                    : 'border-white/10 bg-[#0b0d12]/70 text-white/75 hover:text-white'
+                                }`}
+                              >
+                                {st.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold tracking-wide text-white/70">
+                            Float Position
+                          </span>
+                          <RevertButton
+                            canRevert={getFieldRevertMeta('floatButtonPosition').canRevert}
+                            onClick={() => revertField('floatButtonPosition')}
+                            label="Float Position"
+                            title={getFieldRevertMeta('floatButtonPosition').title}
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {[
+                            { id: 'bottom-left', label: 'Bottom Left' },
+                            { id: 'bottom-right', label: 'Bottom Right' },
+                          ].map((pos) => {
+                            const active = (settings.floatButtonPosition || 'bottom-left') === pos.id;
+                            return (
+                              <button
+                                key={pos.id}
+                                type="button"
+                                onClick={() => updateField('floatButtonPosition', pos.id)}
+                                className={`min-h-[38px] rounded-lg border text-xs font-semibold transition-all ${
+                                  active
+                                    ? 'border-[#60a5fa] bg-[#3b82f6]/20 text-white'
+                                    : 'border-white/10 bg-[#0b0d12]/70 text-white/75 hover:text-white'
+                                }`}
+                              >
+                                {pos.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="flex items-end gap-2">
+                        <div className="flex-1">
+                          <div className="mb-1.5 flex items-center justify-between gap-2">
+                            <label htmlFor="floatButtonLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                              Label (ARIA &amp; Text)
+                            </label>
+                            <RevertButton
+                              canRevert={getFieldRevertMeta('floatButtonLabel').canRevert}
+                              onClick={() => revertField('floatButtonLabel')}
+                              label="Label"
+                              title={getFieldRevertMeta('floatButtonLabel').title}
+                            />
+                          </div>
+                          <input
+                            id="floatButtonLabel"
+                            type="text"
+                            value={settings.floatButtonLabel ?? 'Cookie-Einstellungen'}
+                            onChange={(e) => updateField('floatButtonLabel', e.target.value)}
+                            className={INPUT_DARK}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBannerDismissed(true);
+                            setMobilePane('preview');
+                          }}
+                          className="min-h-[42px] shrink-0 rounded-xl bg-white px-4 py-2 text-[13px] font-bold text-[#0b0d12] transition-colors hover:bg-white/90 whitespace-nowrap"
+                        >
+                          Test Float
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </AccordionSection>
+              </div>
+            )}
+
+            {/* CONTENT TAB */}
+            {activeTab === 'text' && (
+              <div className="space-y-5 border-t border-white/8 pt-4">
+                <div>
+                  <h1 className="font-display text-base font-bold text-white">Content &amp; Legal Links</h1>
+                  <p className="mt-1 text-[13px] text-white/60">
+                    Configure primary banner copy, action buttons, and statutory links.
+                  </p>
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="bannerMessage" className="text-xs font-semibold tracking-wide text-white/70">
+                      Banner Message (Default Fallback)
+                    </label>
+                    <RevertButton
+                      canRevert={getFieldRevertMeta('bannerMessage').canRevert}
+                      onClick={() => revertField('bannerMessage')}
+                      label="Banner Message"
+                      title={getFieldRevertMeta('bannerMessage').title}
+                    />
+                  </div>
+                  <textarea
+                    id="bannerMessage"
+                    rows={3}
+                    value={settings.bannerMessage}
+                    onChange={(e) => updateField('bannerMessage', e.target.value)}
+                    className={INPUT_DARK}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="acceptAllLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        Accept All
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('acceptAllLabel').canRevert}
+                        onClick={() => revertField('acceptAllLabel')}
+                        label="Accept All"
+                        title={getFieldRevertMeta('acceptAllLabel').title}
+                      />
+                    </div>
+                    <input
+                      id="acceptAllLabel"
+                      type="text"
+                      value={settings.acceptAllLabel}
+                      onChange={(e) => updateField('acceptAllLabel', e.target.value)}
+                      className={INPUT_DARK}
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="denyAllLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        Reject All
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('denyAllLabel').canRevert}
+                        onClick={() => revertField('denyAllLabel')}
+                        label="Reject All"
+                        title={getFieldRevertMeta('denyAllLabel').title}
+                      />
+                    </div>
+                    <input
+                      id="denyAllLabel"
+                      type="text"
+                      value={settings.denyAllLabel}
+                      onChange={(e) => updateField('denyAllLabel', e.target.value)}
+                      className={INPUT_DARK}
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="settingsLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        Preferences
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('settingsLabel').canRevert}
+                        onClick={() => revertField('settingsLabel')}
+                        label="Preferences"
+                        title={getFieldRevertMeta('settingsLabel').title}
+                      />
+                    </div>
+                    <input
+                      id="settingsLabel"
+                      type="text"
+                      value={settings.settingsLabel}
+                      onChange={(e) => updateField('settingsLabel', e.target.value)}
+                      className={INPUT_DARK}
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="saveLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        Save Button
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('saveLabel').canRevert}
+                        onClick={() => revertField('saveLabel')}
+                        label="Save Button"
+                        title={getFieldRevertMeta('saveLabel').title}
+                      />
+                    </div>
+                    <input
+                      id="saveLabel"
+                      type="text"
+                      value={settings.saveLabel}
+                      onChange={(e) => updateField('saveLabel', e.target.value)}
+                      className={INPUT_DARK}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="privacyUrl" className="text-xs font-semibold tracking-wide text-white/70">
+                        Datenschutz URL
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('privacyUrl').canRevert}
+                        onClick={() => revertField('privacyUrl')}
+                        label="Datenschutz URL"
+                        title={getFieldRevertMeta('privacyUrl').title}
+                      />
+                    </div>
+                    <input
+                      id="privacyUrl"
+                      type="text"
+                      value={settings.privacyUrl}
+                      onChange={(e) => updateField('privacyUrl', e.target.value)}
+                      className={`${INPUT_DARK} font-mono`}
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="imprintUrl" className="text-xs font-semibold tracking-wide text-white/70">
+                        Impressum URL
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('imprintUrl').canRevert}
+                        onClick={() => revertField('imprintUrl')}
+                        label="Impressum URL"
+                        title={getFieldRevertMeta('imprintUrl').title}
+                      />
+                    </div>
+                    <input
+                      id="imprintUrl"
+                      type="text"
+                      value={settings.imprintUrl}
+                      onChange={(e) => updateField('imprintUrl', e.target.value)}
+                      className={`${INPUT_DARK} font-mono`}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="cookiePolicyText" className="text-xs font-semibold tracking-wide text-white/70">
+                      Cookie Policy Intro
+                    </label>
+                    <RevertButton
+                      canRevert={getFieldRevertMeta('cookiePolicyText').canRevert}
+                      onClick={() => revertField('cookiePolicyText')}
+                      label="Cookie Policy Intro"
+                      title={getFieldRevertMeta('cookiePolicyText').title}
+                    />
+                  </div>
+                  <textarea
+                    id="cookiePolicyText"
+                    rows={3}
+                    value={settings.cookiePolicyText}
+                    onChange={(e) => updateField('cookiePolicyText', e.target.value)}
+                    className={INPUT_DARK}
+                  />
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="cookieDescriptionText" className="text-xs font-semibold tracking-wide text-white/70">
+                      Cookie Explanation
+                    </label>
+                    <RevertButton
+                      canRevert={getFieldRevertMeta('cookieDescriptionText').canRevert}
+                      onClick={() => revertField('cookieDescriptionText')}
+                      label="Cookie Explanation"
+                      title={getFieldRevertMeta('cookieDescriptionText').title}
+                    />
+                  </div>
+                  <textarea
+                    id="cookieDescriptionText"
+                    rows={3}
+                    value={settings.cookieDescriptionText}
+                    onChange={(e) => updateField('cookieDescriptionText', e.target.value)}
+                    className={INPUT_DARK}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="settingsTabLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        Settings Tab
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('settingsTabLabel').canRevert}
+                        onClick={() => revertField('settingsTabLabel')}
+                        label="Settings Tab"
+                        title={getFieldRevertMeta('settingsTabLabel').title}
+                      />
+                    </div>
+                    <input
+                      id="settingsTabLabel"
+                      type="text"
+                      value={settings.settingsTabLabel}
+                      onChange={(e) => updateField('settingsTabLabel', e.target.value)}
+                      className={INPUT_DARK}
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="cookiesTabLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        Cookies Tab
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('cookiesTabLabel').canRevert}
+                        onClick={() => revertField('cookiesTabLabel')}
+                        label="Cookies Tab"
+                        title={getFieldRevertMeta('cookiesTabLabel').title}
+                      />
+                    </div>
+                    <input
+                      id="cookiesTabLabel"
+                      type="text"
+                      value={settings.cookiesTabLabel}
+                      onChange={(e) => updateField('cookiesTabLabel', e.target.value)}
+                      className={INPUT_DARK}
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="policyTabLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        Policy Tab
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('policyTabLabel').canRevert}
+                        onClick={() => revertField('policyTabLabel')}
+                        label="Policy Tab"
+                        title={getFieldRevertMeta('policyTabLabel').title}
+                      />
+                    </div>
+                    <input
+                      id="policyTabLabel"
+                      type="text"
+                      value={settings.policyTabLabel}
+                      onChange={(e) => updateField('policyTabLabel', e.target.value)}
+                      className={INPUT_DARK}
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="myDataTabLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        Rights Tab
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('myDataTabLabel').canRevert}
+                        onClick={() => revertField('myDataTabLabel')}
+                        label="Rights Tab"
+                        title={getFieldRevertMeta('myDataTabLabel').title}
+                      />
+                    </div>
+                    <input
+                      id="myDataTabLabel"
+                      type="text"
+                      value={settings.myDataTabLabel}
+                      onChange={(e) => updateField('myDataTabLabel', e.target.value)}
+                      className={INPUT_DARK}
+                    />
                   </div>
                 </div>
               </div>
-            </div>
+            )}
 
-            {/* Right column: Preview */}
-            <div className="w-full md:w-1/2 mt-8 md:mt-0 relative">
-              <div className="banner-preview-container transition-all duration-500 will-change-transform" 
-                     style={{ zIndex: 20 }}>
-                <div className="relative bg-gradient-to-br from-white/80 to-indigo-50/50 p-6 shadow-blue-100/40">
-                  <div className="absolute -top-20 -right-20 w-60 h-60 bg-gradient-to-br from-indigo-200/20 to-purple-300/20 blur-3xl rounded-full pointer-events-none" />
-                  <div className="absolute -bottom-10 -left-10 w-60 h-60 bg-gradient-to-tr from-blue-200/20 to-indigo-200/20 blur-3xl rounded-full pointer-events-none" />
-                  
-                  {/* View mode toggles - centered */}
-                  <div className="mb-6 flex justify-center gap-4 relative z-10">
-                    <button 
-                      type="button"
-                      className="px-5 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
-                      onClick={() => {
-                        // Set showDetailedView status in BannerPreview to false
-                        const event = new CustomEvent('toggleBannerView', { 
-                          detail: { showDetailedView: false }
-                        });
-                        window.dispatchEvent(event);
-                      }}
-                    >
-                      <span className="flex items-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2 text-indigo-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                          <path fillRule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clipRule="evenodd" />
-                        </svg>
-                        Compact View
-                      </span>
-                    </button>
-                    <button 
-                      type="button"
-                      className="px-5 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm"
-                      onClick={() => {
-                        // Set showDetailedView status in BannerPreview to true
-                        const event = new CustomEvent('toggleBannerView', { 
-                          detail: { showDetailedView: true }
-                        });
-                        window.dispatchEvent(event);
-                      }}
-                    >
-                      <span className="flex items-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                        </svg>
-                        Detailed View
-                      </span>
-                    </button>
+            {/* LANGUAGES TAB */}
+            {activeTab === 'language' && (
+              <div className="space-y-5 border-t border-white/8 pt-4">
+                <div>
+                  <h1 className="font-display text-base font-bold text-white">Localization (DE / EN / FR)</h1>
+                  <p className="mt-1 text-[13px] text-white/60">
+                    Configure browser detection and localized consent texts.
+                  </p>
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="forcedLang" className="text-xs font-semibold tracking-wide text-white/70">
+                      Default Language Detection
+                    </label>
+                    <RevertButton
+                      canRevert={getFieldRevertMeta('forcedLang').canRevert}
+                      onClick={() => revertField('forcedLang')}
+                      label="Default Language Detection"
+                      title={getFieldRevertMeta('forcedLang').title}
+                    />
                   </div>
-                  
-                  <div className="relative w-full top-2.5">
-                    <div className="relative w-full min-h-[600px] flex items-center justify-center">
-                      {/* Cookie-Banner Component */}
-                      <BannerPreview settings={settings} />
+                  <select
+                    id="forcedLang"
+                    value={settings.forcedLang}
+                    onChange={(e) => updateField('forcedLang', e.target.value)}
+                    className={INPUT_DARK}
+                  >
+                    <option value="">Auto-detect browser language</option>
+                    <option value="de">Always German (DE)</option>
+                    <option value="en">Always English (EN)</option>
+                    <option value="fr">Always French (FR)</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-1 rounded-full border border-white/10 bg-[#0b0d12] p-1">
+                  {[
+                    { code: 'de', label: 'Deutsch' },
+                    { code: 'en', label: 'English' },
+                    { code: 'fr', label: 'Français' },
+                  ].map((lang) => (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      onClick={() => {
+                        setEditLang(lang.code);
+                        setPreviewLang(lang.code);
+                      }}
+                      className={`min-h-[36px] flex-1 rounded-full py-1 text-[13px] font-semibold transition-colors ${
+                        editLang === lang.code
+                          ? 'bg-white text-[#0b0d12]'
+                          : 'text-white/70 hover:text-white'
+                      }`}
+                    >
+                      {lang.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="lang-weUseCookies" className="text-xs font-semibold tracking-wide text-white/70">
+                      Headline ({editLang.toUpperCase()})
+                    </label>
+                    <RevertButton
+                      canRevert={getTranslationRevertMeta(editLang, 'weUseCookies').canRevert}
+                      onClick={() => revertTranslationField(editLang, 'weUseCookies')}
+                      label={`Headline (${editLang.toUpperCase()})`}
+                      title={getTranslationRevertMeta(editLang, 'weUseCookies').title}
+                    />
+                  </div>
+                  <input
+                    id="lang-weUseCookies"
+                    type="text"
+                    value={settings.translations?.[editLang]?.weUseCookies || ''}
+                    onChange={(e) => updateTranslation(editLang, 'weUseCookies', e.target.value)}
+                    className={INPUT_DARK}
+                  />
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="lang-bannerMessage" className="text-xs font-semibold tracking-wide text-white/70">
+                      Banner Message ({editLang.toUpperCase()})
+                    </label>
+                    <RevertButton
+                      canRevert={getTranslationRevertMeta(editLang, 'bannerMessage').canRevert}
+                      onClick={() => revertTranslationField(editLang, 'bannerMessage')}
+                      label={`Banner Message (${editLang.toUpperCase()})`}
+                      title={getTranslationRevertMeta(editLang, 'bannerMessage').title}
+                    />
+                  </div>
+                  <textarea
+                    id="lang-bannerMessage"
+                    rows={3}
+                    value={settings.translations?.[editLang]?.bannerMessage || ''}
+                    onChange={(e) => updateTranslation(editLang, 'bannerMessage', e.target.value)}
+                    className={INPUT_DARK}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="lang-accept" className="text-xs font-semibold tracking-wide text-white/70">
+                        Accept All
+                      </label>
+                      <RevertButton
+                        canRevert={getTranslationRevertMeta(editLang, 'acceptAllLabel').canRevert}
+                        onClick={() => revertTranslationField(editLang, 'acceptAllLabel')}
+                        label={`Accept All (${editLang.toUpperCase()})`}
+                        title={getTranslationRevertMeta(editLang, 'acceptAllLabel').title}
+                      />
                     </div>
+                    <input
+                      id="lang-accept"
+                      type="text"
+                      value={settings.translations?.[editLang]?.acceptAllLabel || ''}
+                      onChange={(e) => updateTranslation(editLang, 'acceptAllLabel', e.target.value)}
+                      className={INPUT_DARK}
+                    />
                   </div>
-                  
-                  {/* Info box below preview */}
-                  <div className="mt-6 mb-4 bg-white p-4 rounded-lg border border-gray-100 text-xs text-gray-500 shadow-sm">
-                    <p className="flex items-center">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-indigo-400 mr-2 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-                      </svg>
-                      <span>The preview shows how the cookie banner will appear on the website. Adjustments are displayed in real-time.</span>
-                    </p>
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="lang-deny" className="text-xs font-semibold tracking-wide text-white/70">
+                        Reject All
+                      </label>
+                      <RevertButton
+                        canRevert={getTranslationRevertMeta(editLang, 'denyAllLabel').canRevert}
+                        onClick={() => revertTranslationField(editLang, 'denyAllLabel')}
+                        label={`Reject All (${editLang.toUpperCase()})`}
+                        title={getTranslationRevertMeta(editLang, 'denyAllLabel').title}
+                      />
+                    </div>
+                    <input
+                      id="lang-deny"
+                      type="text"
+                      value={settings.translations?.[editLang]?.denyAllLabel || ''}
+                      onChange={(e) => updateTranslation(editLang, 'denyAllLabel', e.target.value)}
+                      className={INPUT_DARK}
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="lang-settings" className="text-xs font-semibold tracking-wide text-white/70">
+                        Preferences
+                      </label>
+                      <RevertButton
+                        canRevert={getTranslationRevertMeta(editLang, 'settingsLabel').canRevert}
+                        onClick={() => revertTranslationField(editLang, 'settingsLabel')}
+                        label={`Preferences (${editLang.toUpperCase()})`}
+                        title={getTranslationRevertMeta(editLang, 'settingsLabel').title}
+                      />
+                    </div>
+                    <input
+                      id="lang-settings"
+                      type="text"
+                      value={settings.translations?.[editLang]?.settingsLabel || ''}
+                      onChange={(e) => updateTranslation(editLang, 'settingsLabel', e.target.value)}
+                      className={INPUT_DARK}
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="lang-save" className="text-xs font-semibold tracking-wide text-white/70">
+                        Save
+                      </label>
+                      <RevertButton
+                        canRevert={getTranslationRevertMeta(editLang, 'saveLabel').canRevert}
+                        onClick={() => revertTranslationField(editLang, 'saveLabel')}
+                        label={`Save (${editLang.toUpperCase()})`}
+                        title={getTranslationRevertMeta(editLang, 'saveLabel').title}
+                      />
+                    </div>
+                    <input
+                      id="lang-save"
+                      type="text"
+                      value={settings.translations?.[editLang]?.saveLabel || ''}
+                      onChange={(e) => updateTranslation(editLang, 'saveLabel', e.target.value)}
+                      className={INPUT_DARK}
+                    />
                   </div>
                 </div>
+              </div>
+            )}
+
+            {/* COMPLIANCE TAB */}
+            {activeTab === 'cookie' && (
+              <div className="space-y-5 border-t border-white/8 pt-4">
+                <div>
+                  <h1 className="font-display text-base font-bold text-white">
+                    DSGVO, TDDDG &amp; Cookie Inventory
+                  </h1>
+                  <p className="mt-1 text-[13px] text-white/60">
+                    Consent lifetime, equal buttons, Google Consent Mode v2, and declared cookies.
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2 py-1">
+                    <div>
+                      <label htmlFor="equalButtonsToggle" className="text-[13px] font-semibold text-white">
+                        Equal-Weight Buttons
+                      </label>
+                      <p className="text-xs text-white/60">
+                        TDDDG/DSGVO equal prominence for Reject &amp; Accept
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('equalButtons').canRevert}
+                        onClick={() => revertField('equalButtons')}
+                        label="Equal-Weight Buttons"
+                        title={getFieldRevertMeta('equalButtons').title}
+                      />
+                      <button
+                        id="equalButtonsToggle"
+                        type="button"
+                        role="switch"
+                        aria-checked={settings.equalButtons}
+                        onClick={() => updateField('equalButtons', !settings.equalButtons)}
+                        className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
+                          settings.equalButtons ? 'bg-[#3b82f6]' : 'bg-white/20'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
+                            settings.equalButtons ? 'translate-x-5' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 py-1">
+                    <div>
+                      <label htmlFor="gcmToggle" className="text-[13px] font-semibold text-white">
+                        Google Consent Mode v2
+                      </label>
+                      <p className="text-xs text-white/60">
+                        Emit gtag(&apos;consent&apos;) updates automatically
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('googleConsentMode').canRevert}
+                        onClick={() => revertField('googleConsentMode')}
+                        label="Google Consent Mode v2"
+                        title={getFieldRevertMeta('googleConsentMode').title}
+                      />
+                      <button
+                        id="gcmToggle"
+                        type="button"
+                        role="switch"
+                        aria-checked={settings.googleConsentMode}
+                        onClick={() => updateField('googleConsentMode', !settings.googleConsentMode)}
+                        className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
+                          settings.googleConsentMode ? 'bg-[#3b82f6]' : 'bg-white/20'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
+                            settings.googleConsentMode ? 'translate-x-5' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label htmlFor="consentLifetime" className="text-xs font-semibold tracking-wide text-white/70">
+                      Consent Lifetime (seconds)
+                    </label>
+                    <RevertButton
+                      canRevert={getFieldRevertMeta('consentLifetime').canRevert}
+                      onClick={() => revertField('consentLifetime')}
+                      label="Consent Lifetime"
+                      title={getFieldRevertMeta('consentLifetime').title}
+                    />
+                  </div>
+                  <input
+                    id="consentLifetime"
+                    type="number"
+                    min="3600"
+                    step="86400"
+                    value={settings.consentLifetime}
+                    onChange={(e) => updateField('consentLifetime', Number(e.target.value))}
+                    className={`${INPUT_DARK} font-mono tabular-nums`}
+                  />
+                  <p className="mt-1.5 font-mono text-xs text-white/60 tabular-nums">
+                    {lifetimeDays} days · {lifetimeHours} hours
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold tracking-wide text-white/70">
+                      Consent Categories
+                    </span>
+                    <RevertButton
+                      canRevert={getFieldRevertMeta('categories').canRevert}
+                      onClick={() => revertField('categories')}
+                      label="Consent Categories"
+                      title={getFieldRevertMeta('categories').title}
+                    />
+                  </div>
+                  <div className="divide-y divide-white/8 border-y border-white/8">
+                    {[
+                      { id: 'necessary', label: 'Necessary', desc: 'Core session and consent storage' },
+                      { id: 'performance', label: 'Performance', desc: 'Anonymous traffic & speed analytics' },
+                      { id: 'functional', label: 'Functional', desc: 'Preferences & embedded media' },
+                      { id: 'advertising', label: 'Advertising', desc: 'Marketing pixels & attribution' },
+                    ].map((cat) => {
+                      const isLocked = cat.id === 'necessary';
+                      const checked = settings.categories.includes(cat.id);
+                      return (
+                        <div key={cat.id} className="flex items-center justify-between gap-4 py-3.5">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[13px] font-semibold text-white">{cat.label}</span>
+                              {isLocked && (
+                                <span className="text-[11px] text-white/55">· Required</span>
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-xs text-white/60">{cat.desc}</p>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={checked}
+                            disabled={isLocked}
+                            onClick={() => toggleCategory(cat.id)}
+                            className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
+                              isLocked ? 'cursor-default opacity-65' : 'cursor-pointer'
+                            } ${checked ? 'bg-[#3b82f6]' : 'bg-white/20'}`}
+                            aria-label={`Toggle ${cat.label} category`}
+                          >
+                            <span
+                              className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
+                                checked ? 'translate-x-5' : 'translate-x-0.5'
+                              }`}
+                            />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Cookie Inventory Manager */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold tracking-wide text-white/70">
+                      Declared Cookies ({settings.cookies?.length || 0})
+                    </span>
+                    <RevertButton
+                      canRevert={getFieldRevertMeta('cookies').canRevert}
+                      onClick={() => revertField('cookies')}
+                      label="Declared Cookies"
+                      title={getFieldRevertMeta('cookies').title}
+                    />
+                  </div>
+                  <div className="divide-y divide-white/8 border-y border-white/8">
+                    {(settings.cookies || []).map((cookie, idx) => (
+                      <div key={`${cookie.name}-${idx}`} className="flex items-center justify-between gap-2 py-2.5 text-[13px]">
+                        <div className="min-w-0">
+                          <div className="font-mono font-semibold text-white truncate">
+                            {cookie.name}
+                          </div>
+                          <div className="text-xs text-white/60 truncate">
+                            {cookie.provider} · {cookie.category} · {cookie.duration}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveCookie(idx)}
+                          aria-label={`Remove ${cookie.name}`}
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/50 hover:bg-red-500/15 hover:text-red-300"
+                        >
+                          <TrashIcon className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <form onSubmit={handleAddCookie} className="space-y-2.5 pt-1">
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        placeholder="Cookie name (_ga)"
+                        value={newCookieName}
+                        onChange={(e) => setNewCookieName(e.target.value)}
+                        className={`${INPUT_DARK} font-mono`}
+                      />
+                      <input
+                        type="text"
+                        placeholder="Provider (Google)"
+                        value={newCookieProvider}
+                        onChange={(e) => setNewCookieProvider(e.target.value)}
+                        className={INPUT_DARK}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <select
+                        aria-label="New cookie category"
+                        value={newCookieCategory}
+                        onChange={(e) => setNewCookieCategory(e.target.value)}
+                        className={INPUT_DARK}
+                      >
+                        <option value="necessary">Necessary</option>
+                        <option value="performance">Performance</option>
+                        <option value="functional">Functional</option>
+                        <option value="advertising">Advertising</option>
+                      </select>
+                      <input
+                        type="text"
+                        placeholder="Duration (1 Jahr)"
+                        value={newCookieDuration}
+                        onChange={(e) => setNewCookieDuration(e.target.value)}
+                        className={INPUT_DARK}
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      placeholder="Purpose description"
+                      value={newCookiePurpose}
+                      onChange={(e) => setNewCookiePurpose(e.target.value)}
+                      className={INPUT_DARK}
+                    />
+                    <button
+                      type="submit"
+                      className="min-h-[42px] w-full rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-white/12"
+                    >
+                      Add Cookie to Inventory
+                    </button>
+                  </form>
+                </div>
+              </div>
+            )}
+
+            {/* EXPORT TAB */}
+            {activeTab === 'export' && (
+              <div className="space-y-4 border-t border-white/8 pt-4">
+                <div>
+                  <h1 className="font-display text-base font-bold text-white">
+                    Website Integration &amp; Export
+                  </h1>
+                  <p className="mt-1 text-[13px] text-white/60">
+                    Zero-dependency exports following Core Web Vitals &amp; BITV 2.0 best practices.
+                  </p>
+                </div>
+
+                <div
+                  role="tablist"
+                  aria-label="Export format"
+                  className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-[#0b0d12] p-1"
+                >
+                  {[
+                    { id: 'standalone', label: 'Standalone JS' },
+                    { id: 'html', label: 'HTML Defer Tag' },
+                    { id: 'react', label: 'React / Next.js' },
+                    { id: 'json', label: 'JSON Config' },
+                  ].map((fmt) => (
+                    <button
+                      key={fmt.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={exportFormat === fmt.id}
+                      onClick={() => setExportFormat(fmt.id)}
+                      className={`min-h-[38px] rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors ${
+                        exportFormat === fmt.id
+                          ? 'bg-white text-[#0b0d12]'
+                          : 'text-white/70 hover:text-white'
+                      }`}
+                    >
+                      {fmt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="overflow-hidden rounded-xl border border-white/12 bg-[#07080c]">
+                  <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+                    <span className="font-mono text-xs text-white/80">{activeExportFilename}</span>
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={copyExport}
+                        className="inline-flex min-h-[32px] items-center gap-1.5 text-[13px] font-semibold text-white/85 hover:text-white"
+                      >
+                        {copied ? (
+                          <>
+                            <CheckIcon className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <ClipboardDocumentIcon className="h-4 w-4" aria-hidden="true" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={downloadExport}
+                        className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-white px-3.5 py-1 text-xs font-bold text-[#0b0d12] hover:bg-white/90"
+                      >
+                        <ArrowDownTrayIcon className="h-4 w-4" aria-hidden="true" />
+                        <span>Download</span>
+                      </button>
+                    </div>
+                  </div>
+                  <pre className="studio-scroll-dark max-h-[290px] overflow-auto p-4 font-mono text-xs leading-relaxed text-[#e5e7eb]">
+                    <code>{activeExportText}</code>
+                  </pre>
+                </div>
+
+                <div className="flex items-center justify-between border-t border-white/8 pt-4">
+                  <span className="text-[13px] text-white/60">Import KlarGate JSON</span>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={handleImportJson}
+                    className="sr-only"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 text-[13px] font-semibold text-white hover:bg-white/10"
+                  >
+                    <ArrowUpTrayIcon className="h-4 w-4" aria-hidden="true" />
+                    <span>Import JSON</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <footer className="border-t border-white/8 px-5 py-4 text-xs text-white/55">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>Casian Blanaru · KlarGate</span>
+              <div className="flex items-center gap-4">
+                <Link href="/impressum" className="hover:text-white">
+                  Impressum
+                </Link>
+                <Link href="/datenschutz" className="hover:text-white">
+                  Datenschutz
+                </Link>
+              </div>
+            </div>
+          </footer>
+        </aside>
+
+        {/* RIGHT: Floating Live Canvas Stage */}
+        <section
+          aria-label="Live banner preview stage"
+          className={`studio-float-enter studio-scroll-dark relative flex-col items-center justify-start rounded-2xl border border-white/8 bg-[#10131b]/70 px-3 py-4 pb-24 lg:flex lg:overflow-y-auto lg:px-8 lg:py-6 lg:pb-20 ${
+            mobilePane === 'preview' ? 'flex' : 'hidden lg:flex'
+          }`}
+        >
+          {/* Floating Stage Pill Controls */}
+          <div className="mb-5 flex w-full max-w-[960px] flex-wrap items-center justify-between gap-2.5">
+            <div className="inline-flex items-center rounded-full border border-white/12 bg-[#131722]/90 p-1 backdrop-blur-md">
+              <button
+                type="button"
+                onClick={() => {
+                  setBannerDismissed(false);
+                  setShowDetailedView(false);
+                }}
+                className={`min-h-[36px] rounded-full px-4 py-1 text-[13px] font-semibold transition-all whitespace-nowrap ${
+                  !showDetailedView && !bannerDismissed
+                    ? 'bg-white text-[#0b0d12]'
+                    : 'text-white/75 hover:text-white'
+                }`}
+              >
+                Compact Banner
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setBannerDismissed(false);
+                  setShowDetailedView(true);
+                }}
+                className={`min-h-[36px] rounded-full px-4 py-1 text-[13px] font-semibold transition-all whitespace-nowrap ${
+                  showDetailedView && !bannerDismissed
+                    ? 'bg-white text-[#0b0d12]'
+                    : 'text-white/75 hover:text-white'
+                }`}
+              >
+                Preferences View
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div
+                role="group"
+                aria-label="Preview language"
+                className="inline-flex items-center rounded-full border border-white/12 bg-[#131722]/90 p-1 backdrop-blur-md"
+              >
+                {['de', 'en', 'fr'].map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setPreviewLang(code)}
+                    aria-pressed={previewLang === code}
+                    className={`min-h-[34px] rounded-full px-3 py-1 text-xs font-mono font-semibold uppercase transition-colors ${
+                      previewLang === code
+                        ? 'bg-white/18 text-white'
+                        : 'text-white/60 hover:text-white'
+                    }`}
+                  >
+                    {code}
+                  </button>
+                ))}
+              </div>
+
+              <div
+                role="group"
+                aria-label="Preview device width"
+                className="hidden sm:inline-flex items-center rounded-full border border-white/12 bg-[#131722]/90 p-1 backdrop-blur-md"
+              >
+                <button
+                  type="button"
+                  onClick={() => setPreviewDevice('desktop')}
+                  aria-pressed={previewDevice === 'desktop'}
+                  className={`min-h-[34px] min-w-[34px] rounded-full p-1.5 transition-colors ${
+                    previewDevice === 'desktop'
+                      ? 'bg-white/18 text-white'
+                      : 'text-white/60 hover:text-white'
+                  }`}
+                  aria-label="Desktop preview"
+                >
+                  <ComputerDesktopIcon className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewDevice('mobile')}
+                  aria-pressed={previewDevice === 'mobile'}
+                  className={`min-h-[34px] min-w-[34px] rounded-full p-1.5 transition-colors ${
+                    previewDevice === 'mobile'
+                      ? 'bg-white/18 text-white'
+                      : 'text-white/60 hover:text-white'
+                  }`}
+                  aria-label="Mobile preview"
+                >
+                  <DevicePhoneMobileIcon className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
             </div>
           </div>
-        </div>
+
+          <div className="w-full">
+            <BannerPreview
+              settings={settings}
+              domain={projectDomain}
+              showDetailedView={showDetailedView}
+              onToggleDetailedView={setShowDetailedView}
+              previewDevice={previewDevice}
+              previewLang={previewLang}
+              onPreviewLangChange={setPreviewLang}
+              animationKey={animationKey}
+              bannerDismissed={bannerDismissed}
+              onBannerDismissedChange={setBannerDismissed}
+            />
+          </div>
+
+          {/* Desktop Stage Floating Quick-Action Capsule */}
+          <div className="hidden lg:flex fixed bottom-7 right-8 z-20 items-center gap-1.5 rounded-full border border-white/15 bg-[#131722]/95 p-1.5 text-white shadow-[0_18px_42px_-10px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+            <button
+              type="button"
+              onClick={() => setBannerDismissed((d) => !d)}
+              className="inline-flex min-h-[38px] items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-semibold transition-colors hover:bg-white/10 whitespace-nowrap"
+            >
+              <ShieldCheckIcon className="h-4 w-4 text-[#60a5fa]" aria-hidden="true" />
+              <span>{bannerDismissed ? 'Banner öffnen' : 'Float-Button testen'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setBannerDismissed(false);
+                setAnimationKey((k) => k + 1);
+              }}
+              aria-label="Animation neu starten"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20"
+            >
+              <ArrowPathIcon className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </section>
       </div>
+
+      {/* Mobile Airy Floating Action Dock */}
+      <nav
+        aria-label="Mobile Studio Quick Actions"
+        className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 lg:hidden"
+      >
+        <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-full border border-white/15 bg-[#131722]/95 p-1 text-white shadow-[0_18px_45px_-10px_rgba(0,0,0,0.7)] backdrop-blur-xl">
+          <button
+            type="button"
+            onClick={() => setMobilePane(mobilePane === 'editor' ? 'preview' : 'editor')}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#0b0d12] transition-transform active:scale-95 whitespace-nowrap"
+          >
+            {mobilePane === 'editor' ? (
+              <>
+                <EyeIcon className="h-4 w-4" aria-hidden="true" />
+                <span>Vorschau</span>
+              </>
+            ) : (
+              <>
+                <AdjustmentsHorizontalIcon className="h-4 w-4" aria-hidden="true" />
+                <span>Editor</span>
+              </>
+            )}
+          </button>
+
+          {mobilePane === 'preview' && (
+            <button
+              type="button"
+              onClick={() => setBannerDismissed((d) => !d)}
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-white/90 transition-colors hover:bg-white/10 whitespace-nowrap"
+            >
+              <ShieldCheckIcon className="h-4 w-4 text-[#60a5fa]" aria-hidden="true" />
+              <span>{bannerDismissed ? 'Banner' : 'Float'}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('export');
+              setMobilePane('editor');
+            }}
+            aria-label="Zu Export wechseln"
+            className={`inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+              mobilePane === 'editor' && activeTab === 'export'
+                ? 'bg-white/15 text-white'
+                : 'text-white/80 hover:bg-white/10'
+            }`}
+          >
+            <CodeBracketIcon className="h-4 w-4" aria-hidden="true" />
+            <span>Export</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleGlobalUndo}
+            disabled={undoStack.length === 0}
+            aria-label="Letzten Schritt rückgängig machen"
+            className="inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 disabled:opacity-35"
+          >
+            <ArrowUturnLeftIcon className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            aria-label="Änderungen speichern"
+            className={`inline-flex min-h-[40px] items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+              hasUnsavedChanges
+                ? 'bg-[#3b82f6] text-white'
+                : 'bg-white/10 text-white/90'
+            }`}
+          >
+            <CheckIcon className="h-4 w-4" aria-hidden="true" />
+            <span>{saving ? '...' : 'Save'}</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Live Region Toast */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-20 right-4 z-50 flex items-center gap-2 rounded-full border px-4 py-2.5 text-[13px] font-semibold shadow-xl backdrop-blur-xl lg:bottom-20 lg:right-8 ${
+            toast.type === 'error'
+              ? 'border-red-400/30 bg-[#991b1b] text-white'
+              : 'border-white/15 bg-[#131722]/95 text-white'
+          }`}
+        >
+          {toast.type === 'success' && <CheckIcon className="h-4 w-4 text-emerald-400" aria-hidden="true" />}
+          <span>{toast.message}</span>
+        </div>
+      )}
     </div>
   );
 }

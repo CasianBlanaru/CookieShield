@@ -1,5 +1,5 @@
 {
-  "name": "CookieShield - GDPR Cookie Consent Manager",
+  "name": "CookieShield — BITV & DSGVO Consent Studio",
   "short_name": "CookieShield",
   "id": "/",
   "icons": [
@@ -7,23 +7,28 @@
       "src": "/favicon/web-app-manifest-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon/web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/favicon/web-app-manifest-512x512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
-  "theme_color": "#4361ee",
-  "background_color": "#ffffff",
+  "theme_color": "#0f1115",
+  "background_color": "#f5f6f8",
   "start_url": "/",
   "display": "standalone",
-  "orientation": "portrait",
   "scope": "/",
-  "description": "A 100% GDPR/DSGVO and BITV compliant cookie consent solution with free customizable design",
-  "screenshots": [],
+  "description": "100% BITV 2.0 and GDPR/DSGVO compliant cookie consent banner studio with multi-user Firestore sync and zero-dependency website exports.",
   "lang": "de",
   "dir": "ltr",
   "prefer_related_applications": false
-} 
+}
