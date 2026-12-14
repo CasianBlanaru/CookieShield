@@ -1,12 +1,15 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import {
   ChevronDownIcon,
   XMarkIcon,
   LockClosedIcon,
   GlobeAltIcon,
   CheckIcon,
+  ShieldCheckIcon,
+  ArrowUpRightIcon,
 } from '@heroicons/react/24/outline';
 
 const LANGUAGE_META = {
@@ -15,23 +18,29 @@ const LANGUAGE_META = {
   fr: { label: 'Français', short: 'FR' },
 };
 
-const COOKIE_ROWS = [
-  { name: 'cookie_consent', provider: 'CookieShield', duration: '1 year', purpose: 'Stores consent preferences' },
-  { name: 'session_id', provider: 'First-party', duration: 'Session', purpose: 'Maintains active session state' },
-];
+const SPEED_MS = {
+  fast: '180ms',
+  normal: '320ms',
+  gentle: '520ms',
+};
 
 export default function BannerPreview({
   settings,
+  domain = 'your-domain.com',
   showDetailedView,
   onToggleDetailedView,
   previewDevice = 'desktop',
   previewLang,
   onPreviewLangChange,
   animationKey = 0,
+  bannerDismissed: controlledDismissed,
+  onBannerDismissedChange,
 }) {
   const [activeTab, setActiveTab] = useState('settings');
   const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [sectionMenuOpen, setSectionMenuOpen] = useState(false);
   const [dataRequested, setDataRequested] = useState(false);
+  const [internalDismissed, setInternalDismissed] = useState(false);
   const [cookieChoices, setCookieChoices] = useState({
     necessary: true,
     performance: false,
@@ -39,6 +48,18 @@ export default function BannerPreview({
     advertising: false,
   });
   const langRef = useRef(null);
+  const sectionRef = useRef(null);
+
+  const isDismissed =
+    typeof controlledDismissed === 'boolean' ? controlledDismissed : internalDismissed;
+
+  const setDismissed = (next) => {
+    if (typeof onBannerDismissedChange === 'function') {
+      onBannerDismissedChange(next);
+    } else {
+      setInternalDismissed(next);
+    }
+  };
 
   const currentLang = previewLang || settings.forcedLang || 'de';
 
@@ -46,6 +67,9 @@ export default function BannerPreview({
     const handleClickOutside = (event) => {
       if (langRef.current && !langRef.current.contains(event.target)) {
         setLangMenuOpen(false);
+      }
+      if (sectionRef.current && !sectionRef.current.contains(event.target)) {
+        setSectionMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -72,40 +96,67 @@ export default function BannerPreview({
         : t('cookies', settings.cookiesTabLabel || 'Cookies'),
     policy:
       currentLang === 'de'
-        ? settings.policyTabLabel || t('cookiePolicy', 'Cookie-Richtlinie')
-        : t('cookiePolicy', settings.policyTabLabel || 'Cookie Policy'),
+        ? settings.policyTabLabel || t('cookiePolicy', 'Richtlinie')
+        : t('cookiePolicy', settings.policyTabLabel || 'Policy'),
     mydata:
       currentLang === 'de'
-        ? settings.myDataTabLabel || t('myData', 'Meine Daten')
-        : t('myData', settings.myDataTabLabel || 'My Data'),
+        ? settings.myDataTabLabel || t('myData', 'Ihre Rechte')
+        : t('myData', settings.myDataTabLabel || 'Your Rights'),
   };
 
   const bannerBg = settings.bannerBgColor || '#ffffff';
-  const bannerText = settings.bannerTextColor || '#18181b';
-  const buttonBg = settings.buttonBgColor || '#2563eb';
+  const bannerText = settings.bannerTextColor || '#111827';
+  const buttonBg = settings.buttonBgColor || '#0f1115';
   const buttonText = settings.buttonTextColor || '#ffffff';
-  const linkColor = settings.linkColor || '#2563eb';
-  const activeColor = settings.activeColor || '#2563eb';
+  const linkColor = settings.linkColor || '#1d4ed8';
+  const activeColor = settings.activeColor || '#1d4ed8';
   const radius = `${settings.buttonBorderRadius ?? 6}px`;
-  const overlayBg = settings.overlayBgColor || 'rgba(15, 17, 21, 0.45)';
+  const overlayBg = settings.overlayBgColor || 'rgba(15, 17, 21, 0.5)';
   const fontFamily = settings.fontFamily || 'DM Sans, sans-serif';
+  const fontSize = `${settings.fontSize || 14}px`;
   const animationClass = `cs-anim-${settings.bannerAnimation || 'fade'}`;
+  const animationDuration = SPEED_MS[settings.animationSpeed || 'normal'] || '320ms';
+
+  const layout = settings.bannerLayout || (settings.bannerStyle === 'full' ? 'bar' : 'modal');
 
   const positionClass =
-    previewDevice === 'mobile' || settings.bannerStyle === 'full'
+    previewDevice === 'mobile'
       ? 'items-end justify-center p-3'
-      : settings.bannerPosition === 'left'
-        ? 'items-center justify-start p-8'
-        : settings.bannerPosition === 'right'
-          ? 'items-center justify-end p-8'
-          : 'items-center justify-center p-6';
+      : layout === 'bar'
+        ? settings.bannerPosition === 'top-bar'
+          ? 'items-start justify-center p-4'
+          : 'items-end justify-center p-4'
+        : settings.bannerPosition === 'left' || settings.bannerPosition === 'bottom-left'
+          ? 'items-end justify-start p-5'
+          : settings.bannerPosition === 'right' || settings.bannerPosition === 'bottom-right'
+            ? 'items-end justify-end p-5'
+            : settings.bannerPosition === 'bottom-center'
+              ? 'items-end justify-center p-5'
+              : 'items-center justify-center p-6';
 
   const bannerWidthClass =
     previewDevice === 'mobile'
       ? 'w-full'
-      : settings.bannerStyle === 'full'
-        ? 'w-full max-w-[780px]'
-        : 'w-full max-w-[440px]';
+      : layout === 'bar'
+        ? 'w-full max-w-[880px]'
+        : layout === 'floating-card'
+          ? 'w-full max-w-[390px]'
+          : 'w-full max-w-[460px]';
+
+  const borderStyleClass =
+    settings.borderStyle === 'high-contrast'
+      ? 'border-2 border-current shadow-none'
+      : settings.borderStyle === 'elevated'
+        ? 'border border-black/10 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.45)]'
+        : 'border border-black/15 shadow-[0_22px_50px_-12px_rgba(0,0,0,0.34)]';
+
+  const showFloatButton =
+    settings.showFloatButton !== undefined ? Boolean(settings.showFloatButton) : true;
+  const floatPos = settings.floatButtonPosition || 'bottom-left';
+  const floatStyle = settings.floatButtonStyle || 'shield';
+  const floatLabel = settings.floatButtonLabel || 'Cookie-Einstellungen';
+  const isFloatRight = floatPos === 'bottom-right';
+  const isFloatMinimal = floatStyle === 'minimal';
 
   const toggleCategory = (cat) => {
     if (cat === 'necessary') return;
@@ -125,7 +176,7 @@ export default function BannerPreview({
     },
     {
       key: 'performance',
-      label: t('performance', 'Performance'),
+      label: t('performance', currentLang === 'de' ? 'Statistik' : 'Analytics'),
       description: t(
         'performanceDescription',
         currentLang === 'de'
@@ -145,7 +196,7 @@ export default function BannerPreview({
     },
     {
       key: 'advertising',
-      label: t('advertising', currentLang === 'de' ? 'Werbung' : 'Advertising'),
+      label: t('advertising', currentLang === 'de' ? 'Marketing' : 'Marketing'),
       description: t(
         'advertisingDescription',
         currentLang === 'de'
@@ -155,408 +206,658 @@ export default function BannerPreview({
     },
   ].filter((cat) => enabledCategories.includes(cat.key));
 
+  const cookieInventory =
+    Array.isArray(settings.cookies) && settings.cookies.length > 0
+      ? settings.cookies
+      : [
+          {
+            name: 'cookie_consent',
+            provider: 'CookieShield',
+            category: 'necessary',
+            duration: '1 Jahr',
+            purpose: 'Speichert den Einwilligungsstatus',
+          },
+        ];
+
+  const handleSimulatedDecision = (choices) => {
+    if (choices) {
+      setCookieChoices(choices);
+    }
+    setDismissed(true);
+  };
+
   return (
     <div
       className={`mx-auto transition-all duration-300 ease-out ${
-        previewDevice === 'mobile' ? 'w-full max-w-[390px]' : 'w-full max-w-[920px]'
+        previewDevice === 'mobile' ? 'w-full max-w-[390px]' : 'w-full max-w-[960px]'
       }`}
     >
-      {/* Clean Architectural Browser Frame */}
-      <div className="overflow-hidden rounded-xl border border-[#0f1115]/10 bg-white shadow-[0_24px_60px_-20px_rgba(15,17,21,0.16)]">
-        {/* Browser Chrome */}
-        <div className="flex h-10 items-center justify-between border-b border-[#0f1115]/8 bg-[#fafbfc] px-4">
-          <div className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#0f1115]/12" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#0f1115]/12" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#0f1115]/12" />
+      <div className="overflow-hidden rounded-2xl border border-white/12 bg-[#0d0f14] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.65)]">
+        {/* Precision Studio Browser Frame */}
+        <div className="flex h-11 items-center justify-between border-b border-white/10 bg-[#151821] px-4">
+          <div className="flex items-center gap-1.5" aria-hidden="true">
+            <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+            <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+            <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
           </div>
-          <div className="flex items-center gap-1.5 rounded-md bg-white px-3 py-1 text-[11px] font-mono text-[#525866] border border-[#0f1115]/8">
-            <LockClosedIcon className="h-3 w-3 text-[#7b8291]" />
-            <span>your-domain.com</span>
+          <div className="flex items-center gap-2 rounded-md border border-white/10 bg-[#0d0f14]/80 px-3.5 py-1 text-xs font-mono text-white/80">
+            <LockClosedIcon className="h-3.5 w-3.5 text-[#60a5fa]" aria-hidden="true" />
+            <span className="max-w-[200px] truncate">{domain || 'your-domain.com'}</span>
           </div>
-          <div className="w-10 text-right text-[10px] font-mono uppercase text-[#7b8291]">
-            {previewDevice === 'mobile' ? '390' : '1280'}
+          <div className="w-14 text-right font-mono text-xs uppercase text-white/50 tabular-nums">
+            {previewDevice === 'mobile' ? '390px' : '1280px'}
           </div>
         </div>
 
-        {/* Simulated Host Website Viewport */}
+        {/* Simulated Realistic Client Website Viewport */}
         <div
-          className={`relative overflow-hidden bg-white transition-all duration-300 ${
-            previewDevice === 'mobile' ? 'min-h-[640px]' : 'min-h-[600px]'
+          className={`relative overflow-hidden bg-[#f8f8f6] text-[#0f1115] transition-all duration-300 ${
+            previewDevice === 'mobile' ? 'min-h-[590px] sm:min-h-[630px]' : 'min-h-[600px]'
           }`}
         >
-          {/* Minimal Editorial Website Mockup behind the Banner */}
-          <div className="pointer-events-none select-none px-8 py-6 opacity-80">
-            <div className="flex items-center justify-between border-b border-[#0f1115]/6 pb-4">
-              <div className="h-4 w-24 rounded bg-[#0f1115]/12" />
-              {previewDevice === 'desktop' && (
-                <div className="flex gap-6">
-                  <div className="h-2.5 w-12 rounded bg-[#0f1115]/8" />
-                  <div className="h-2.5 w-14 rounded bg-[#0f1115]/8" />
-                  <div className="h-2.5 w-10 rounded bg-[#0f1115]/8" />
-                  <div className="h-2.5 w-12 rounded bg-[#0f1115]/8" />
-                </div>
-              )}
-              <div className="h-7 w-20 rounded-md bg-[#0f1115]/10" />
-            </div>
-
-            <div className={`mt-10 grid gap-8 ${previewDevice === 'mobile' ? 'grid-cols-1' : 'grid-cols-12'}`}>
-              <div className={previewDevice === 'mobile' ? '' : 'col-span-7'}>
-                <div className="h-3 w-28 rounded bg-[#0f1115]/10 mb-5" />
-                <div className="h-8 w-5/6 rounded bg-[#0f1115]/14 mb-3" />
-                <div className="h-8 w-3/5 rounded bg-[#0f1115]/12 mb-6" />
-                <div className="space-y-2.5">
-                  <div className="h-2.5 w-full rounded bg-[#0f1115]/7" />
-                  <div className="h-2.5 w-11/12 rounded bg-[#0f1115]/7" />
-                  <div className="h-2.5 w-4/5 rounded bg-[#0f1115]/7" />
-                </div>
-                <div className="mt-8 flex gap-3">
-                  <div className="h-9 w-28 rounded-md bg-[#0f1115]/12" />
-                  <div className="h-9 w-24 rounded-md border border-[#0f1115]/10" />
-                </div>
+          {/* Realistic Minimalist Editorial Host Website */}
+          <div
+            className={`pointer-events-none select-none px-6 py-6 sm:px-9 transition-opacity duration-300 ${
+              isDismissed ? 'opacity-100' : 'opacity-90'
+            }`}
+            aria-hidden="true"
+          >
+            {/* Host Site Nav */}
+            <div className="flex items-center justify-between border-b border-[#0f1115]/10 pb-4">
+              <div className="flex items-center gap-2">
+                <span className="inline-block h-3.5 w-3.5 rounded-xs bg-[#0f1115]" />
+                <span className="font-display text-[13px] font-bold tracking-[0.14em] uppercase text-[#0f1115]">
+                  NORDWERK
+                </span>
               </div>
               {previewDevice === 'desktop' && (
+                <div className="flex items-center gap-6 text-xs font-medium text-[#4b5563]">
+                  <span>Architecture</span>
+                  <span>Systems</span>
+                  <span>Journal</span>
+                  <span>Studio</span>
+                </div>
+              )}
+              <span className="rounded-full border border-[#0f1115]/20 px-3.5 py-1 text-[11px] font-semibold text-[#0f1115]">
+                Start Project
+              </span>
+            </div>
+
+            {/* Host Site Hero */}
+            <div
+              className={`mt-8 grid items-center gap-8 ${
+                previewDevice === 'mobile' ? 'grid-cols-1' : 'grid-cols-12'
+              }`}
+            >
+              <div className={previewDevice === 'mobile' ? '' : 'col-span-7'}>
+                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#1d4ed8]">
+                  Editorial Systems · Berlin / Zürich
+                </p>
+                <h4 className="mt-3 font-display text-2xl font-bold leading-[1.1] tracking-tight text-[#0f1115] sm:text-[2.1rem]">
+                  Digital craftsmanship shaped by architectural clarity.
+                </h4>
+                <p className="mt-3 max-w-md text-[13px] leading-relaxed text-[#4b5563]">
+                  We design high-contrast web platforms, interactive brand spaces, and accessible design systems built for longevity.
+                </p>
+                <div className="mt-5 flex items-center gap-2.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0f1115] px-4 py-2 text-xs font-semibold text-white">
+                    <span>Selected Works</span>
+                    <ArrowUpRightIcon className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="inline-flex items-center rounded-full border border-[#0f1115]/18 px-4 py-2 text-xs font-semibold text-[#0f1115]">
+                    Manifesto
+                  </span>
+                </div>
+              </div>
+
+              {previewDevice === 'desktop' && (
                 <div className="col-span-5">
-                  <div className="aspect-[4/3] w-full rounded-xl bg-gradient-to-br from-[#eef0f3] to-[#e4e7ec]" />
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-[#0f1115]/10 bg-[#0d0f14] p-5 text-white">
+                    <div
+                      className="absolute inset-0 opacity-65"
+                      style={{
+                        background:
+                          'radial-gradient(circle at 72% 28%, rgba(37, 99, 235, 0.55), transparent 60%), radial-gradient(circle at 20% 80%, rgba(255,255,255,0.12), transparent 55%)',
+                      }}
+                    />
+                    <div className="relative flex h-full flex-col justify-between">
+                      <div className="flex items-center justify-between font-mono text-[11px] text-white/60">
+                        <span>INDEX 26</span>
+                        <span>48°N 11°E</span>
+                      </div>
+                      <svg viewBox="0 0 180 70" className="w-full opacity-90">
+                        <circle cx="54" cy="35" r="24" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="1" />
+                        <circle cx="90" cy="35" r="24" fill="none" stroke="#60a5fa" strokeWidth="1.2" />
+                        <circle cx="126" cy="35" r="24" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="1" />
+                      </svg>
+                      <div className="flex items-end justify-between">
+                        <span className="font-display text-[13px] font-semibold tracking-tight text-white">
+                          Monolith Design System
+                        </span>
+                        <span className="font-mono text-[11px] text-[#93c5fd]">01/04</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
 
-            <div className="mt-12 grid grid-cols-3 gap-5 border-t border-[#0f1115]/6 pt-8">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="space-y-2.5">
-                  <div className="h-20 rounded-lg bg-[#f3f4f6]" />
-                  <div className="h-2.5 w-2/3 rounded bg-[#0f1115]/10" />
-                  <div className="h-2 w-full rounded bg-[#0f1115]/6" />
+            {/* Host Site Index Strip */}
+            <div className="mt-9 grid grid-cols-3 gap-4 border-t border-[#0f1115]/10 pt-6">
+              {[
+                { num: '01', title: 'Spatial Typography', desc: 'Fluid editorial grid scales' },
+                { num: '02', title: 'Motion Choreography', desc: 'Compositor-only 60fps reveals' },
+                { num: '03', title: 'WCAG AA+ Standards', desc: 'Verified inclusive interfaces' },
+              ].map((col) => (
+                <div key={col.num} className="space-y-1">
+                  <span className="font-mono text-[11px] text-[#1d4ed8]">{col.num}</span>
+                  <p className="font-display text-[13px] font-bold text-[#0f1115]">{col.title}</p>
+                  <p className="text-xs leading-snug text-[#4b5563]">{col.desc}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Overlay Scrim */}
-          <div
-            className={`absolute inset-0 flex transition-all duration-300 ${positionClass}`}
-            style={{
-              backgroundColor: showDetailedView ? overlayBg : 'rgba(15, 17, 21, 0.18)',
-              backdropFilter: showDetailedView && settings.overlayBlur ? 'blur(5px)' : 'none',
-            }}
-          >
-            {/* Actual Live Cookie Banner */}
-            <div
-              key={`${animationKey}-${showDetailedView ? 'detail' : 'compact'}-${settings.bannerAnimation}`}
-              className={`${bannerWidthClass} ${animationClass} overflow-hidden rounded-xl shadow-[0_24px_50px_-12px_rgba(0,0,0,0.28)] border border-black/8`}
+          {/* Consent Saved Helper Overlay when Banner Dismissed */}
+          {isDismissed && (
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-[#090b10]/10 p-6 text-center backdrop-blur-[1px]">
+              <div className="pointer-events-auto max-w-sm rounded-2xl border border-[#0f1115]/12 bg-white/95 p-6 shadow-2xl backdrop-blur-md">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#047857]">
+                  DSGVO Art. 7(3) · Consent Saved
+                </p>
+                <h4 className="mt-2 font-display text-base font-bold text-[#0f1115]">
+                  {currentLang === 'de'
+                    ? 'Banner minimiert · Float-Button aktiv'
+                    : 'Banner minimized · Float button active'}
+                </h4>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-[#4b5563]">
+                  {showFloatButton
+                    ? currentLang === 'de'
+                      ? 'Klicke auf den schwebenden Cookie-Button in der Ecke, um die Einstellungen direkt wieder zu öffnen.'
+                      : 'Click the floating cookie button in the corner to reopen consent preferences anytime.'
+                    : currentLang === 'de'
+                      ? 'Der Floating Cookie Button ist aktuell deaktiviert.'
+                      : 'Floating reopen button is currently disabled.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setDismissed(false)}
+                  className="mt-4 inline-flex min-h-[40px] items-center rounded-full bg-[#0f1115] px-5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#1f2937]"
+                >
+                  {currentLang === 'de' ? 'Banner wieder einblenden' : 'Reopen Banner'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Live Floating Reopen Button (when banner dismissed) */}
+          {isDismissed && showFloatButton && (
+            <button
+              type="button"
+              onClick={() => {
+                setDismissed(false);
+                onToggleDetailedView?.(true);
+              }}
+              aria-label={floatLabel}
+              title={floatLabel}
+              className={`absolute bottom-4 z-20 inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 shadow-[0_14px_30px_-6px_rgba(15,17,21,0.38)] transition-transform duration-200 hover:-translate-y-0.5 ${
+                isFloatRight ? 'right-4' : 'left-4'
+              } ${
+                floatStyle === 'shield'
+                  ? 'h-12 w-12 rounded-full'
+                  : floatStyle === 'pill'
+                    ? 'rounded-full px-4 text-xs font-semibold'
+                    : 'px-3.5 text-xs font-semibold'
+              }`}
               style={{
-                backgroundColor: bannerBg,
-                color: bannerText,
+                backgroundColor: isFloatMinimal ? bannerBg : buttonBg,
+                color: isFloatMinimal ? bannerText : buttonText,
+                border: isFloatMinimal
+                  ? '1px solid rgba(15,17,21,0.2)'
+                  : '1px solid rgba(255,255,255,0.16)',
+                borderRadius: floatStyle === 'minimal' ? radius : undefined,
                 fontFamily,
               }}
             >
-              {/* Banner Top Row */}
-              <div className="flex items-center justify-between border-b border-black/6 px-5 py-3">
-                <div className="relative" ref={langRef}>
-                  <button
-                    type="button"
-                    onClick={() => setLangMenuOpen((v) => !v)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 whitespace-nowrap"
-                    style={{ color: linkColor }}
-                  >
-                    <GlobeAltIcon className="h-3.5 w-3.5" />
-                    <span>{LANGUAGE_META[currentLang]?.label || 'Deutsch'}</span>
-                    <ChevronDownIcon className="h-3 w-3" />
-                  </button>
+              <ShieldCheckIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
+              {floatStyle !== 'shield' && <span className="whitespace-nowrap">{floatLabel}</span>}
+            </button>
+          )}
 
-                  {langMenuOpen && (
-                    <div className="absolute left-0 top-7 z-30 w-32 overflow-hidden rounded-lg border border-black/10 bg-white py-1 shadow-lg">
-                      {Object.entries(LANGUAGE_META).map(([code, meta]) => (
-                        <button
-                          key={code}
-                          type="button"
-                          onClick={() => {
-                            onPreviewLangChange?.(code);
-                            setLangMenuOpen(false);
-                          }}
-                          className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-xs text-[#0f1115] transition-colors hover:bg-[#f5f6f8] ${
-                            currentLang === code ? 'font-semibold' : ''
-                          }`}
-                        >
-                          <span>{meta.label}</span>
-                          {currentLang === code && <CheckIcon className="h-3.5 w-3.5 text-[#2563eb]" />}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <span className="truncate text-[11px]" style={{ color: linkColor }}>
-                    {t('privacyTerms', 'Privacy Policy · Imprint')}
-                  </span>
-                  {showDetailedView && (
+          {/* Overlay Scrim + Active Cookie Banner */}
+          {!isDismissed && (
+            <div
+              className={`absolute inset-0 flex transition-all duration-300 ${positionClass}`}
+              style={{
+                backgroundColor:
+                  showDetailedView || layout === 'modal' ? overlayBg : 'rgba(15, 17, 21, 0.16)',
+                backdropFilter:
+                  (showDetailedView || layout === 'modal') && settings.overlayBlur
+                    ? 'blur(5px)'
+                    : 'none',
+              }}
+            >
+              {/* Live Accessible Cookie Banner */}
+              <div
+                key={`${animationKey}-${showDetailedView ? 'detail' : 'compact'}-${settings.bannerAnimation}-${layout}`}
+                role="dialog"
+                aria-modal={showDetailedView || layout === 'modal' ? 'true' : 'false'}
+                aria-labelledby="preview-banner-title"
+                className={`${bannerWidthClass} ${animationClass} ${borderStyleClass} overflow-hidden rounded-xl`}
+                style={{
+                  backgroundColor: bannerBg,
+                  color: bannerText,
+                  fontFamily,
+                  fontSize,
+                  animationDuration,
+                }}
+              >
+                {/* Banner Header */}
+                <div className="flex items-center justify-between border-b border-black/10 px-5 py-3">
+                  <div className="relative" ref={langRef}>
                     <button
                       type="button"
-                      onClick={() => onToggleDetailedView?.(false)}
-                      className="rounded p-0.5 opacity-50 transition-opacity hover:opacity-100"
-                      style={{ color: bannerText }}
-                      aria-label="Close preferences"
+                      onClick={() => setLangMenuOpen((v) => !v)}
+                      aria-haspopup="listbox"
+                      aria-expanded={langMenuOpen}
+                      aria-label="Select banner language"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded px-1.5 text-xs font-semibold transition-opacity hover:opacity-80 whitespace-nowrap"
+                      style={{ color: linkColor }}
                     >
-                      <XMarkIcon className="h-4 w-4" />
+                      <GlobeAltIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{LANGUAGE_META[currentLang]?.label || 'Deutsch'}</span>
+                      <ChevronDownIcon className="h-3 w-3" aria-hidden="true" />
                     </button>
-                  )}
-                </div>
-              </div>
 
-              {!showDetailedView ? (
-                /* COMPACT BANNER VIEW */
-                <div className="p-5">
-                  <h3 className="text-[15px] font-semibold tracking-tight" style={{ color: bannerText }}>
-                    {t('weUseCookies', currentLang === 'de' ? 'Wir verwenden Cookies' : 'We use cookies')}
-                  </h3>
-                  <p className="mt-2 text-[13px] leading-relaxed opacity-80" style={{ color: bannerText }}>
-                    {t(
-                      'bannerMessage',
-                      'We use cookies to enhance your experience. By continuing, you agree to our use of cookies.'
+                    {langMenuOpen && (
+                      <div
+                        role="listbox"
+                        className="absolute left-0 top-9 z-30 w-36 overflow-hidden rounded-lg border border-black/14 bg-white py-1 shadow-lg"
+                      >
+                        {Object.entries(LANGUAGE_META).map(([code, meta]) => (
+                          <button
+                            key={code}
+                            type="button"
+                            role="option"
+                            aria-selected={currentLang === code}
+                            onClick={() => {
+                              onPreviewLangChange?.(code);
+                              setLangMenuOpen(false);
+                            }}
+                            className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs text-[#0f1115] transition-colors hover:bg-[#f5f6f8] ${
+                              currentLang === code ? 'font-semibold' : ''
+                            }`}
+                          >
+                            <span>{meta.label}</span>
+                            {currentLang === code && (
+                              <CheckIcon className="h-3.5 w-3.5 text-[#1d4ed8]" aria-hidden="true" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
                     )}
-                  </p>
+                  </div>
 
-                  {/* Category Quick Toggles */}
-                  <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 border-y border-black/6 py-3.5">
-                    {categoryMeta.map((cat) => {
-                      const isLocked = cat.key === 'necessary';
-                      const isOn = isLocked || cookieChoices[cat.key];
-                      return (
+                  <div className="flex items-center gap-3">
+                    <span className="truncate text-[11px] font-medium underline underline-offset-2" style={{ color: linkColor }}>
+                      {t('privacyTerms', 'Datenschutz · Impressum')}
+                    </span>
+                    {showDetailedView && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleDetailedView?.(false)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100"
+                        style={{ color: bannerText }}
+                        aria-label="Close detailed preferences"
+                      >
+                        <XMarkIcon className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {!showDetailedView ? (
+                  /* COMPACT BANNER VIEW */
+                  <div className="p-5">
+                    <h3
+                      id="preview-banner-title"
+                      className="text-[1.08em] font-bold tracking-tight"
+                      style={{ color: bannerText }}
+                    >
+                      {t('weUseCookies', currentLang === 'de' ? 'Ihre Privatsphäre-Einstellungen' : 'Your Privacy Preferences')}
+                    </h3>
+                    <p className="mt-2 text-[0.92em] leading-relaxed opacity-90" style={{ color: bannerText }}>
+                      {t('bannerMessage', 'We use cookies to enhance your experience.')}
+                    </p>
+
+                    {/* Category Switches */}
+                    <div
+                      className={`mt-4 grid gap-x-5 gap-y-2.5 border-y border-black/10 py-3.5 ${
+                        layout === 'bar' && previewDevice === 'desktop' ? 'grid-cols-4' : 'grid-cols-2'
+                      }`}
+                    >
+                      {categoryMeta.map((cat) => {
+                        const isLocked = cat.key === 'necessary';
+                        const isOn = isLocked || cookieChoices[cat.key];
+                        return (
+                          <button
+                            key={cat.key}
+                            type="button"
+                            role="switch"
+                            aria-checked={isOn}
+                            aria-label={cat.label}
+                            onClick={() => toggleCategory(cat.key)}
+                            disabled={isLocked}
+                            className={`flex min-h-[36px] items-center justify-between text-left text-[0.86em] font-medium ${
+                              isLocked ? 'cursor-default opacity-85' : 'cursor-pointer'
+                            }`}
+                            style={{ color: bannerText }}
+                          >
+                            <span className="truncate pr-2">{cat.label}</span>
+                            <span
+                              className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200"
+                              style={{
+                                backgroundColor: isOn ? activeColor : 'rgba(15, 17, 21, 0.22)',
+                              }}
+                            >
+                              <span
+                                className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                                  isOn ? 'translate-x-4.5' : 'translate-x-0.5'
+                                }`}
+                              />
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* BITV / DSGVO Action Buttons */}
+                    <div className={`mt-4 flex gap-2 ${previewDevice === 'mobile' ? 'flex-col' : 'flex-row'}`}>
+                      <button
+                        type="button"
+                        onClick={() => onToggleDetailedView?.(true)}
+                        className="min-h-[42px] flex-1 border px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-85 whitespace-nowrap"
+                        style={{
+                          borderColor: activeColor,
+                          color: activeColor,
+                          borderRadius: radius,
+                          backgroundColor: 'transparent',
+                        }}
+                      >
+                        {t('settingsLabel', t('customize', 'Preferences'))}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSimulatedDecision({
+                            necessary: true,
+                            performance: false,
+                            functional: false,
+                            advertising: false,
+                          })
+                        }
+                        className="min-h-[42px] flex-1 px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap"
+                        style={{
+                          backgroundColor: settings.equalButtons ? buttonBg : '#18181b',
+                          color: settings.equalButtons ? buttonText : '#ffffff',
+                          borderRadius: radius,
+                        }}
+                      >
+                        {t('denyAllLabel', t('reject', 'Reject All'))}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSimulatedDecision({
+                            necessary: true,
+                            performance: true,
+                            functional: true,
+                            advertising: true,
+                          })
+                        }
+                        className="min-h-[42px] flex-1 px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap"
+                        style={{
+                          backgroundColor: buttonBg,
+                          color: buttonText,
+                          borderRadius: radius,
+                        }}
+                      >
+                        {t('acceptAllLabel', t('acceptAll', 'Accept All'))}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  /* DETAILED PREFERENCES VIEW */
+                  <div className="flex max-h-[480px] flex-col">
+                    <div className="border-b border-black/10 px-5 py-3">
+                      <div className="relative" ref={sectionRef}>
                         <button
-                          key={cat.key}
                           type="button"
-                          onClick={() => toggleCategory(cat.key)}
-                          disabled={isLocked}
-                          className={`flex items-center justify-between text-left text-xs font-medium ${
-                            isLocked ? 'cursor-default opacity-85' : 'cursor-pointer'
-                          }`}
-                          style={{ color: bannerText }}
+                          onClick={() => setSectionMenuOpen((open) => !open)}
+                          aria-haspopup="listbox"
+                          aria-expanded={sectionMenuOpen}
+                          aria-label={
+                            currentLang === 'de'
+                              ? 'Bereich auswählen'
+                              : currentLang === 'fr'
+                                ? 'Sélectionner la section'
+                                : 'Select preference section'
+                          }
+                          className="flex min-h-[40px] w-full items-center justify-between gap-2 border border-black/15 bg-black/[0.03] px-3.5 py-2 text-left text-[13px] font-semibold transition-colors hover:bg-black/[0.06]"
+                          style={{ color: bannerText, borderRadius: radius }}
                         >
-                          <span className="truncate pr-2">{cat.label}</span>
-                          <span
-                            className="relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition-colors duration-200"
+                          <span className="flex items-center gap-2 truncate">
+                            <span
+                              className="inline-block h-2 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: activeColor }}
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">{tabLabels[activeTab]}</span>
+                          </span>
+                          <ChevronDownIcon
+                            className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                              sectionMenuOpen ? 'rotate-180' : ''
+                            }`}
+                            style={{ color: bannerText }}
+                            aria-hidden="true"
+                          />
+                        </button>
+
+                        {sectionMenuOpen && (
+                          <div
+                            role="listbox"
+                            aria-label="Cookie preference sections"
+                            className="absolute inset-x-0 top-[calc(100%+6px)] z-30 overflow-hidden border border-black/15 bg-white py-1 shadow-xl"
+                            style={{ borderRadius: radius }}
+                          >
+                            {[
+                              { id: 'settings', label: tabLabels.settings },
+                              { id: 'cookies', label: tabLabels.cookies },
+                              { id: 'policy', label: tabLabels.policy },
+                              { id: 'mydata', label: tabLabels.mydata },
+                            ].map((tab) => {
+                              const isActive = activeTab === tab.id;
+                              return (
+                                <button
+                                  key={tab.id}
+                                  type="button"
+                                  role="option"
+                                  aria-selected={isActive}
+                                  onClick={() => {
+                                    setActiveTab(tab.id);
+                                    setSectionMenuOpen(false);
+                                  }}
+                                  className="flex min-h-[38px] w-full items-center justify-between px-3.5 py-2 text-left text-[13px] text-[#0f1115] transition-colors hover:bg-[#f5f6f8]"
+                                  style={{
+                                    fontWeight: isActive ? 700 : 500,
+                                    color: isActive ? activeColor : '#0f1115',
+                                  }}
+                                >
+                                  <span>{tab.label}</span>
+                                  {isActive && (
+                                    <CheckIcon className="h-4 w-4 shrink-0" style={{ color: activeColor }} aria-hidden="true" />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div role="tabpanel" className="studio-scroll flex-1 overflow-y-auto px-5 py-4">
+                      {activeTab === 'settings' && (
+                        <div className="divide-y divide-black/10">
+                          {categoryMeta.map((cat) => {
+                            const isLocked = cat.key === 'necessary';
+                            const isOn = isLocked || cookieChoices[cat.key];
+                            return (
+                              <div key={cat.key} className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <h4 className="text-xs font-bold" style={{ color: bannerText }}>
+                                      {cat.label}
+                                    </h4>
+                                    {isLocked && (
+                                      <span className="text-[11px] opacity-75">
+                                        · {currentLang === 'de' ? 'Immer aktiv' : 'Always active'}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="mt-1 text-[12px] leading-relaxed opacity-85" style={{ color: bannerText }}>
+                                    {cat.description}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  role="switch"
+                                  aria-checked={isOn}
+                                  onClick={() => toggleCategory(cat.key)}
+                                  disabled={isLocked}
+                                  className={`relative mt-0.5 inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors duration-200 ${
+                                    isLocked ? 'cursor-default opacity-80' : 'cursor-pointer'
+                                  }`}
+                                  style={{
+                                    backgroundColor: isOn ? activeColor : 'rgba(15, 17, 21, 0.22)',
+                                  }}
+                                  aria-label={`Toggle ${cat.label}`}
+                                >
+                                  <span
+                                    className={`inline-block h-4.5 w-4.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                                      isOn ? 'translate-x-5' : 'translate-x-0.5'
+                                    }`}
+                                  />
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {activeTab === 'cookies' && (
+                        <div>
+                          <p className="mb-3 text-[12px] leading-relaxed opacity-85" style={{ color: bannerText }}>
+                            {t(
+                              'cookieListDescription',
+                              'Detailed overview of all cookies currently active on this website.'
+                            )}
+                          </p>
+                          <div className="divide-y divide-black/10 border-y border-black/10">
+                            {cookieInventory.map((cookie, idx) => (
+                              <div key={`${cookie.name}-${idx}`} className="grid grid-cols-12 items-center gap-2 py-2.5 text-[11px]">
+                                <span className="col-span-4 truncate font-mono font-semibold" style={{ color: bannerText }}>
+                                  {cookie.name}
+                                </span>
+                                <span className="col-span-5 opacity-85" style={{ color: bannerText }}>
+                                  {cookie.purpose}
+                                </span>
+                                <span className="col-span-3 text-right font-mono opacity-80 tabular-nums" style={{ color: bannerText }}>
+                                  {cookie.duration}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {activeTab === 'policy' && (
+                        <div className="space-y-3 text-xs leading-relaxed opacity-90" style={{ color: bannerText }}>
+                          <p>{settings.cookiePolicyText || t('cookiePolicyDescription', '')}</p>
+                          <p>{settings.cookieDescriptionText || t('cookieDescription', '')}</p>
+                          <div className="flex gap-4 pt-2 text-[11px] font-semibold underline">
+                            <Link href={settings.privacyUrl || '/datenschutz'} style={{ color: linkColor }}>
+                              Datenschutz
+                            </Link>
+                            <Link href={settings.imprintUrl || '/impressum'} style={{ color: linkColor }}>
+                              Impressum
+                            </Link>
+                          </div>
+                        </div>
+                      )}
+
+                      {activeTab === 'mydata' && (
+                        <div className="space-y-3">
+                          <p className="text-xs leading-relaxed opacity-90" style={{ color: bannerText }}>
+                            {t(
+                              'gdprRights',
+                              'Under GDPR, you have the right to access, rectify, and erase your personal data.'
+                            )}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setDataRequested(true)}
+                            className="min-h-[38px] border px-3.5 py-1.5 text-xs font-semibold transition-opacity hover:opacity-80"
                             style={{
-                              backgroundColor: isOn ? activeColor : 'rgba(15, 17, 21, 0.16)',
+                              borderColor: activeColor,
+                              color: activeColor,
+                              borderRadius: radius,
                             }}
                           >
-                            <span
-                              className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                                isOn ? 'translate-x-4' : 'translate-x-0.5'
-                              }`}
-                            />
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Banner Actions */}
-                  <div className={`mt-4 flex gap-2 ${previewDevice === 'mobile' ? 'flex-col' : 'flex-row'}`}>
-                    <button
-                      type="button"
-                      onClick={() => onToggleDetailedView?.(true)}
-                      className="flex-1 border px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-85 whitespace-nowrap"
-                      style={{
-                        borderColor: activeColor,
-                        color: activeColor,
-                        borderRadius: radius,
-                        backgroundColor: 'transparent',
-                      }}
-                    >
-                      {t('settingsLabel', t('customize', 'Preferences'))}
-                    </button>
-                    <button
-                      type="button"
-                      className="flex-1 bg-[#18181b] px-3 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 whitespace-nowrap"
-                      style={{ borderRadius: radius }}
-                    >
-                      {t('denyAllLabel', t('reject', 'Reject All'))}
-                    </button>
-                    <button
-                      type="button"
-                      className="flex-1 px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap"
-                      style={{
-                        backgroundColor: buttonBg,
-                        color: buttonText,
-                        borderRadius: radius,
-                      }}
-                    >
-                      {t('acceptAllLabel', t('acceptAll', 'Accept All'))}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                /* DETAILED PREFERENCES VIEW */
-                <div className="flex max-h-[470px] flex-col">
-                  {/* Tab Bar */}
-                  <div className="flex items-center gap-1 overflow-x-auto border-b border-black/6 px-5">
-                    {[
-                      { id: 'settings', label: tabLabels.settings },
-                      { id: 'cookies', label: tabLabels.cookies },
-                      { id: 'policy', label: tabLabels.policy },
-                      { id: 'mydata', label: tabLabels.mydata },
-                    ].map((tab) => {
-                      const isActive = activeTab === tab.id;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => setActiveTab(tab.id)}
-                          className="relative shrink-0 px-2.5 py-2.5 text-xs font-medium transition-colors whitespace-nowrap"
-                          style={{
-                            color: isActive ? activeColor : `${bannerText}99`,
-                          }}
-                        >
-                          {tab.label}
-                          {isActive && (
-                            <span
-                              className="absolute inset-x-0 bottom-0 h-[2px]"
-                              style={{ backgroundColor: activeColor }}
-                            />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Tab Content */}
-                  <div className="studio-scroll flex-1 overflow-y-auto px-5 py-4">
-                    {activeTab === 'settings' && (
-                      <div className="divide-y divide-black/6">
-                        {categoryMeta.map((cat) => {
-                          const isLocked = cat.key === 'necessary';
-                          const isOn = isLocked || cookieChoices[cat.key];
-                          return (
-                            <div key={cat.key} className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <h4 className="text-xs font-semibold" style={{ color: bannerText }}>
-                                    {cat.label}
-                                  </h4>
-                                  {isLocked && (
-                                    <span className="text-[10px] opacity-55">
-                                      · {currentLang === 'de' ? 'Immer aktiv' : 'Always active'}
-                                    </span>
-                                  )}
-                                </div>
-                                <p className="mt-1 text-[11px] leading-relaxed opacity-70" style={{ color: bannerText }}>
-                                  {cat.description}
-                                </p>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => toggleCategory(cat.key)}
-                                disabled={isLocked}
-                                className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ${
-                                  isLocked ? 'cursor-default opacity-80' : 'cursor-pointer'
-                                }`}
-                                style={{
-                                  backgroundColor: isOn ? activeColor : 'rgba(15, 17, 21, 0.16)',
-                                }}
-                                aria-label={`Toggle ${cat.label}`}
-                              >
-                                <span
-                                  className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                                    isOn ? 'translate-x-4.5' : 'translate-x-0.5'
-                                  }`}
-                                />
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {activeTab === 'cookies' && (
-                      <div>
-                        <p className="mb-3 text-[11px] leading-relaxed opacity-70" style={{ color: bannerText }}>
-                          {t(
-                            'cookieListDescription',
-                            'Detailed overview of all cookies currently active on this website.'
-                          )}
-                        </p>
-                        <div className="divide-y divide-black/6 border-y border-black/6">
-                          {COOKIE_ROWS.map((cookie) => (
-                            <div key={cookie.name} className="grid grid-cols-12 items-center gap-2 py-2.5 text-[11px]">
-                              <span className="col-span-4 font-mono font-medium" style={{ color: bannerText }}>
-                                {cookie.name}
-                              </span>
-                              <span className="col-span-5 opacity-70" style={{ color: bannerText }}>
-                                {cookie.purpose}
-                              </span>
-                              <span className="col-span-3 text-right font-mono opacity-60 tabular-nums" style={{ color: bannerText }}>
-                                {cookie.duration}
-                              </span>
-                            </div>
-                          ))}
+                            {dataRequested
+                              ? currentLang === 'de'
+                                ? 'Einwilligungsnachweis protokolliert'
+                                : 'Consent proof logged'
+                              : t('requestData', 'Request my data')}
+                          </button>
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
 
-                    {activeTab === 'policy' && (
-                      <div className="space-y-3 text-xs leading-relaxed opacity-80" style={{ color: bannerText }}>
-                        <p>{settings.cookiePolicyText || t('cookiePolicyDescription', '')}</p>
-                        <p>{settings.cookieDescriptionText || t('cookieDescription', '')}</p>
-                      </div>
-                    )}
-
-                    {activeTab === 'mydata' && (
-                      <div className="space-y-3">
-                        <p className="text-xs leading-relaxed opacity-80" style={{ color: bannerText }}>
-                          {t(
-                            'gdprRights',
-                            'Under GDPR, you have the right to access, rectify, and erase your personal data.'
-                          )}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => setDataRequested(true)}
-                          className="border px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-80"
-                          style={{
-                            borderColor: activeColor,
-                            color: activeColor,
-                            borderRadius: radius,
-                          }}
-                        >
-                          {dataRequested
-                            ? currentLang === 'de'
-                              ? 'Anfrage simuliert'
-                              : 'Request simulated'
-                            : t('requestData', 'Request my data')}
-                        </button>
-                      </div>
-                    )}
+                    {/* Detailed Footer */}
+                    <div className="flex items-center justify-end gap-2 border-t border-black/10 px-5 py-3.5">
+                      <button
+                        type="button"
+                        onClick={() => handleSimulatedDecision(cookieChoices)}
+                        className="min-h-[40px] border border-black/20 px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-80 whitespace-nowrap"
+                        style={{ color: bannerText, borderRadius: radius }}
+                      >
+                        {t('saveLabel', 'Save Settings')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSimulatedDecision({
+                            necessary: true,
+                            performance: true,
+                            functional: true,
+                            advertising: true,
+                          })
+                        }
+                        className="min-h-[40px] px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap"
+                        style={{
+                          backgroundColor: buttonBg,
+                          color: buttonText,
+                          borderRadius: radius,
+                        }}
+                      >
+                        {t('acceptAllLabel', 'Accept All')}
+                      </button>
+                    </div>
                   </div>
-
-                  {/* Detailed Footer */}
-                  <div className="flex items-center justify-end gap-2 border-t border-black/6 px-5 py-3.5">
-                    <button
-                      type="button"
-                      onClick={() => onToggleDetailedView?.(false)}
-                      className="border border-black/14 px-3.5 py-2 text-xs font-semibold transition-opacity hover:opacity-80 whitespace-nowrap"
-                      style={{ color: bannerText, borderRadius: radius }}
-                    >
-                      {t('saveLabel', 'Save Settings')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onToggleDetailedView?.(false)}
-                      className="px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap"
-                      style={{
-                        backgroundColor: buttonBg,
-                        color: buttonText,
-                        borderRadius: radius,
-                      }}
-                    >
-                      {t('acceptAllLabel', 'Accept All')}
-                    </button>
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

@@ -1,0 +1,576 @@
+import type { BannerSettings } from './bannerService';
+
+function escapeJsString(str: string): string {
+  return JSON.stringify(str);
+}
+
+export function buildExportConfig(settings: BannerSettings, domain: string) {
+  return {
+    version: '2.1.0',
+    domain: domain || 'example.com',
+    layout: settings.bannerLayout,
+    position: settings.bannerPosition,
+    style: settings.bannerStyle,
+    forcedLang: settings.forcedLang || 'auto',
+    consentLifetime: settings.consentLifetime,
+    categories: settings.categories,
+    equalButtons: settings.equalButtons,
+    googleConsentMode: settings.googleConsentMode,
+    privacyUrl: settings.privacyUrl,
+    imprintUrl: settings.imprintUrl,
+    floatButton: {
+      enabled: settings.showFloatButton !== undefined ? Boolean(settings.showFloatButton) : true,
+      position: settings.floatButtonPosition || 'bottom-left',
+      style: settings.floatButtonStyle || 'shield',
+      label: settings.floatButtonLabel || 'Cookie-Einstellungen',
+    },
+    theme: {
+      bg: settings.bannerBgColor,
+      text: settings.bannerTextColor,
+      buttonBg: settings.buttonBgColor,
+      buttonText: settings.buttonTextColor,
+      link: settings.linkColor,
+      accent: settings.activeColor,
+      overlayBg: settings.overlayBgColor,
+      overlayBlur: settings.overlayBlur,
+      borderStyle: settings.borderStyle,
+      radius: Number(settings.buttonBorderRadius),
+      fontFamily: settings.fontFamily,
+      fontSize: Number(settings.fontSize),
+      animation: settings.bannerAnimation,
+      animationSpeed: settings.animationSpeed,
+    },
+    cookies: settings.cookies,
+    translations: settings.translations,
+    texts: {
+      bannerMessage: settings.bannerMessage,
+      acceptAllLabel: settings.acceptAllLabel,
+      denyAllLabel: settings.denyAllLabel,
+      settingsLabel: settings.settingsLabel,
+      saveLabel: settings.saveLabel,
+      cookiePolicyText: settings.cookiePolicyText,
+      cookieDescriptionText: settings.cookieDescriptionText,
+    },
+  };
+}
+
+/**
+ * Generates a 100% self-contained, zero-dependency, BITV 2.0 / WCAG 2.1 AA+ compliant
+ * JavaScript module using Shadow DOM + ARIA dialog + Floating Reopen Button + Consent Mode v2.
+ */
+export function generateStandaloneScript(settings: BannerSettings, domain: string): string {
+  const cfgJson = JSON.stringify(buildExportConfig(settings, domain));
+  return `/*!
+ * CookieShield Standalone Runtime v2.1 (BITV 2.0 / WCAG 2.1 AA / DSGVO / TDDDG)
+ * Author: Casian Blanaru (CookieShield)
+ * Zero external dependencies · Shadow DOM isolated · Non-render-blocking · Floating Reopen Button
+ */
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || window.__cookieShieldInit) return;
+  window.__cookieShieldInit = true;
+
+  var CONFIG = ${cfgJson};
+  var STORAGE_KEY = 'cookieshield_consent_v2';
+
+  function getSavedConsent() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (parsed && parsed.expiresAt && Date.now() > parsed.expiresAt) {
+        localStorage.removeItem(STORAGE_KEY);
+        return null;
+      }
+      return parsed;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function updateGoogleConsent(choices) {
+    if (!CONFIG.googleConsentMode || typeof window.gtag !== 'function') return;
+    window.gtag('consent', 'update', {
+      analytics_storage: choices.performance ? 'granted' : 'denied',
+      functionality_storage: choices.functional ? 'granted' : 'denied',
+      ad_storage: choices.advertising ? 'granted' : 'denied',
+      ad_user_data: choices.advertising ? 'granted' : 'denied',
+      ad_personalization: choices.advertising ? 'granted' : 'denied'
+    });
+  }
+
+  function activateDeferredScripts(choices) {
+    var nodes = document.querySelectorAll('script[type="text/plain"][data-cookiecategory]');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      var cat = el.getAttribute('data-cookiecategory');
+      if (cat === 'necessary' || choices[cat]) {
+        var s = document.createElement('script');
+        if (el.src) s.src = el.src;
+        if (el.textContent) s.textContent = el.textContent;
+        if (el.async) s.async = true;
+        if (el.defer) s.defer = true;
+        el.parentNode && el.parentNode.replaceChild(s, el);
+      }
+    }
+  }
+
+  function saveConsent(choices) {
+    var payload = {
+      necessary: true,
+      performance: !!choices.performance,
+      functional: !!choices.functional,
+      advertising: !!choices.advertising,
+      timestamp: new Date().toISOString(),
+      expiresAt: Date.now() + (Number(CONFIG.consentLifetime || 31536000) * 1000)
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      document.cookie = 'cookie_consent=' + encodeURIComponent(JSON.stringify({
+        n: 1,
+        p: payload.performance ? 1 : 0,
+        f: payload.functional ? 1 : 0,
+        a: payload.advertising ? 1 : 0
+      })) + '; path=/; max-age=' + (CONFIG.consentLifetime || 31536000) + '; SameSite=Lax';
+    } catch (e) {}
+    updateGoogleConsent(payload);
+    activateDeferredScripts(payload);
+    window.dispatchEvent(new CustomEvent('cookieshield:consent', { detail: payload }));
+    return payload;
+  }
+
+  function resolveLang() {
+    if (CONFIG.forcedLang && CONFIG.forcedLang !== 'auto' && CONFIG.translations[CONFIG.forcedLang]) {
+      return CONFIG.forcedLang;
+    }
+    var nav = (navigator.language || 'de').slice(0, 2).toLowerCase();
+    return CONFIG.translations[nav] ? nav : 'de';
+  }
+
+  var existing = getSavedConsent();
+  if (CONFIG.googleConsentMode && typeof window.gtag === 'function' && !existing) {
+    window.gtag('consent', 'default', {
+      analytics_storage: 'denied',
+      functionality_storage: 'denied',
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+      wait_for_update: 500
+    });
+  }
+  if (existing) {
+    updateGoogleConsent(existing);
+    activateDeferredScripts(existing);
+  }
+
+  var host = null;
+  var floatHost = null;
+  var shadow = null;
+  var lastFocused = null;
+  var currentChoices = existing || { necessary: true, performance: false, functional: false, advertising: false };
+
+  function removeFloatButton() {
+    if (floatHost) {
+      floatHost.remove();
+      floatHost = null;
+    }
+  }
+
+  function mountFloatButton() {
+    var fb = CONFIG.floatButton || {};
+    if (fb.enabled === false) return;
+    removeFloatButton();
+
+    floatHost = document.createElement('div');
+    floatHost.id = 'cookieshield-float-root';
+    var fShadow = floatHost.attachShadow({ mode: 'open' });
+    var th = CONFIG.theme || {};
+    var isRight = fb.position === 'bottom-right';
+    var styleMode = fb.style || 'shield';
+    var label = fb.label || 'Cookie-Einstellungen';
+    var posCss = isRight ? 'right:18px;bottom:18px;' : 'left:18px;bottom:18px;';
+
+    var btnBg = styleMode === 'minimal' ? (th.bg || '#ffffff') : (th.buttonBg || '#0f1115');
+    var btnColor = styleMode === 'minimal' ? (th.text || '#0f1115') : (th.buttonText || '#ffffff');
+    var btnBorder = styleMode === 'minimal' ? '1px solid rgba(15,17,21,0.2)' : '1px solid rgba(255,255,255,0.16)';
+    var shapeCss = styleMode === 'shield'
+      ? 'width:48px;height:48px;border-radius:999px;padding:0;'
+      : styleMode === 'pill'
+        ? 'min-height:44px;border-radius:999px;padding:0 16px;'
+        : 'min-height:44px;border-radius:' + (th.radius || 8) + 'px;padding:0 14px;';
+
+    var shieldSvg =
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+      '<path d="M12 2.5L4.5 5.8V11.4C4.5 16.4 7.7 20.6 12 22C16.3 20.6 19.5 16.4 19.5 11.4V5.8L12 2.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M9.5 12L11.2 13.7L14.8 10.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg>';
+
+    fShadow.innerHTML =
+      '<style>' +
+      ':host{all:initial;font-family:' + (th.fontFamily || 'system-ui,sans-serif') + ';}' +
+      '.cs-fab{position:fixed;z-index:2147483639;' + posCss + shapeCss +
+      'display:inline-flex;align-items:center;justify-content:center;gap:8px;' +
+      'background:' + btnBg + ';color:' + btnColor + ';border:' + btnBorder + ';' +
+      'font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 10px 28px -6px rgba(15,17,21,0.28);' +
+      'transition:transform 180ms cubic-bezier(0.16,1,0.3,1),opacity 180ms ease;}' +
+      '.cs-fab:hover{transform:translateY(-2px);}' +
+      '.cs-fab:focus-visible{outline:2px solid ' + (th.accent || '#1d4ed8') + ';outline-offset:3px;}' +
+      '@media(prefers-reduced-motion:reduce){.cs-fab{transition:none;}}' +
+      '</style>' +
+      '<button type="button" class="cs-fab" id="cs-reopen-btn" aria-label="' + label + '" title="' + label + '">' +
+      shieldSvg +
+      (styleMode === 'shield' ? '' : '<span>' + label + '</span>') +
+      '</button>';
+
+    document.body.appendChild(floatHost);
+    var btn = fShadow.getElementById('cs-reopen-btn');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        mountBanner(true);
+      });
+    }
+  }
+
+  function mountBanner(openDetailed) {
+    removeFloatButton();
+    if (host) host.remove();
+    lastFocused = document.activeElement;
+    host = document.createElement('div');
+    host.id = 'cookieshield-root';
+    shadow = host.attachShadow({ mode: 'open' });
+
+    var lang = resolveLang();
+    var tr = CONFIG.translations[lang] || CONFIG.translations.de;
+    var th = CONFIG.theme;
+    var pos = CONFIG.position || 'center';
+    var alignCss = pos === 'left' || pos === 'bottom-left' ? 'justify-content:flex-start;align-items:flex-end;'
+      : pos === 'right' || pos === 'bottom-right' ? 'justify-content:flex-end;align-items:flex-end;'
+      : pos === 'bottom-center' || pos === 'bottom-bar' ? 'justify-content:center;align-items:flex-end;'
+      : pos === 'top-bar' ? 'justify-content:center;align-items:flex-start;'
+      : 'justify-content:center;align-items:center;';
+    var maxW = CONFIG.layout === 'bar' ? '960px' : CONFIG.layout === 'floating-card' ? '390px' : '460px';
+
+    shadow.innerHTML =
+      '<style>' +
+      ':host{all:initial;font-family:' + th.fontFamily + ';font-size:' + th.fontSize + 'px;}' +
+      '.cs-backdrop{position:fixed;inset:0;z-index:2147483640;display:flex;padding:16px;' + alignCss +
+      'background:' + (openDetailed ? th.overlayBg : 'rgba(15,17,21,0.32)') + ';' +
+      (th.overlayBlur ? 'backdrop-filter:blur(4px);' : '') + '}' +
+      '.cs-dialog{width:100%;max-width:' + maxW + ';background:' + th.bg + ';color:' + th.text + ';' +
+      'border-radius:12px;border:1px solid rgba(15,17,21,0.14);box-shadow:0 24px 50px -12px rgba(0,0,0,0.3);overflow:hidden;}' +
+      '.cs-head{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid rgba(15,17,21,0.08);}' +
+      '.cs-title{margin:0;font-size:1.05em;font-weight:700;line-height:1.3;}' +
+      '.cs-body{padding:18px 20px;line-height:1.55;}' +
+      '.cs-cats{display:grid;gap:10px;margin:14px 0;padding:12px 0;border-top:1px solid rgba(15,17,21,0.08);border-bottom:1px solid rgba(15,17,21,0.08);}' +
+      '.cs-cat{display:flex;justify-content:space-between;align-items:center;gap:12px;}' +
+      '.cs-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;}' +
+      '.cs-btn{flex:1;min-height:44px;padding:10px 14px;border-radius:' + th.radius + 'px;font-size:0.9em;font-weight:600;cursor:pointer;border:1px solid transparent;}' +
+      '.cs-btn:focus-visible,.cs-switch:focus-visible,.cs-link:focus-visible{outline:2px solid ' + th.accent + ';outline-offset:2px;}' +
+      '.cs-btn-primary{background:' + th.buttonBg + ';color:' + th.buttonText + ';}' +
+      '.cs-btn-reject{background:' + (CONFIG.equalButtons ? th.buttonBg : '#18181b') + ';color:' + (CONFIG.equalButtons ? th.buttonText : '#ffffff') + ';}' +
+      '.cs-btn-outline{background:transparent;color:' + th.accent + ';border-color:' + th.accent + ';}' +
+      '.cs-switch{width:42px;height:24px;border-radius:999px;border:0;position:relative;cursor:pointer;background:rgba(15,17,21,0.2);}' +
+      '.cs-switch[aria-checked="true"]{background:' + th.accent + ';}' +
+      '.cs-switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform 160ms ease;}' +
+      '.cs-switch[aria-checked="true"]::after{transform:translateX(18px);}' +
+      '.cs-links{display:flex;gap:12px;font-size:0.82em;margin-top:12px;}' +
+      '.cs-link{color:' + th.link + ';text-decoration:underline;}' +
+      '@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}' +
+      '</style>' +
+      '<div class="cs-backdrop">' +
+        '<div class="cs-dialog" role="dialog" aria-modal="true" aria-labelledby="cs-title" aria-describedby="cs-desc">' +
+          '<div class="cs-head"><h2 id="cs-title" class="cs-title">' + tr.weUseCookies + '</h2></div>' +
+          '<div class="cs-body">' +
+            '<p id="cs-desc" style="margin:0;">' + tr.bannerMessage + '</p>' +
+            '<div class="cs-cats">' +
+              CONFIG.categories.map(function (cat) {
+                var locked = cat === 'necessary';
+                var label = tr[cat] || cat;
+                var checked = locked || !!currentChoices[cat];
+                return '<div class="cs-cat"><span>' + label + (locked ? ' (Erforderlich)' : '') + '</span>' +
+                  '<button type="button" role="switch" class="cs-switch" data-cat="' + cat + '" aria-checked="' + checked + '"' + (locked ? ' disabled aria-disabled="true"' : '') + ' aria-label="' + label + '"></button></div>';
+              }).join('') +
+            '</div>' +
+            '<div class="cs-actions">' +
+              '<button type="button" class="cs-btn cs-btn-outline" id="cs-save">' + tr.saveLabel + '</button>' +
+              '<button type="button" class="cs-btn cs-btn-reject" id="cs-reject">' + tr.denyAllLabel + '</button>' +
+              '<button type="button" class="cs-btn cs-btn-primary" id="cs-accept">' + tr.acceptAllLabel + '</button>' +
+            '</div>' +
+            '<div class="cs-links">' +
+              '<a class="cs-link" href="' + (CONFIG.privacyUrl || '/datenschutz') + '">Datenschutz</a>' +
+              '<a class="cs-link" href="' + (CONFIG.imprintUrl || '/impressum') + '">Impressum</a>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(host);
+
+    var switches = shadow.querySelectorAll('.cs-switch');
+    for (var j = 0; j < switches.length; j++) {
+      switches[j].addEventListener('click', function () {
+        var c = this.getAttribute('data-cat');
+        if (c === 'necessary') return;
+        currentChoices[c] = !currentChoices[c];
+        this.setAttribute('aria-checked', String(!!currentChoices[c]));
+      });
+    }
+
+    function close() {
+      if (host) { host.remove(); host = null; }
+      mountFloatButton();
+      if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
+    }
+
+    shadow.getElementById('cs-accept').addEventListener('click', function () {
+      saveConsent({ necessary: true, performance: true, functional: true, advertising: true });
+      close();
+    });
+    shadow.getElementById('cs-reject').addEventListener('click', function () {
+      saveConsent({ necessary: true, performance: false, functional: false, advertising: false });
+      close();
+    });
+    shadow.getElementById('cs-save').addEventListener('click', function () {
+      saveConsent(currentChoices);
+      close();
+    });
+
+    shadow.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') close();
+    });
+
+    var firstBtn = shadow.getElementById('cs-accept');
+    if (firstBtn) firstBtn.focus();
+  }
+
+  window.CookieShield = {
+    openPreferences: function () { mountBanner(true); },
+    getConsent: getSavedConsent,
+    hasConsent: function (cat) {
+      if (cat === 'necessary') return true;
+      var c = getSavedConsent();
+      return !!(c && c[cat]);
+    },
+    resetConsent: function () {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      mountBanner(false);
+    }
+  };
+
+  function boot() {
+    if (!existing) {
+      mountBanner(false);
+    } else {
+      mountFloatButton();
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+`;
+}
+
+export function generateHtmlHeadSnippet(settings: BannerSettings, domain: string): string {
+  const cfg = JSON.stringify(buildExportConfig(settings, domain), null, 2);
+  return `<!-- 1. Save cookieshield.js in /public/cookieshield.js (non-blocking defer for 100% Lighthouse Performance) -->
+<script>
+  window.CookieShieldConfig = ${cfg};
+</script>
+<script src="/cookieshield.js" defer></script>
+
+<!-- 2. Optional: Gate third-party scripts until consent is granted -->
+<!--
+<script type="text/plain" data-cookiecategory="performance">
+  console.log('Analytics activated only after user consent');
+</script>
+-->`;
+}
+
+export function generateReactComponentExport(settings: BannerSettings, domain: string): string {
+  const trDe = settings.translations.de;
+  return `'use client';
+
+import { useEffect, useState } from 'react';
+
+// Generated by CookieShield Studio for ${domain || 'your-domain.com'}
+// 100% BITV 2.0 / WCAG 2.1 AA compliant Consent Banner + Floating Reopen Button
+const BANNER_CONFIG = ${escapeJsString(JSON.stringify({
+    lifetime: settings.consentLifetime,
+    categories: settings.categories,
+    bg: settings.bannerBgColor,
+    text: settings.bannerTextColor,
+    buttonBg: settings.buttonBgColor,
+    buttonText: settings.buttonTextColor,
+    accent: settings.activeColor,
+    radius: settings.buttonBorderRadius,
+    equalButtons: settings.equalButtons,
+    showFloatButton: settings.showFloatButton ?? true,
+    floatButtonPosition: settings.floatButtonPosition || 'bottom-left',
+    floatButtonStyle: settings.floatButtonStyle || 'shield',
+    floatButtonLabel: settings.floatButtonLabel || 'Cookie-Einstellungen',
+    headline: trDe.weUseCookies,
+    message: trDe.bannerMessage,
+    acceptAll: trDe.acceptAllLabel,
+    rejectAll: trDe.denyAllLabel,
+    save: trDe.saveLabel,
+  }))};
+
+export default function CookieBanner() {
+  const [open, setOpen] = useState(false);
+  const [choices, setChoices] = useState({
+    necessary: true,
+    performance: false,
+    functional: false,
+    advertising: false,
+  });
+
+  const cfg = JSON.parse(BANNER_CONFIG);
+
+  useEffect(() => {
+    const saved = localStorage.getItem('cookieshield_consent_v2');
+    if (!saved) setOpen(true);
+  }, []);
+
+  const persist = (next: typeof choices) => {
+    localStorage.setItem(
+      'cookieshield_consent_v2',
+      JSON.stringify({ ...next, timestamp: new Date().toISOString() })
+    );
+    setOpen(false);
+  };
+
+  if (!open) {
+    if (!cfg.showFloatButton) return null;
+    const isRight = cfg.floatButtonPosition === 'bottom-right';
+    const isMinimal = cfg.floatButtonStyle === 'minimal';
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={cfg.floatButtonLabel}
+        title={cfg.floatButtonLabel}
+        className={\`fixed bottom-5 z-40 inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 shadow-lg transition-transform hover:-translate-y-0.5 \${
+          isRight ? 'right-5' : 'left-5'
+        } \${cfg.floatButtonStyle === 'shield' ? 'h-12 w-12 rounded-full' : 'rounded-full px-4 text-xs font-semibold'}\`}
+        style={{
+          backgroundColor: isMinimal ? cfg.bg : cfg.buttonBg,
+          color: isMinimal ? cfg.text : cfg.buttonText,
+          border: isMinimal ? '1px solid rgba(15,17,21,0.2)' : '1px solid rgba(255,255,255,0.16)',
+        }}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M12 2.5L4.5 5.8V11.4C4.5 16.4 7.7 20.6 12 22C16.3 20.6 19.5 16.4 19.5 11.4V5.8L12 2.5Z"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M9.5 12L11.2 13.7L14.8 10.1"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        {cfg.floatButtonStyle !== 'shield' && <span>{cfg.floatButtonLabel}</span>}
+      </button>
+    );
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cs-dialog-title"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 backdrop-blur-xs sm:items-center"
+    >
+      <div
+        className="w-full max-w-md rounded-xl border border-black/15 p-6 shadow-2xl"
+        style={{ backgroundColor: cfg.bg, color: cfg.text }}
+      >
+        <h2 id="cs-dialog-title" className="text-base font-bold">
+          {cfg.headline}
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed opacity-85">{cfg.message}</p>
+
+        <div className="my-4 divide-y divide-black/10 border-y border-black/10">
+          {(cfg.categories as string[]).map((cat) => {
+            const locked = cat === 'necessary';
+            const checked = locked || choices[cat as keyof typeof choices];
+            return (
+              <div key={cat} className="flex items-center justify-between py-2.5 text-sm">
+                <span className="capitalize">{cat}</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={checked}
+                  disabled={locked}
+                  onClick={() =>
+                    setChoices((prev) => ({
+                      ...prev,
+                      [cat]: !prev[cat as keyof typeof prev],
+                    }))
+                  }
+                  className="h-6 w-11 rounded-full p-0.5 transition-colors"
+                  style={{ backgroundColor: checked ? cfg.accent : '#cbd5e1' }}
+                >
+                  <span
+                    className={\`block h-5 w-5 rounded-full bg-white transition-transform \${
+                      checked ? 'translate-x-5' : 'translate-x-0'
+                    }\`}
+                  />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => persist(choices)}
+            className="min-h-[44px] flex-1 border px-4 py-2 text-xs font-semibold"
+            style={{ borderColor: cfg.accent, color: cfg.accent, borderRadius: cfg.radius }}
+          >
+            {cfg.save}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              persist({ necessary: true, performance: false, functional: false, advertising: false })
+            }
+            className="min-h-[44px] flex-1 px-4 py-2 text-xs font-semibold"
+            style={{
+              backgroundColor: cfg.equalButtons ? cfg.buttonBg : '#18181b',
+              color: cfg.equalButtons ? cfg.buttonText : '#ffffff',
+              borderRadius: cfg.radius,
+            }}
+          >
+            {cfg.rejectAll}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              persist({ necessary: true, performance: true, functional: true, advertising: true })
+            }
+            className="min-h-[44px] flex-1 px-4 py-2 text-xs font-semibold"
+            style={{
+              backgroundColor: cfg.buttonBg,
+              color: cfg.buttonText,
+              borderRadius: cfg.radius,
+            }}
+          >
+            {cfg.acceptAll}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+`;
+}

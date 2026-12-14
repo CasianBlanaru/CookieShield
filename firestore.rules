@@ -1,0 +1,217 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Public User Profile Validation
+    function isValidPublicProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private User Profile Validation (PII)
+    function isValidPrivateProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Banner Settings Map Validation
+    function isValidBannerSettings(s) {
+      return s is map
+        && s.keys().hasOnly([
+          'bannerMessage', 'acceptAllLabel', 'denyAllLabel', 'settingsLabel', 'saveLabel',
+          'consentLifetime', 'categories', 'bannerPosition', 'bannerStyle', 'bannerLayout',
+          'borderStyle', 'bannerBgColor', 'bannerTextColor', 'buttonBgColor', 'buttonTextColor',
+          'linkColor', 'activeColor', 'overlayBgColor', 'overlayBlur', 'equalButtons',
+          'googleConsentMode', 'fontFamily', 'fontSize', 'buttonBorderRadius',
+          'bannerAnimation', 'animationSpeed', 'forcedLang', 'settingsTabLabel',
+          'cookiesTabLabel', 'policyTabLabel', 'myDataTabLabel', 'cookiePolicyText',
+          'cookieDescriptionText', 'cookies', 'translations', 'privacyUrl', 'imprintUrl',
+          'showFloatButton', 'floatButtonPosition', 'floatButtonStyle', 'floatButtonLabel'
+        ])
+        && (!('bannerMessage' in s) || (s.bannerMessage is string && s.bannerMessage.size() <= 2000))
+        && (!('acceptAllLabel' in s) || (s.acceptAllLabel is string && s.acceptAllLabel.size() <= 100))
+        && (!('denyAllLabel' in s) || (s.denyAllLabel is string && s.denyAllLabel.size() <= 100))
+        && (!('settingsLabel' in s) || (s.settingsLabel is string && s.settingsLabel.size() <= 100))
+        && (!('saveLabel' in s) || (s.saveLabel is string && s.saveLabel.size() <= 100))
+        && (!('consentLifetime' in s) || (s.consentLifetime is int && s.consentLifetime >= 0 && s.consentLifetime <= 315360000))
+        && (!('categories' in s) || (s.categories is list && s.categories.size() >= 1 && s.categories.size() <= 6 && s.categories[0] is string))
+        && (!('bannerPosition' in s) || (s.bannerPosition is string && s.bannerPosition.size() <= 32))
+        && (!('bannerStyle' in s) || (s.bannerStyle is string && s.bannerStyle.size() <= 32))
+        && (!('bannerLayout' in s) || (s.bannerLayout is string && s.bannerLayout.size() <= 32))
+        && (!('borderStyle' in s) || (s.borderStyle is string && s.borderStyle.size() <= 32))
+        && (!('bannerBgColor' in s) || (s.bannerBgColor is string && s.bannerBgColor.size() <= 32))
+        && (!('bannerTextColor' in s) || (s.bannerTextColor is string && s.bannerTextColor.size() <= 32))
+        && (!('buttonBgColor' in s) || (s.buttonBgColor is string && s.buttonBgColor.size() <= 32))
+        && (!('buttonTextColor' in s) || (s.buttonTextColor is string && s.buttonTextColor.size() <= 32))
+        && (!('linkColor' in s) || (s.linkColor is string && s.linkColor.size() <= 32))
+        && (!('activeColor' in s) || (s.activeColor is string && s.activeColor.size() <= 32))
+        && (!('overlayBgColor' in s) || (s.overlayBgColor is string && s.overlayBgColor.size() <= 64))
+        && (!('overlayBlur' in s) || s.overlayBlur is bool)
+        && (!('equalButtons' in s) || s.equalButtons is bool)
+        && (!('googleConsentMode' in s) || s.googleConsentMode is bool)
+        && (!('showFloatButton' in s) || s.showFloatButton is bool)
+        && (!('floatButtonPosition' in s) || (s.floatButtonPosition is string && s.floatButtonPosition.size() <= 32))
+        && (!('floatButtonStyle' in s) || (s.floatButtonStyle is string && s.floatButtonStyle.size() <= 32))
+        && (!('floatButtonLabel' in s) || (s.floatButtonLabel is string && s.floatButtonLabel.size() <= 60))
+        && (!('fontFamily' in s) || (s.fontFamily is string && s.fontFamily.size() <= 100))
+        && (!('fontSize' in s) || (s.fontSize is int && s.fontSize >= 12 && s.fontSize <= 22))
+        && (!('buttonBorderRadius' in s) || (s.buttonBorderRadius is int && s.buttonBorderRadius >= 0 && s.buttonBorderRadius <= 32))
+        && (!('bannerAnimation' in s) || (s.bannerAnimation is string && s.bannerAnimation.size() <= 32))
+        && (!('animationSpeed' in s) || (s.animationSpeed is string && s.animationSpeed.size() <= 20))
+        && (!('forcedLang' in s) || (s.forcedLang is string && s.forcedLang.size() <= 10))
+        && (!('settingsTabLabel' in s) || (s.settingsTabLabel is string && s.settingsTabLabel.size() <= 100))
+        && (!('cookiesTabLabel' in s) || (s.cookiesTabLabel is string && s.cookiesTabLabel.size() <= 100))
+        && (!('policyTabLabel' in s) || (s.policyTabLabel is string && s.policyTabLabel.size() <= 100))
+        && (!('myDataTabLabel' in s) || (s.myDataTabLabel is string && s.myDataTabLabel.size() <= 100))
+        && (!('cookiePolicyText' in s) || (s.cookiePolicyText is string && s.cookiePolicyText.size() <= 4000))
+        && (!('cookieDescriptionText' in s) || (s.cookieDescriptionText is string && s.cookieDescriptionText.size() <= 4000))
+        && (!('privacyUrl' in s) || (s.privacyUrl is string && s.privacyUrl.size() <= 500))
+        && (!('imprintUrl' in s) || (s.imprintUrl is string && s.imprintUrl.size() <= 500))
+        && (!('cookies' in s) || (s.cookies is list && s.cookies.size() <= 30))
+        && (!('translations' in s) || (s.translations is map && s.translations.keys().hasOnly(['de', 'en', 'fr'])));
+    }
+
+    // Banner Document Validation
+    function isValidBanner(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'domain', 'settings', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'domain', 'settings', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 100
+        && data.domain is string
+        && data.domain.size() <= 253
+        && isValidBannerSettings(data.settings)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Users Split Collection (Public & Private PII Isolation)
+    match /users/{userId}/public/{profileDocId} {
+      allow get: if isValidId(userId) && isValidId(profileDocId) && isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(profileDocId)
+        && isOwner(userId)
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(profileDocId)
+        && isOwner(userId)
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(profileDocId) && isOwner(userId);
+    }
+
+    match /users/{userId}/private/{profileDocId} {
+      allow get: if isValidId(userId) && isValidId(profileDocId) && isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(profileDocId)
+        && isOwner(userId)
+        && isValidPrivateProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(profileDocId)
+        && isOwner(userId)
+        && isValidPrivateProfile(incoming(), userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(profileDocId) && isOwner(userId);
+    }
+
+    // Multi-User Banner Configurations
+    match /banners/{bannerId} {
+      allow get: if isValidId(bannerId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(bannerId)
+        && isValidBanner(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(bannerId)
+        && existing().ownerId == request.auth.uid
+        && isValidBanner(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'domain', 'settings', 'updatedAt'])
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(bannerId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

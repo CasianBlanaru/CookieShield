@@ -4,29 +4,52 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import RegisterForm from '../components/RegisterForm';
 import SuccessAlert from '../components/SuccessAlert';
+import { useFirebaseAuth } from '../components/FirebaseProvider';
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { registerUser, signInGoogle } = useFirebaseAuth();
+  const [error, setError] = useState('');
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
 
-  const handleRegistrationSuccess = () => {
-    setShowSuccessAlert(true);
+  const handleRegister = async (name, email, password, passwordConfirmation) => {
+    setError('');
+    try {
+      await registerUser(name, email, password, passwordConfirmation);
+      setShowSuccessAlert(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Registration failed.');
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setError('');
+    try {
+      await signInGoogle();
+      router.push('/studio');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google registration failed.');
+    }
   };
 
   const handleCloseAlert = () => {
     setShowSuccessAlert(false);
-    router.push('/login');
+    router.push('/studio');
   };
 
   return (
     <main className="min-h-screen bg-white">
-      <RegisterForm onRegistrationSuccess={handleRegistrationSuccess} />
+      <RegisterForm
+        onRegister={handleRegister}
+        onGoogleLogin={handleGoogleLogin}
+        error={error}
+      />
       {showSuccessAlert && (
         <SuccessAlert
-          message="Your account has been created. Please sign in to continue."
+          message="Konto erstellt! Wir haben dir eine Bestätigungs-E-Mail gesendet, damit Cloud-Sync in Firestore freigeschaltet wird."
           onClose={handleCloseAlert}
           autoClose={true}
-          autoCloseTime={3000}
+          autoCloseTime={4500}
         />
       )}
     </main>
