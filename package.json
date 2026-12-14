@@ -1,18 +1,21 @@
 {
-  "name": "cookie-dashboard",
-  "version": "0.1.0",
-  "private": true,
+  "name": "klargate",
+  "version": "1.0.0",
+  "license": "MIT",
   "author": "Casian Blanaru <casian@me.com>",
   "company": "PixelCoda",
-  "description": "CookieShield Dashboard - A 100% GDPR/DSGVO and BITV compliant cookie consent solution with free customizable design",
+  "description": "KlarGate — 100% GDPR/DSGVO, TDDDG and BITV 2.0 compliant cookie consent studio with free customizable design and zero-dependency exports",
   "keywords": [
-    "cookie",
-    "consent",
+    "cookie-consent",
     "gdpr",
     "dsgvo",
-    "bitv",
-    "free",
-    "customizable"
+    "tdddg",
+    "bitv-2",
+    "wcag",
+    "accessibility",
+    "consent-mode-v2",
+    "klargate",
+    "open-source"
   ],
   "scripts": {
     "dev": "next dev -p 3000 -H 0.0.0.0",
