@@ -1,0 +1,23 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/manifest.json
+  Access-Control-Allow-Origin: *
+  Content-Type: application/json
+
+/*.json
+  Access-Control-Allow-Origin: *
+  Content-Type: application/json
+
+/*.svg
+  Content-Type: image/svg+xml
+
+/*.png
+  Content-Type: image/png
+
+/*.ico
+  Content-Type: image/x-icon
+
+/*.css
+  Content-Type: text/css 

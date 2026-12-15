@@ -1,0 +1,16 @@
+<svg width="240" height="44" viewBox="0 0 240 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g transform="translate(4 6)">
+    <path d="M16 2.2L4.5 6.8V14.8C4.5 22.1 9.4 27.9 16 30C22.6 27.9 27.5 22.1 27.5 14.8V6.8L16 2.2Z" fill="#141926" stroke="#93C5FD" stroke-opacity="0.45" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M16 3.5L26.2 7.6V14.8C26.2 21.3 21.9 26.5 16 28.6V3.5Z" fill="#2563EB" fill-opacity="0.22"/>
+    <rect x="9.5" y="9.5" width="3.8" height="3.8" rx="0.9" fill="#FFFFFF"/>
+    <rect x="14.1" y="9.5" width="3.8" height="3.8" rx="0.9" fill="#60A5FA"/>
+    <rect x="18.7" y="9.5" width="3.8" height="3.8" rx="0.9" fill="#3B82F6"/>
+    <rect x="9.5" y="14.1" width="3.8" height="3.8" rx="0.9" fill="#93C5FD"/>
+    <rect x="14.1" y="14.1" width="3.8" height="3.8" rx="0.9" fill="#FFFFFF"/>
+    <rect x="9.5" y="18.7" width="3.8" height="3.8" rx="0.9" fill="#FFFFFF" fill-opacity="0.88"/>
+    <path d="M15.6 19.6L17.6 21.6L22.2 16.5" stroke="#60A5FA" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="44" y="28" fill="#0F172A" font-family="system-ui, -apple-system, 'Plus Jakarta Sans', sans-serif" font-size="18" font-weight="700" letter-spacing="-0.02em">
+    PixelCoda <tspan fill="#1D4ED8">Shield</tspan>
+  </text>
+</svg>
