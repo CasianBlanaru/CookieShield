@@ -27,12 +27,22 @@ import {
   generateStandaloneScript,
   generateHtmlHeadSnippet,
   generateReactComponentExport,
+  generateGtmTemplateExport,
+  generateWordPressPluginExport,
 } from '../lib/exportGenerator';
 import {
   checkBackendHealth,
   syncConfigToBackend,
   fetchConsentsByApiKey,
 } from '../lib/backendClient';
+import { SERVICE_CATALOG, templateToInventoryItems } from '../lib/cookieCatalog';
+import {
+  loadLocalAuditLogs,
+  appendLocalAuditLog,
+  clearLocalAuditLogs,
+  exportAuditLogsCsv,
+  computeConsentStats,
+} from '../lib/auditLog';
 import {
   ComputerDesktopIcon,
   DevicePhoneMobileIcon,
@@ -53,6 +63,9 @@ import {
   ChevronDownIcon,
   SparklesIcon,
   ArrowUturnLeftIcon,
+  MagnifyingGlassIcon,
+  GlobeAltIcon,
+  ChartBarIcon,
 } from '@heroicons/react/24/outline';
 
 const THEME_PRESETS = [
@@ -225,6 +238,7 @@ export default function CookieDashboard() {
       { id: 'text', label: t.tabs.text },
       { id: 'language', label: t.tabs.language },
       { id: 'cookie', label: t.tabs.cookie },
+      { id: 'analytics', label: t.tabs.analytics },
       { id: 'export', label: t.tabs.export },
     ],
     [t.tabs]
@@ -293,6 +307,17 @@ export default function CookieDashboard() {
   const [backendLogsLoading, setBackendLogsLoading] = useState(false);
   const [backendStatus, setBackendStatus] = useState(null);
   const [backendLogs, setBackendLogs] = useState(null);
+
+  const [previewVariant, setPreviewVariant] = useState('A');
+  const [serviceSearch, setServiceSearch] = useState('');
+  const [scanUrl, setScanUrl] = useState('');
+  const [scanning, setScanning] = useState(false);
+  const [scanResult, setScanResult] = useState(null);
+  const [scanError, setScanError] = useState('');
+  const [newCrossDomain, setNewCrossDomain] = useState('');
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [logSearch, setLogSearch] = useState('');
+  const [logActionFilter, setLogActionFilter] = useState('all');
 
   const fileInputRef = useRef(null);
   const studioRootRef = useRef(null);
@@ -408,6 +433,7 @@ export default function CookieDashboard() {
         domain: loadedDomain,
         settings: loadedSettings,
       });
+      setAuditLogs(loadLocalAuditLogs());
     } catch {
       // Ignore malformed local draft
     } finally {
@@ -705,6 +731,176 @@ export default function CookieDashboard() {
     );
   };
 
+  const handleAddServiceTemplate = (tpl) => {
+    const items = templateToInventoryItems(tpl, lang);
+    const existingKeys = new Set(
+      (settings.cookies || []).map((c) => `${c.name.toLowerCase()}::${c.provider.toLowerCase()}`)
+    );
+    const freshItems = items.filter(
+      (item) => !existingKeys.has(`${item.name.toLowerCase()}::${item.provider.toLowerCase()}`)
+    );
+    pushUndoSnapshot();
+    setSettings((prev) => {
+      const nextCookies = [...(prev.cookies || []), ...freshItems].slice(0, 30);
+      const nextCats = prev.categories.includes(tpl.category)
+        ? prev.categories
+        : [...prev.categories, tpl.category];
+      const nextBlocked = tpl.isIframeService
+        ? Array.from(new Set([...(prev.contentBlockerServices || []), tpl.id])).slice(0, 12)
+        : prev.contentBlockerServices;
+      const next = {
+        ...prev,
+        cookies: nextCookies,
+        categories: nextCats,
+        contentBlockerServices: nextBlocked,
+      };
+      persistLocalDraft(next);
+      return next;
+    });
+    displayToast(t.toasts.serviceAdded);
+  };
+
+  const handleScanWebsite = async (e) => {
+    e.preventDefault();
+    const target = (scanUrl || projectDomain || '').trim();
+    if (!target) return;
+    setScanning(true);
+    setScanError('');
+    try {
+      const res = await fetch('/api/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: target }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setScanError(data?.error || t.toasts.scanFailed);
+        setScanResult(null);
+        displayToast(data?.error || t.toasts.scanFailed, 'error');
+      } else {
+        setScanResult(data);
+        displayToast(t.toasts.scanDone);
+      }
+    } catch {
+      setScanError(t.toasts.scanFailed);
+      setScanResult(null);
+      displayToast(t.toasts.scanFailed, 'error');
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const handleImportScannedServices = () => {
+    const matchedIds = Array.isArray(scanResult?.matchedServices) ? scanResult.matchedServices : [];
+    const matchedTemplates = SERVICE_CATALOG.filter((tpl) => matchedIds.includes(tpl.id));
+    const existingKeys = new Set(
+      (settings.cookies || []).map((c) => `${c.name.toLowerCase()}::${c.provider.toLowerCase()}`)
+    );
+    const additions = [];
+    const catSet = new Set(settings.categories || ['necessary']);
+    const blockerSet = new Set(settings.contentBlockerServices || []);
+
+    matchedTemplates.forEach((tpl) => {
+      catSet.add(tpl.category);
+      if (tpl.isIframeService) blockerSet.add(tpl.id);
+      templateToInventoryItems(tpl, lang).forEach((item) => {
+        const key = `${item.name.toLowerCase()}::${item.provider.toLowerCase()}`;
+        if (!existingKeys.has(key)) {
+          existingKeys.add(key);
+          additions.push(item);
+        }
+      });
+    });
+
+    (scanResult?.httpCookies || []).forEach((cName) => {
+      const key = `${String(cName).toLowerCase()}::first-party`;
+      if (!existingKeys.has(key)) {
+        existingKeys.add(key);
+        additions.push({
+          name: String(cName).slice(0, 80),
+          provider: 'First-Party',
+          category: 'necessary',
+          duration: lang === 'de' ? 'Sitzung' : 'Session',
+          purpose: t.defaultCookiePurpose,
+        });
+      }
+    });
+
+    if (additions.length === 0) return;
+    pushUndoSnapshot();
+    setSettings((prev) => {
+      const next = {
+        ...prev,
+        cookies: [...(prev.cookies || []), ...additions].slice(0, 30),
+        categories: Array.from(catSet),
+        contentBlockerServices: Array.from(blockerSet).slice(0, 12),
+      };
+      persistLocalDraft(next);
+      return next;
+    });
+    displayToast(t.toasts.serviceAdded);
+  };
+
+  const handleBumpConsentVersion = () => {
+    const current = Number(settings.consentVersion || 1);
+    const nextVersion = current >= 9999 ? 9999 : current + 1;
+    updateField('consentVersion', nextVersion);
+    displayToast(t.toasts.versionBumped);
+  };
+
+  const handleAddCrossDomain = (e) => {
+    e.preventDefault();
+    const cleaned = newCrossDomain
+      .trim()
+      .replace(/^https?:\/\//i, '')
+      .split('/')[0]
+      .toLowerCase()
+      .slice(0, 120);
+    if (!cleaned) return;
+    const current = Array.isArray(settings.crossDomainTargets) ? settings.crossDomainTargets : [];
+    if (current.includes(cleaned) || current.length >= 10) return;
+    updateField('crossDomainTargets', [...current, cleaned]);
+    setNewCrossDomain('');
+  };
+
+  const handleRemoveCrossDomain = (idx) => {
+    const current = Array.isArray(settings.crossDomainTargets) ? settings.crossDomainTargets : [];
+    updateField(
+      'crossDomainTargets',
+      current.filter((_, i) => i !== idx)
+    );
+  };
+
+  const toggleBlockedService = (serviceId) => {
+    const current = Array.isArray(settings.contentBlockerServices)
+      ? settings.contentBlockerServices
+      : [];
+    const next = current.includes(serviceId)
+      ? current.filter((s) => s !== serviceId)
+      : [...current, serviceId].slice(0, 12);
+    updateField('contentBlockerServices', next);
+  };
+
+  const handleAuditDecision = ({ action, preferences, abVariant }) => {
+    const updated = appendLocalAuditLog({
+      visitorId: 'studio-preview',
+      action,
+      preferences,
+      abVariant: abVariant || 'A',
+      framework: settings.complianceFramework || 'gdpr',
+      consentVersion: Number(settings.consentVersion || 1),
+      country: previewLang === 'de' ? 'DE' : previewLang === 'fr' ? 'FR' : 'US',
+      lang: previewLang,
+    });
+    setAuditLogs(updated);
+  };
+
+  const handleClearLocalLogs = () => {
+    clearLocalAuditLogs();
+    setAuditLogs([]);
+    displayToast(t.toasts.logsCleared);
+  };
+
   const handleSelectProject = (project) => {
     const domainVal = project.domain || 'nordwerk.studio';
     setActiveBannerId(project.id);
@@ -892,6 +1088,14 @@ export default function CookieDashboard() {
     () => generateReactComponentExport(settings, projectDomain, editLang),
     [settings, projectDomain, editLang]
   );
+  const gtmCode = useMemo(
+    () => generateGtmTemplateExport(settings, projectDomain),
+    [settings, projectDomain]
+  );
+  const wpPluginCode = useMemo(
+    () => generateWordPressPluginExport(settings, projectDomain),
+    [settings, projectDomain]
+  );
   const jsonConfigCode = useMemo(
     () => JSON.stringify(buildExportConfig(settings, projectDomain), null, 2),
     [settings, projectDomain]
@@ -904,7 +1108,11 @@ export default function CookieDashboard() {
         ? htmlHeadSnippet
         : exportFormat === 'react'
           ? reactComponentCode
-          : jsonConfigCode;
+          : exportFormat === 'gtm'
+            ? gtmCode
+            : exportFormat === 'wordpress'
+              ? wpPluginCode
+              : jsonConfigCode;
 
   const activeExportFilename =
     exportFormat === 'standalone'
@@ -913,7 +1121,91 @@ export default function CookieDashboard() {
         ? 'pixelcoda-shield-embed.html'
         : exportFormat === 'react'
           ? 'CookieBanner.tsx'
-          : 'pixelcoda-shield-config.json';
+          : exportFormat === 'gtm'
+            ? 'pixelcoda-shield-gtm.json'
+            : exportFormat === 'wordpress'
+              ? 'pixelcoda-shield-wp.php'
+              : 'pixelcoda-shield-config.json';
+
+  const filteredCatalog = useMemo(() => {
+    const q = serviceSearch.trim().toLowerCase();
+    if (!q) return SERVICE_CATALOG;
+    return SERVICE_CATALOG.filter(
+      (tpl) =>
+        tpl.name.toLowerCase().includes(q) ||
+        tpl.provider.toLowerCase().includes(q) ||
+        tpl.category.toLowerCase().includes(q) ||
+        tpl.cookies.some((c) => c.toLowerCase().includes(q))
+    );
+  }, [serviceSearch]);
+
+  const mergedAuditLogs = useMemo(() => {
+    const backendEntries = Array.isArray(backendLogs)
+      ? backendLogs.map((row, idx) => ({
+          id: `srv_${row.id ?? idx}`,
+          visitorId: String(row.visitor_id || 'visitor'),
+          action: String(row.action || 'update'),
+          preferences: row.preferences || {
+            necessary: true,
+            performance: false,
+            functional: false,
+            advertising: false,
+          },
+          abVariant: row.ab_variant === 'B' ? 'B' : 'A',
+          framework: String(row.consent_policy || settings.complianceFramework || 'gdpr').toLowerCase(),
+          consentVersion: Number(row.consent_version || 1),
+          country: String(row.country || 'DE'),
+          lang: String(row.lang || 'en'),
+          timestamp: String(row.created_at || new Date().toISOString()),
+          source: 'backend',
+        }))
+      : [];
+    return [...auditLogs, ...backendEntries];
+  }, [auditLogs, backendLogs, settings.complianceFramework]);
+
+  const auditStats = useMemo(() => computeConsentStats(mergedAuditLogs), [mergedAuditLogs]);
+
+  const filteredAuditLogs = useMemo(() => {
+    const q = logSearch.trim().toLowerCase();
+    return mergedAuditLogs.filter((entry) => {
+      if (logActionFilter !== 'all' && entry.action !== logActionFilter) return false;
+      if (!q) return true;
+      return (
+        entry.visitorId.toLowerCase().includes(q) ||
+        entry.framework.toLowerCase().includes(q) ||
+        entry.action.toLowerCase().includes(q) ||
+        entry.country.toLowerCase().includes(q)
+      );
+    });
+  }, [mergedAuditLogs, logSearch, logActionFilter]);
+
+  const handleDownloadAuditCsv = () => {
+    const csv = exportAuditLogsCsv(filteredAuditLogs);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'pixelcoda-shield-audit-log.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    displayToast(t.toasts.csvDownloaded);
+  };
+
+  const handleDownloadAuditJson = () => {
+    const json = JSON.stringify(filteredAuditLogs, null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'pixelcoda-shield-audit-log.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    displayToast(`${t.toasts.downloaded} pixelcoda-shield-audit-log.json`);
+  };
 
   const copyExport = async () => {
     try {
@@ -959,6 +1251,36 @@ export default function CookieDashboard() {
             categories: Array.isArray(parsed.categories) ? parsed.categories : prev.categories,
             equalButtons: parsed.equalButtons ?? prev.equalButtons,
             googleConsentMode: parsed.googleConsentMode ?? prev.googleConsentMode,
+            complianceFramework: parsed.complianceFramework || prev.complianceFramework,
+            consentVersion: parsed.consentVersion ?? prev.consentVersion,
+            cookieDomain: typeof parsed.cookieDomain === 'string' ? parsed.cookieDomain : prev.cookieDomain,
+            bannerLogoUrl:
+              typeof parsed.branding?.logoUrl === 'string' ? parsed.branding.logoUrl : prev.bannerLogoUrl,
+            hideBranding: parsed.branding?.hideBranding ?? prev.hideBranding,
+            geoTargetingEnabled: parsed.geoTargeting?.enabled ?? prev.geoTargetingEnabled,
+            geoTargetingMode: parsed.geoTargeting?.mode || prev.geoTargetingMode,
+            geoEndpoint: parsed.geoTargeting?.endpoint || prev.geoEndpoint,
+            crossDomainEnabled: parsed.crossDomain?.enabled ?? prev.crossDomainEnabled,
+            crossDomainTargets: Array.isArray(parsed.crossDomain?.targets)
+              ? parsed.crossDomain.targets
+              : prev.crossDomainTargets,
+            contentBlockerEnabled: parsed.contentBlocker?.enabled ?? prev.contentBlockerEnabled,
+            contentBlockerServices: Array.isArray(parsed.contentBlocker?.services)
+              ? parsed.contentBlocker.services
+              : prev.contentBlockerServices,
+            contentBlockerTitle: parsed.contentBlocker?.title || prev.contentBlockerTitle,
+            contentBlockerText: parsed.contentBlocker?.text || prev.contentBlockerText,
+            contentBlockerButtonLabel:
+              parsed.contentBlocker?.buttonLabel || prev.contentBlockerButtonLabel,
+            abTestEnabled: parsed.abTest?.enabled ?? prev.abTestEnabled,
+            abTestName: parsed.abTest?.name || prev.abTestName,
+            abVariantBMessage: parsed.abTest?.variantB?.message || prev.abVariantBMessage,
+            abVariantBAcceptLabel:
+              parsed.abTest?.variantB?.acceptAllLabel || prev.abVariantBAcceptLabel,
+            abVariantBDenyLabel:
+              parsed.abTest?.variantB?.denyAllLabel || prev.abVariantBDenyLabel,
+            abVariantBButtonBg: parsed.abTest?.variantB?.buttonBg || prev.abVariantBButtonBg,
+            abVariantBButtonText: parsed.abTest?.variantB?.buttonText || prev.abVariantBButtonText,
             bannerBgColor: parsed.theme?.bg || prev.bannerBgColor,
             bannerTextColor: parsed.theme?.text || prev.bannerTextColor,
             buttonBgColor: parsed.theme?.buttonBg || prev.buttonBgColor,
@@ -973,6 +1295,7 @@ export default function CookieDashboard() {
             fontSize: parsed.theme?.fontSize ?? prev.fontSize,
             bannerAnimation: parsed.theme?.animation || prev.bannerAnimation,
             animationSpeed: parsed.theme?.animationSpeed || prev.animationSpeed,
+            customCss: typeof parsed.theme?.customCss === 'string' ? parsed.theme.customCss : prev.customCss,
             showFloatButton: parsed.floatButton?.enabled ?? prev.showFloatButton,
             floatButtonPosition: parsed.floatButton?.position || prev.floatButtonPosition,
             floatButtonStyle: parsed.floatButton?.style || prev.floatButtonStyle,
@@ -2025,6 +2348,220 @@ export default function CookieDashboard() {
                     </div>
                   )}
                 </AccordionSection>
+
+                {/* White-Label & Custom CSS */}
+                <AccordionSection
+                  title={t.brandingTitle}
+                  defaultOpen={false}
+                  badge={settings.hideBranding ? 'NoLabel' : undefined}
+                  headerAction={
+                    <RevertButton
+                      canRevert={canRevertFields([
+                        'bannerLogoUrl',
+                        'hideBranding',
+                        'customCss',
+                      ])}
+                      onClick={() =>
+                        revertFields(['bannerLogoUrl', 'hideBranding', 'customCss'])
+                      }
+                      label={t.brandingTitle}
+                    />
+                  }
+                >
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="bannerLogoUrl" className="text-xs font-semibold tracking-wide text-white/70">
+                        {t.logoUrlLabel}
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('bannerLogoUrl').canRevert}
+                        onClick={() => revertField('bannerLogoUrl')}
+                        label={t.logoUrlLabel}
+                      />
+                    </div>
+                    <input
+                      id="bannerLogoUrl"
+                      type="url"
+                      placeholder={t.logoUrlPlaceholder}
+                      value={settings.bannerLogoUrl || ''}
+                      onChange={(e) => updateField('bannerLogoUrl', e.target.value)}
+                      className={`${INPUT_DARK} font-mono`}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 py-1">
+                    <div>
+                      <label htmlFor="hideBrandingToggle" className="text-[13px] font-semibold text-white">
+                        {t.hideBrandingLabel}
+                      </label>
+                      <p className="text-xs text-white/60">{t.hideBrandingDesc}</p>
+                    </div>
+                    <button
+                      id="hideBrandingToggle"
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(settings.hideBranding)}
+                      onClick={() => updateField('hideBranding', !settings.hideBranding)}
+                      className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
+                        settings.hideBranding ? 'bg-[#3b82f6]' : 'bg-white/20'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
+                          settings.hideBranding ? 'translate-x-5' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="customCss" className="text-xs font-semibold tracking-wide text-white/70">
+                        {t.customCssLabel}
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('customCss').canRevert}
+                        onClick={() => revertField('customCss')}
+                        label={t.customCssLabel}
+                      />
+                    </div>
+                    <textarea
+                      id="customCss"
+                      rows={3}
+                      placeholder={t.customCssPlaceholder}
+                      value={settings.customCss || ''}
+                      onChange={(e) => updateField('customCss', e.target.value)}
+                      className={`${INPUT_DARK} font-mono text-xs`}
+                    />
+                  </div>
+                </AccordionSection>
+
+                {/* A/B Testing (Banner Variants) */}
+                <AccordionSection
+                  title={t.abTestTitle}
+                  defaultOpen={false}
+                  badge={settings.abTestEnabled ? t.badgeOn : t.badgeOff}
+                  headerAction={
+                    <RevertButton
+                      canRevert={canRevertFields([
+                        'abTestEnabled',
+                        'abTestName',
+                        'abVariantBMessage',
+                        'abVariantBAcceptLabel',
+                        'abVariantBDenyLabel',
+                        'abVariantBButtonBg',
+                        'abVariantBButtonText',
+                      ])}
+                      onClick={() =>
+                        revertFields([
+                          'abTestEnabled',
+                          'abTestName',
+                          'abVariantBMessage',
+                          'abVariantBAcceptLabel',
+                          'abVariantBDenyLabel',
+                          'abVariantBButtonBg',
+                          'abVariantBButtonText',
+                        ])
+                      }
+                      label={t.abTestTitle}
+                    />
+                  }
+                >
+                  <div className="flex items-center justify-between gap-2 py-1">
+                    <label htmlFor="abTestToggle" className="text-[13px] font-medium text-white/85">
+                      {t.abTestEnable}
+                    </label>
+                    <button
+                      id="abTestToggle"
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(settings.abTestEnabled)}
+                      onClick={() => {
+                        const nextVal = !settings.abTestEnabled;
+                        updateField('abTestEnabled', nextVal);
+                        if (!nextVal) setPreviewVariant('A');
+                      }}
+                      className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
+                        settings.abTestEnabled ? 'bg-[#3b82f6]' : 'bg-white/20'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
+                          settings.abTestEnabled ? 'translate-x-5' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {settings.abTestEnabled && (
+                    <div className="space-y-3 pt-1">
+                      <div>
+                        <label htmlFor="abTestName" className="mb-1.5 block text-xs font-semibold text-white/70">
+                          {t.abTestNameLabel}
+                        </label>
+                        <input
+                          id="abTestName"
+                          type="text"
+                          value={settings.abTestName || ''}
+                          onChange={(e) => updateField('abTestName', e.target.value)}
+                          className={INPUT_DARK}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="abVariantBMessage" className="mb-1.5 block text-xs font-semibold text-white/70">
+                          {t.abVariantBMessage}
+                        </label>
+                        <textarea
+                          id="abVariantBMessage"
+                          rows={2}
+                          value={settings.abVariantBMessage || ''}
+                          onChange={(e) => updateField('abVariantBMessage', e.target.value)}
+                          className={INPUT_DARK}
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label htmlFor="abVariantBAcceptLabel" className="mb-1 block text-xs font-semibold text-white/70">
+                            {t.abVariantBAccept}
+                          </label>
+                          <input
+                            id="abVariantBAcceptLabel"
+                            type="text"
+                            value={settings.abVariantBAcceptLabel || ''}
+                            onChange={(e) => updateField('abVariantBAcceptLabel', e.target.value)}
+                            className={INPUT_DARK}
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="abVariantBDenyLabel" className="mb-1 block text-xs font-semibold text-white/70">
+                            {t.abVariantBDeny}
+                          </label>
+                          <input
+                            id="abVariantBDenyLabel"
+                            type="text"
+                            value={settings.abVariantBDenyLabel || ''}
+                            onChange={(e) => updateField('abVariantBDenyLabel', e.target.value)}
+                            className={INPUT_DARK}
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 gap-2">
+                        <SwatchColorField
+                          id="abVariantBButtonBg"
+                          label={t.abVariantBBtnBg}
+                          value={settings.abVariantBButtonBg || '#1d4ed8'}
+                          onChange={(v) => updateField('abVariantBButtonBg', v)}
+                        />
+                        <SwatchColorField
+                          id="abVariantBButtonText"
+                          label={t.abVariantBBtnText}
+                          value={settings.abVariantBButtonText || '#ffffff'}
+                          onChange={(v) => updateField('abVariantBButtonText', v)}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </AccordionSection>
               </div>
             )}
 
@@ -2309,6 +2846,70 @@ export default function CookieDashboard() {
                     />
                   </div>
                 </div>
+
+                {/* 2-Click Content & Media Blocker Copy */}
+                <div className="space-y-3 border-t border-white/8 pt-4">
+                  <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-white/80">
+                    {t.blockerTextSection}
+                  </h2>
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="contentBlockerTitle" className="text-xs font-semibold tracking-wide text-white/70">
+                        {t.blockerTitleLabel}
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('contentBlockerTitle').canRevert}
+                        onClick={() => revertField('contentBlockerTitle')}
+                        label={t.blockerTitleLabel}
+                      />
+                    </div>
+                    <input
+                      id="contentBlockerTitle"
+                      type="text"
+                      value={settings.contentBlockerTitle || ''}
+                      onChange={(e) => updateField('contentBlockerTitle', e.target.value)}
+                      className={INPUT_DARK}
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="contentBlockerText" className="text-xs font-semibold tracking-wide text-white/70">
+                        {t.blockerDescLabel}
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('contentBlockerText').canRevert}
+                        onClick={() => revertField('contentBlockerText')}
+                        label={t.blockerDescLabel}
+                      />
+                    </div>
+                    <textarea
+                      id="contentBlockerText"
+                      rows={2}
+                      value={settings.contentBlockerText || ''}
+                      onChange={(e) => updateField('contentBlockerText', e.target.value)}
+                      className={INPUT_DARK}
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="contentBlockerButtonLabel" className="text-xs font-semibold tracking-wide text-white/70">
+                        {t.blockerBtnLabel}
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('contentBlockerButtonLabel').canRevert}
+                        onClick={() => revertField('contentBlockerButtonLabel')}
+                        label={t.blockerBtnLabel}
+                      />
+                    </div>
+                    <input
+                      id="contentBlockerButtonLabel"
+                      type="text"
+                      value={settings.contentBlockerButtonLabel || ''}
+                      onChange={(e) => updateField('contentBlockerButtonLabel', e.target.value)}
+                      className={INPUT_DARK}
+                    />
+                  </div>
+                </div>
               </div>
             )}
 
@@ -2508,6 +3109,50 @@ export default function CookieDashboard() {
                   <p className="mt-1 text-[13px] text-white/60">
                     {t.complianceSubtitle}
                   </p>
+                </div>
+
+                {/* Compliance Framework & Consent Version Bump */}
+                <div className="grid grid-cols-1 gap-3 rounded-xl border border-white/10 bg-[#0b0d12]/70 p-3.5">
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label htmlFor="complianceFramework" className="text-xs font-semibold tracking-wide text-white/70">
+                        {t.frameworkLabel}
+                      </label>
+                      <RevertButton
+                        canRevert={getFieldRevertMeta('complianceFramework').canRevert}
+                        onClick={() => revertField('complianceFramework')}
+                        label={t.frameworkLabel}
+                      />
+                    </div>
+                    <select
+                      id="complianceFramework"
+                      value={settings.complianceFramework || 'gdpr'}
+                      onChange={(e) => updateField('complianceFramework', e.target.value)}
+                      className={INPUT_DARK}
+                    >
+                      <option value="gdpr">{t.frameworks.gdpr}</option>
+                      <option value="tdddg">{t.frameworks.tdddg}</option>
+                      <option value="revdsg">{t.frameworks.revdsg}</option>
+                      <option value="ccpa">{t.frameworks.ccpa}</option>
+                      <option value="lgpd">{t.frameworks.lgpd}</option>
+                    </select>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 border-t border-white/8 pt-2.5">
+                    <div>
+                      <span className="text-xs font-semibold text-white/70">{t.consentVersionLabel}</span>
+                      <div className="font-mono text-sm font-bold text-white">
+                        v{Number(settings.consentVersion || 1)}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleBumpConsentVersion}
+                      className="min-h-[36px] rounded-full border border-[#60a5fa]/40 bg-[#3b82f6]/15 px-3.5 py-1 text-xs font-semibold text-[#93c5fd] transition-colors hover:bg-[#3b82f6]/30 hover:text-white"
+                    >
+                      {t.bumpVersionBtn}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-3">
@@ -2751,6 +3396,491 @@ export default function CookieDashboard() {
                     </button>
                   </form>
                 </div>
+
+                {/* Automatic Website Cookie & Script Scanner */}
+                <AccordionSection
+                  title={t.scannerTitle}
+                  defaultOpen={true}
+                >
+                  <p className="text-xs leading-relaxed text-white/60">{t.scannerDesc}</p>
+                  <form onSubmit={handleScanWebsite} className="flex gap-2">
+                    <input
+                      type="text"
+                      value={scanUrl}
+                      onChange={(e) => setScanUrl(e.target.value)}
+                      placeholder={projectDomain ? `https://${projectDomain}` : t.scannerPlaceholder}
+                      className={`${INPUT_DARK} font-mono`}
+                    />
+                    <button
+                      type="submit"
+                      disabled={scanning}
+                      className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-white px-4 text-xs font-bold text-[#0b0d12] transition-colors hover:bg-white/90 disabled:opacity-60"
+                    >
+                      <GlobeAltIcon className="h-4 w-4" aria-hidden="true" />
+                      <span>{scanning ? t.scanningBtn : t.scanBtn}</span>
+                    </button>
+                  </form>
+                  {scanError && (
+                    <p className="rounded-lg border border-red-400/25 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+                      {scanError}
+                    </p>
+                  )}
+                  {scanResult && (
+                    <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#0b0d12] p-3 text-xs">
+                      <div className="flex items-center justify-between font-mono text-[11px] text-white/75">
+                        <span className="truncate">{scanResult.scannedUrl}</span>
+                        <span>
+                          {scanResult.matchedServices?.length || 0} services ·{' '}
+                          {scanResult.httpCookies?.length || 0} cookies
+                        </span>
+                      </div>
+                      {(scanResult.matchedServices?.length || 0) === 0 &&
+                      (scanResult.httpCookies?.length || 0) === 0 ? (
+                        <p className="text-white/60">{t.scanEmpty}</p>
+                      ) : (
+                        <>
+                          <div className="flex flex-wrap gap-1.5">
+                            {(scanResult.matchedServices || []).map((sid) => {
+                              const tpl = SERVICE_CATALOG.find((s) => s.id === sid);
+                              return (
+                                <span
+                                  key={sid}
+                                  className="rounded-full border border-[#60a5fa]/30 bg-[#3b82f6]/15 px-2.5 py-0.5 font-mono text-[11px] text-[#93c5fd]"
+                                >
+                                  {tpl?.name || sid}
+                                </span>
+                              );
+                            })}
+                            {(scanResult.httpCookies || []).map((cn) => (
+                              <span
+                                key={cn}
+                                className="rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-0.5 font-mono text-[11px] text-white/80"
+                              >
+                                {cn}
+                              </span>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleImportScannedServices}
+                            className="min-h-[36px] w-full rounded-full bg-[#3b82f6] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2563eb]"
+                          >
+                            {t.scanImportAllBtn}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </AccordionSection>
+
+                {/* Searchable Service & Cookie Template Library */}
+                <AccordionSection
+                  title={t.catalogTitle}
+                  defaultOpen={false}
+                  badge={`${SERVICE_CATALOG.length}`}
+                >
+                  <div className="relative">
+                    <MagnifyingGlassIcon
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="text"
+                      value={serviceSearch}
+                      onChange={(e) => setServiceSearch(e.target.value)}
+                      placeholder={t.catalogSearchPlaceholder}
+                      className={`${INPUT_DARK} pl-9`}
+                    />
+                  </div>
+                  <div className="studio-scroll-dark max-h-60 space-y-1.5 overflow-y-auto pr-1">
+                    {filteredCatalog.map((tpl) => (
+                      <div
+                        key={tpl.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-white/8 bg-[#0b0d12]/80 px-3 py-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-semibold text-white">
+                            {tpl.name}
+                          </div>
+                          <div className="truncate text-[11px] text-white/55">
+                            {tpl.provider} · {t.categories[tpl.category]?.label || tpl.category}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleAddServiceTemplate(tpl)}
+                          className="shrink-0 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold text-white hover:bg-white/15"
+                        >
+                          + {t.catalogAddBtn}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </AccordionSection>
+
+                {/* 2-Click Media & iFrame Content Blocker */}
+                <AccordionSection
+                  title={t.contentBlockerToggleTitle}
+                  defaultOpen={false}
+                  badge={(settings.contentBlockerEnabled ?? true) ? t.badgeOn : t.badgeOff}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs text-white/65">{t.contentBlockerToggleDesc}</p>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={settings.contentBlockerEnabled ?? true}
+                      onClick={() =>
+                        updateField(
+                          'contentBlockerEnabled',
+                          !(settings.contentBlockerEnabled ?? true)
+                        )
+                      }
+                      className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
+                        (settings.contentBlockerEnabled ?? true) ? 'bg-[#3b82f6]' : 'bg-white/20'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
+                          (settings.contentBlockerEnabled ?? true) ? 'translate-x-5' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div>
+                    <span className="mb-2 block text-xs font-semibold text-white/70">
+                      {t.blockedServicesLabel}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {['youtube', 'vimeo', 'google-maps', 'spotify', 'calendly'].map((sid) => {
+                        const active = (settings.contentBlockerServices || []).includes(sid);
+                        const tpl = SERVICE_CATALOG.find((s) => s.id === sid);
+                        return (
+                          <button
+                            key={sid}
+                            type="button"
+                            onClick={() => toggleBlockedService(sid)}
+                            className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                              active
+                                ? 'border-[#60a5fa] bg-[#3b82f6]/20 text-white'
+                                : 'border-white/10 bg-[#0b0d12] text-white/60 hover:text-white'
+                            }`}
+                          >
+                            {tpl?.name || sid}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </AccordionSection>
+
+                {/* Geo-Targeting & Region Rules */}
+                <AccordionSection
+                  title={t.geoTitle}
+                  defaultOpen={false}
+                  badge={settings.geoTargetingEnabled ? t.badgeOn : t.badgeOff}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="geoTargetingToggle" className="text-[13px] font-medium text-white/85">
+                      {t.geoEnableLabel}
+                    </label>
+                    <button
+                      id="geoTargetingToggle"
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(settings.geoTargetingEnabled)}
+                      onClick={() => updateField('geoTargetingEnabled', !settings.geoTargetingEnabled)}
+                      className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
+                        settings.geoTargetingEnabled ? 'bg-[#3b82f6]' : 'bg-white/20'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
+                          settings.geoTargetingEnabled ? 'translate-x-5' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                  <div>
+                    <label htmlFor="geoTargetingMode" className="mb-1.5 block text-xs font-semibold text-white/70">
+                      {t.geoModeLabel}
+                    </label>
+                    <select
+                      id="geoTargetingMode"
+                      value={settings.geoTargetingMode || 'all'}
+                      onChange={(e) => updateField('geoTargetingMode', e.target.value)}
+                      className={INPUT_DARK}
+                    >
+                      <option value="all">{t.geoModes.all}</option>
+                      <option value="eu-eea-ch">{t.geoModes['eu-eea-ch']}</option>
+                      <option value="hide-non-eu">{t.geoModes['hide-non-eu']}</option>
+                      <option value="ccpa-optout">{t.geoModes['ccpa-optout']}</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="geoEndpoint" className="mb-1.5 block text-xs font-semibold text-white/70">
+                      {t.geoEndpointLabel}
+                    </label>
+                    <input
+                      id="geoEndpoint"
+                      type="text"
+                      value={settings.geoEndpoint || '/api/location'}
+                      onChange={(e) => updateField('geoEndpoint', e.target.value)}
+                      className={`${INPUT_DARK} font-mono`}
+                    />
+                  </div>
+                </AccordionSection>
+
+                {/* Subdomain & Cross-Domain Consent Transfer */}
+                <AccordionSection
+                  title={t.crossDomainTitle}
+                  defaultOpen={false}
+                  badge={settings.crossDomainEnabled ? t.badgeOn : undefined}
+                >
+                  <div>
+                    <label htmlFor="cookieDomain" className="mb-1.5 block text-xs font-semibold text-white/70">
+                      {t.cookieDomainLabel}
+                    </label>
+                    <input
+                      id="cookieDomain"
+                      type="text"
+                      placeholder={t.cookieDomainPlaceholder}
+                      value={settings.cookieDomain || ''}
+                      onChange={(e) => updateField('cookieDomain', e.target.value)}
+                      className={`${INPUT_DARK} font-mono`}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <label htmlFor="crossDomainToggle" className="text-[13px] font-medium text-white/85">
+                      {t.crossDomainEnable}
+                    </label>
+                    <button
+                      id="crossDomainToggle"
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(settings.crossDomainEnabled)}
+                      onClick={() => updateField('crossDomainEnabled', !settings.crossDomainEnabled)}
+                      className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
+                        settings.crossDomainEnabled ? 'bg-[#3b82f6]' : 'bg-white/20'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4.5 w-4.5 rounded-full bg-white transition-transform ${
+                          settings.crossDomainEnabled ? 'translate-x-5' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                  {settings.crossDomainEnabled && (
+                    <div className="space-y-2">
+                      <span className="block text-xs font-semibold text-white/70">
+                        {t.crossDomainTargetsLabel}
+                      </span>
+                      <form onSubmit={handleAddCrossDomain} className="flex gap-2">
+                        <input
+                          type="text"
+                          value={newCrossDomain}
+                          onChange={(e) => setNewCrossDomain(e.target.value)}
+                          placeholder={t.addDomainPlaceholder}
+                          className={`${INPUT_DARK} font-mono`}
+                        />
+                        <button
+                          type="submit"
+                          className="min-h-[42px] shrink-0 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 text-xs font-semibold text-white hover:bg-white/12"
+                        >
+                          {t.addDomainBtn}
+                        </button>
+                      </form>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(settings.crossDomainTargets || []).map((dom, idx) => (
+                          <span
+                            key={`${dom}-${idx}`}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0b0d12] px-2.5 py-1 font-mono text-[11px] text-white/85"
+                          >
+                            <span>{dom}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveCrossDomain(idx)}
+                              className="text-white/50 hover:text-red-300"
+                              aria-label={dom}
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </AccordionSection>
+              </div>
+            )}
+
+            {/* ANALYTICS & AUDIT LOGBOOK TAB */}
+            {activeTab === 'analytics' && (
+              <div className="space-y-4 border-t border-white/8 pt-4">
+                <div>
+                  <h1 className="font-display text-base font-bold text-white flex items-center gap-2">
+                    <ChartBarIcon className="h-4 w-4 text-[#60a5fa]" aria-hidden="true" />
+                    <span>{t.analyticsTitle}</span>
+                  </h1>
+                  <p className="mt-1 text-[13px] text-white/60">
+                    {t.analyticsSubtitle}
+                  </p>
+                </div>
+
+                {/* KPI Grid */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-xl border border-white/10 bg-[#0b0d12] p-3">
+                    <span className="text-[11px] font-medium text-white/60">{t.kpiTotal}</span>
+                    <div className="mt-1 font-mono text-xl font-bold text-white tabular-nums">
+                      {auditStats.total}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-emerald-400/20 bg-emerald-500/10 p-3">
+                    <span className="text-[11px] font-medium text-emerald-200/80">{t.kpiAcceptRate}</span>
+                    <div className="mt-1 font-mono text-xl font-bold text-emerald-300 tabular-nums">
+                      {auditStats.acceptRate}%
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-[#0b0d12] p-3">
+                    <span className="text-[11px] font-medium text-white/60">{t.kpiRejectRate}</span>
+                    <div className="mt-1 font-mono text-xl font-bold text-white tabular-nums">
+                      {auditStats.rejectRate}%
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-[#0b0d12] p-3">
+                    <span className="text-[11px] font-medium text-white/60">{t.kpiCustomRate}</span>
+                    <div className="mt-1 font-mono text-xl font-bold text-[#93c5fd] tabular-nums">
+                      {auditStats.customRate}%
+                    </div>
+                  </div>
+                </div>
+
+                {/* A/B Conversion Comparison */}
+                {(settings.abTestEnabled || auditStats.ab.bCount > 0) && (
+                  <div className="rounded-xl border border-white/10 bg-[#0b0d12] p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between text-xs font-bold uppercase tracking-[0.1em] text-white/80">
+                      <span>{t.abResultsTitle}</span>
+                      <span className="font-mono text-[11px] text-[#93c5fd]">
+                        {settings.abTestName || 'A/B'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-lg border border-white/8 bg-white/[0.03] p-2.5">
+                        <div className="text-white/60">{t.previewVariantALabel} ({auditStats.ab.aCount})</div>
+                        <div className="mt-0.5 font-mono text-base font-bold text-white">
+                          {auditStats.ab.aAcceptRate}%
+                        </div>
+                      </div>
+                      <div className="rounded-lg border border-[#60a5fa]/30 bg-[#3b82f6]/10 p-2.5">
+                        <div className="text-[#93c5fd]">{t.previewVariantBLabel} ({auditStats.ab.bCount})</div>
+                        <div className="mt-0.5 font-mono text-base font-bold text-white">
+                          {auditStats.ab.bAcceptRate}%
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Audit Logbook Controls */}
+                <div className="space-y-2.5 border-t border-white/8 pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-[0.12em] text-white/75">
+                      {t.logsTitle} ({filteredAuditLogs.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleClearLocalLogs}
+                      className="text-xs font-semibold text-white/55 hover:text-red-300"
+                    >
+                      {t.clearLogsBtn}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-[1fr_auto] gap-2">
+                    <input
+                      type="text"
+                      value={logSearch}
+                      onChange={(e) => setLogSearch(e.target.value)}
+                      placeholder={t.searchLogsPlaceholder}
+                      className={INPUT_DARK}
+                    />
+                    <select
+                      value={logActionFilter}
+                      onChange={(e) => setLogActionFilter(e.target.value)}
+                      className={INPUT_DARK}
+                    >
+                      <option value="all">{t.allActionsFilter}</option>
+                      <option value="accept_all">accept_all</option>
+                      <option value="deny">deny</option>
+                      <option value="update">update</option>
+                    </select>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleDownloadAuditCsv}
+                      disabled={filteredAuditLogs.length === 0}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-bold text-[#0b0d12] hover:bg-white/90 disabled:opacity-40"
+                    >
+                      <ArrowDownTrayIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t.exportCsvBtn}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDownloadAuditJson}
+                      disabled={filteredAuditLogs.length === 0}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-40"
+                    >
+                      <span>{t.exportJsonBtn}</span>
+                    </button>
+                    {settings.backendApiKey && (
+                      <button
+                        type="button"
+                        onClick={handleLoadBackendLogs}
+                        disabled={backendLogsLoading}
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#60a5fa]/35 bg-[#3b82f6]/15 px-3.5 text-xs font-semibold text-[#93c5fd] hover:bg-[#3b82f6]/30"
+                      >
+                        <span>{backendLogsLoading ? t.backend.loadingLogsBtn : t.loadBackendLogsBtn}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {filteredAuditLogs.length === 0 ? (
+                    <p className="rounded-xl border border-white/10 bg-[#0b0d12] p-3.5 text-xs leading-relaxed text-white/60">
+                      {t.logsEmpty}
+                    </p>
+                  ) : (
+                    <div className="studio-scroll-dark max-h-72 space-y-1.5 overflow-y-auto pr-1">
+                      {filteredAuditLogs.slice(0, 50).map((entry) => (
+                        <div
+                          key={entry.id}
+                          className="rounded-xl border border-white/8 bg-[#0b0d12] px-3 py-2 text-xs"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono font-semibold text-white">
+                              {entry.action}
+                            </span>
+                            <div className="flex items-center gap-1.5 font-mono text-[11px]">
+                              <span className="rounded bg-white/10 px-1.5 py-0.5 text-white/80">
+                                {entry.abVariant}
+                              </span>
+                              <span className="rounded bg-[#3b82f6]/20 px-1.5 py-0.5 uppercase text-[#93c5fd]">
+                                {entry.framework} v{entry.consentVersion}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-white/50">
+                            <span className="truncate">{entry.visitorId} · {entry.country}</span>
+                            <span>{new Date(entry.timestamp).toLocaleTimeString()}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -2775,6 +3905,8 @@ export default function CookieDashboard() {
                     { id: 'standalone', label: t.exportFormats.standalone },
                     { id: 'html', label: t.exportFormats.html },
                     { id: 'react', label: t.exportFormats.react },
+                    { id: 'gtm', label: t.exportFormats.gtm },
+                    { id: 'wordpress', label: t.exportFormats.wordpress },
                     { id: 'json', label: t.exportFormats.json },
                   ].map((fmt) => (
                     <button
@@ -3024,7 +4156,31 @@ export default function CookieDashboard() {
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {settings.abTestEnabled && (
+                <div
+                  role="group"
+                  aria-label={t.abTestTitle}
+                  className="inline-flex items-center rounded-full border border-[#60a5fa]/35 bg-[#131722]/90 p-1 backdrop-blur-md"
+                >
+                  {['A', 'B'].map((variant) => (
+                    <button
+                      key={variant}
+                      type="button"
+                      onClick={() => setPreviewVariant(variant)}
+                      aria-pressed={previewVariant === variant}
+                      className={`min-h-[34px] rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                        previewVariant === variant
+                          ? 'bg-[#3b82f6] text-white'
+                          : 'text-white/65 hover:text-white'
+                      }`}
+                    >
+                      {variant === 'A' ? t.previewVariantALabel : t.previewVariantBLabel}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <div
                 role="group"
                 aria-label={t.previewLangAria}
@@ -3094,6 +4250,8 @@ export default function CookieDashboard() {
               animationKey={animationKey}
               bannerDismissed={bannerDismissed}
               onBannerDismissedChange={setBannerDismissed}
+              previewVariant={previewVariant}
+              onAuditDecision={handleAuditDecision}
             />
           </div>
 

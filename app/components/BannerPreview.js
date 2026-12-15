@@ -37,6 +37,8 @@ export default function BannerPreview({
   animationKey = 0,
   bannerDismissed: controlledDismissed,
   onBannerDismissedChange,
+  previewVariant = 'A',
+  onAuditDecision = undefined,
 }) {
   const [activeTab, setActiveTab] = useState('settings');
   const [langMenuOpen, setLangMenuOpen] = useState(false);
@@ -109,8 +111,11 @@ export default function BannerPreview({
 
   const bannerBg = settings.bannerBgColor || '#ffffff';
   const bannerText = settings.bannerTextColor || '#111827';
-  const buttonBg = settings.buttonBgColor || '#0f1115';
-  const buttonText = settings.buttonTextColor || '#ffffff';
+  const baseButtonBg = settings.buttonBgColor || '#0f1115';
+  const baseButtonText = settings.buttonTextColor || '#ffffff';
+  const isVariantB = Boolean(settings.abTestEnabled) && previewVariant === 'B';
+  const buttonBg = isVariantB && settings.abVariantBButtonBg ? settings.abVariantBButtonBg : baseButtonBg;
+  const buttonText = isVariantB && settings.abVariantBButtonText ? settings.abVariantBButtonText : baseButtonText;
   const linkColor = settings.linkColor || '#1d4ed8';
   const activeColor = settings.activeColor || '#1d4ed8';
   const radius = `${settings.buttonBorderRadius ?? 6}px`;
@@ -119,6 +124,19 @@ export default function BannerPreview({
   const fontSize = `${settings.fontSize || 14}px`;
   const animationClass = `cs-anim-${settings.bannerAnimation || 'fade'}`;
   const animationDuration = SPEED_MS[settings.animationSpeed || 'normal'] || '320ms';
+  const safeLogoUrl =
+    typeof settings.bannerLogoUrl === 'string' &&
+    (settings.bannerLogoUrl.startsWith('/') || /^https?:\/\//i.test(settings.bannerLogoUrl))
+      ? settings.bannerLogoUrl
+      : '';
+  const sanitizedCustomCss =
+    typeof settings.customCss === 'string'
+      ? settings.customCss
+          .replace(/<\/style/gi, '')
+          .replace(/<script/gi, '')
+          .replace(/expression\s*\(/gi, '')
+          .replace(/javascript\s*:/gi, '')
+      : '';
 
   const layout = settings.bannerLayout || (settings.bannerStyle === 'full' ? 'bar' : 'modal');
 
@@ -240,10 +258,15 @@ export default function BannerPreview({
           },
         ];
 
-  const handleSimulatedDecision = (choices) => {
+  const handleSimulatedDecision = (choices, action = 'update') => {
     if (choices) {
       setCookieChoices(choices);
     }
+    onAuditDecision?.({
+      action,
+      preferences: choices || cookieChoices,
+      abVariant: isVariantB ? 'B' : 'A',
+    });
     setDismissed(true);
   };
 
@@ -383,17 +406,17 @@ export default function BannerPreview({
             </div>
           </div>
 
-          {/* Consent Saved Helper Overlay when Banner Dismissed */}
+          {/* Consent Saved & 2-Click Content Blocker Overlay when Banner Dismissed */}
           {isDismissed && (
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-[#090b10]/10 p-6 text-center backdrop-blur-[1px]">
-              <div className="pointer-events-auto max-w-sm rounded-2xl border border-[#0f1115]/12 bg-white/95 p-6 shadow-2xl backdrop-blur-md">
-                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#047857]">
-                  {uiPreview.consentSavedEyebrow}
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#090b10]/10 p-6 text-center backdrop-blur-[1px]">
+              <div className="pointer-events-auto max-w-sm rounded-2xl border border-[#0f1115]/12 bg-white/95 p-5 shadow-2xl backdrop-blur-md">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#047857]">
+                  {uiPreview.consentSavedEyebrow} · {String(settings.complianceFramework || 'gdpr').toUpperCase()} v{settings.consentVersion || 1}
                 </p>
-                <h4 className="mt-2 font-display text-base font-bold text-[#0f1115]">
+                <h4 className="mt-1.5 font-display text-base font-bold text-[#0f1115]">
                   {uiPreview.minimizedTitle[currentLang] || uiPreview.minimizedTitle.en}
                 </h4>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-[#4b5563]">
+                <p className="mt-1 text-[13px] leading-relaxed text-[#4b5563]">
                   {showFloatButton
                     ? uiPreview.minimizedFloatOn[currentLang] || uiPreview.minimizedFloatOn.en
                     : uiPreview.minimizedFloatOff[currentLang] || uiPreview.minimizedFloatOff.en}
@@ -401,11 +424,52 @@ export default function BannerPreview({
                 <button
                   type="button"
                   onClick={() => setDismissed(false)}
-                  className="mt-4 inline-flex min-h-[40px] items-center rounded-full bg-[#0f1115] px-5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#1f2937]"
+                  className="mt-3 inline-flex min-h-[38px] items-center rounded-full bg-[#0f1115] px-5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#1f2937]"
                 >
                   {uiPreview.reopenBanner[currentLang] || uiPreview.reopenBanner.en}
                 </button>
               </div>
+
+              {settings.contentBlockerEnabled !== false && (
+                <div className="pointer-events-auto w-full max-w-sm rounded-2xl border border-[#0f1115]/14 bg-white/95 p-4 text-center shadow-xl">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-[#4b5563]">
+                    <span>2-Click Media Blocker</span>
+                    <span className={cookieChoices.functional ? 'text-[#047857] font-semibold' : 'text-[#b45309] font-semibold'}>
+                      {cookieChoices.functional ? 'UNBLOCKED (YouTube)' : 'BLOCKED (YouTube)'}
+                    </span>
+                  </div>
+                  {!cookieChoices.functional ? (
+                    <div className="mt-2">
+                      <p className="text-xs font-bold text-[#0f1115]">
+                        {settings.contentBlockerTitle || 'External media blocked for your privacy'}
+                      </p>
+                      <p className="mt-1 text-[11px] text-[#4b5563]">
+                        {settings.contentBlockerText || 'Loading this embedded content transfers data to third-party servers.'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = { ...cookieChoices, functional: true };
+                          setCookieChoices(next);
+                          onAuditDecision?.({
+                            action: 'update',
+                            preferences: next,
+                            abVariant: isVariantB ? 'B' : 'A',
+                          });
+                        }}
+                        className="mt-2.5 inline-flex min-h-[34px] items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold"
+                        style={{ backgroundColor: buttonBg, color: buttonText, borderRadius: radius }}
+                      >
+                        {settings.contentBlockerButtonLabel || 'Load Content & Consent'}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="mt-2 rounded-lg bg-[#0f1115] px-3 py-3 text-xs text-white/90">
+                      ▶ Embedded Player Active (Functional Consent Granted)
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -457,12 +521,15 @@ export default function BannerPreview({
               }}
             >
               {/* Live Accessible Cookie Banner */}
+              {sanitizedCustomCss && (
+                <style dangerouslySetInnerHTML={{ __html: `.cs-preview-banner-scope { } ${sanitizedCustomCss}` }} />
+              )}
               <div
-                key={`${animationKey}-${showDetailedView ? 'detail' : 'compact'}-${settings.bannerAnimation}-${layout}`}
+                key={`${animationKey}-${showDetailedView ? 'detail' : 'compact'}-${settings.bannerAnimation}-${layout}-${isVariantB ? 'B' : 'A'}`}
                 role="dialog"
                 aria-modal={showDetailedView || layout === 'modal' ? 'true' : 'false'}
                 aria-labelledby="preview-banner-title"
-                className={`${bannerWidthClass} ${animationClass} ${borderStyleClass} overflow-hidden rounded-xl`}
+                className={`cs-preview-banner-scope cs-dialog ${bannerWidthClass} ${animationClass} ${borderStyleClass} overflow-hidden rounded-xl`}
                 style={{
                   backgroundColor: bannerBg,
                   color: bannerText,
@@ -518,9 +585,22 @@ export default function BannerPreview({
                   </div>
 
                   <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                    {safeLogoUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={safeLogoUrl}
+                        alt="Brand logo"
+                        className="h-6 w-auto max-w-[110px] object-contain"
+                      />
+                    )}
                     <span className="truncate text-[11px] font-medium underline underline-offset-2" style={{ color: linkColor }}>
                       {t('privacyTerms', 'Privacy Policy · Imprint')}
                     </span>
+                    {!settings.hideBranding && (
+                      <span className="hidden sm:inline font-mono text-[10px] opacity-55">
+                        Shield v{settings.consentVersion || 1}
+                      </span>
+                    )}
                     {showDetailedView && (
                       <button
                         type="button"
@@ -538,15 +618,24 @@ export default function BannerPreview({
                 {!showDetailedView ? (
                   /* COMPACT BANNER VIEW */
                   <div className="p-4 sm:p-5">
-                    <h3
-                      id="preview-banner-title"
-                      className="text-[1.05em] font-bold tracking-tight sm:text-[1.08em]"
-                      style={{ color: bannerText }}
-                    >
-                      {t('weUseCookies', currentLang === 'de' ? 'Ihre Privatsphäre-Einstellungen' : 'Your Privacy Preferences')}
-                    </h3>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3
+                        id="preview-banner-title"
+                        className="text-[1.05em] font-bold tracking-tight sm:text-[1.08em]"
+                        style={{ color: bannerText }}
+                      >
+                        {t('weUseCookies', currentLang === 'de' ? 'Ihre Privatsphäre-Einstellungen' : 'Your Privacy Preferences')}
+                      </h3>
+                      {isVariantB && (
+                        <span className="rounded-full bg-black/10 px-2 py-0.5 font-mono text-[10px] font-bold">
+                          A/B: B
+                        </span>
+                      )}
+                    </div>
                     <p className="mt-2 text-[0.9em] leading-relaxed opacity-90 sm:text-[0.92em]" style={{ color: bannerText }}>
-                      {t('bannerMessage', 'We use cookies to enhance your experience.')}
+                      {isVariantB && settings.abVariantBMessage
+                        ? settings.abVariantBMessage
+                        : t('bannerMessage', 'We use cookies to enhance your experience.')}
                     </p>
 
                     {/* Category Switches */}
@@ -616,12 +705,15 @@ export default function BannerPreview({
                       <button
                         type="button"
                         onClick={() =>
-                          handleSimulatedDecision({
-                            necessary: true,
-                            performance: false,
-                            functional: false,
-                            advertising: false,
-                          })
+                          handleSimulatedDecision(
+                            {
+                              necessary: true,
+                              performance: false,
+                              functional: false,
+                              advertising: false,
+                            },
+                            'deny'
+                          )
                         }
                         className="min-h-[42px] flex-1 px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap"
                         style={{
@@ -630,17 +722,22 @@ export default function BannerPreview({
                           borderRadius: radius,
                         }}
                       >
-                        {t('denyAllLabel', t('reject', 'Reject All'))}
+                        {isVariantB && settings.abVariantBDenyLabel
+                          ? settings.abVariantBDenyLabel
+                          : t('denyAllLabel', t('reject', 'Reject All'))}
                       </button>
                       <button
                         type="button"
                         onClick={() =>
-                          handleSimulatedDecision({
-                            necessary: true,
-                            performance: true,
-                            functional: true,
-                            advertising: true,
-                          })
+                          handleSimulatedDecision(
+                            {
+                              necessary: true,
+                              performance: true,
+                              functional: true,
+                              advertising: true,
+                            },
+                            'accept_all'
+                          )
                         }
                         className="min-h-[42px] flex-1 px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap"
                         style={{
@@ -649,7 +746,9 @@ export default function BannerPreview({
                           borderRadius: radius,
                         }}
                       >
-                        {t('acceptAllLabel', t('acceptAll', 'Accept All'))}
+                        {isVariantB && settings.abVariantBAcceptLabel
+                          ? settings.abVariantBAcceptLabel
+                          : t('acceptAllLabel', t('acceptAll', 'Accept All'))}
                       </button>
                     </div>
                   </div>
@@ -860,7 +959,7 @@ export default function BannerPreview({
                     <div className="flex flex-wrap items-center justify-end gap-2 border-t border-black/10 px-4 py-3 sm:px-5 sm:py-3.5">
                       <button
                         type="button"
-                        onClick={() => handleSimulatedDecision(cookieChoices)}
+                        onClick={() => handleSimulatedDecision(cookieChoices, 'update')}
                         className="min-h-[40px] border border-black/20 px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-80 whitespace-nowrap"
                         style={{ color: bannerText, borderRadius: radius }}
                       >
@@ -869,12 +968,15 @@ export default function BannerPreview({
                       <button
                         type="button"
                         onClick={() =>
-                          handleSimulatedDecision({
-                            necessary: true,
-                            performance: true,
-                            functional: true,
-                            advertising: true,
-                          })
+                          handleSimulatedDecision(
+                            {
+                              necessary: true,
+                              performance: true,
+                              functional: true,
+                              advertising: true,
+                            },
+                            'accept_all'
+                          )
                         }
                         className="min-h-[40px] px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap"
                         style={{
@@ -883,7 +985,9 @@ export default function BannerPreview({
                           borderRadius: radius,
                         }}
                       >
-                        {t('acceptAllLabel', 'Accept All')}
+                        {isVariantB && settings.abVariantBAcceptLabel
+                          ? settings.abVariantBAcceptLabel
+                          : t('acceptAllLabel', 'Accept All')}
                       </button>
                     </div>
                   </div>

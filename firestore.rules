@@ -79,7 +79,15 @@ service cloud.firestore {
           'cookiesTabLabel', 'policyTabLabel', 'myDataTabLabel', 'cookiePolicyText',
           'cookieDescriptionText', 'cookies', 'translations', 'privacyUrl', 'imprintUrl',
           'showFloatButton', 'floatButtonPosition', 'floatButtonStyle', 'floatButtonLabel',
-          'backendSyncEnabled', 'backendApiKey', 'backendEndpoint'
+          'backendSyncEnabled', 'backendApiKey', 'backendEndpoint',
+          'bannerLogoUrl', 'hideBranding', 'customCss',
+          'complianceFramework', 'consentVersion',
+          'geoTargetingEnabled', 'geoTargetingMode', 'geoEndpoint',
+          'cookieDomain', 'crossDomainEnabled', 'crossDomainTargets',
+          'contentBlockerEnabled', 'contentBlockerServices', 'contentBlockerTitle',
+          'contentBlockerText', 'contentBlockerButtonLabel',
+          'abTestEnabled', 'abTestName', 'abVariantBMessage', 'abVariantBAcceptLabel',
+          'abVariantBDenyLabel', 'abVariantBButtonBg', 'abVariantBButtonText'
         ])
         && (!('bannerMessage' in s) || (s.bannerMessage is string && s.bannerMessage.size() <= 2000))
         && (!('acceptAllLabel' in s) || (s.acceptAllLabel is string && s.acceptAllLabel.size() <= 100))
@@ -124,7 +132,30 @@ service cloud.firestore {
         && (!('privacyUrl' in s) || (s.privacyUrl is string && s.privacyUrl.size() <= 500))
         && (!('imprintUrl' in s) || (s.imprintUrl is string && s.imprintUrl.size() <= 500))
         && (!('cookies' in s) || (s.cookies is list && s.cookies.size() <= 30))
-        && (!('translations' in s) || (s.translations is map && s.translations.keys().hasOnly(['de', 'en', 'fr'])));
+        && (!('translations' in s) || (s.translations is map && s.translations.keys().hasOnly(['de', 'en', 'fr'])))
+        && (!('bannerLogoUrl' in s) || (s.bannerLogoUrl is string && s.bannerLogoUrl.size() <= 500))
+        && (!('hideBranding' in s) || s.hideBranding is bool)
+        && (!('customCss' in s) || (s.customCss is string && s.customCss.size() <= 4000))
+        && (!('complianceFramework' in s) || (s.complianceFramework is string && s.complianceFramework.size() <= 24))
+        && (!('consentVersion' in s) || (s.consentVersion is int && s.consentVersion >= 1 && s.consentVersion <= 9999))
+        && (!('geoTargetingEnabled' in s) || s.geoTargetingEnabled is bool)
+        && (!('geoTargetingMode' in s) || (s.geoTargetingMode is string && s.geoTargetingMode.size() <= 32))
+        && (!('geoEndpoint' in s) || (s.geoEndpoint is string && s.geoEndpoint.size() <= 300))
+        && (!('cookieDomain' in s) || (s.cookieDomain is string && s.cookieDomain.size() <= 253))
+        && (!('crossDomainEnabled' in s) || s.crossDomainEnabled is bool)
+        && (!('crossDomainTargets' in s) || (s.crossDomainTargets is list && s.crossDomainTargets.size() <= 10 && (s.crossDomainTargets.size() == 0 || s.crossDomainTargets[0] is string)))
+        && (!('contentBlockerEnabled' in s) || s.contentBlockerEnabled is bool)
+        && (!('contentBlockerServices' in s) || (s.contentBlockerServices is list && s.contentBlockerServices.size() <= 12 && (s.contentBlockerServices.size() == 0 || s.contentBlockerServices[0] is string)))
+        && (!('contentBlockerTitle' in s) || (s.contentBlockerTitle is string && s.contentBlockerTitle.size() <= 140))
+        && (!('contentBlockerText' in s) || (s.contentBlockerText is string && s.contentBlockerText.size() <= 400))
+        && (!('contentBlockerButtonLabel' in s) || (s.contentBlockerButtonLabel is string && s.contentBlockerButtonLabel.size() <= 80))
+        && (!('abTestEnabled' in s) || s.abTestEnabled is bool)
+        && (!('abTestName' in s) || (s.abTestName is string && s.abTestName.size() <= 80))
+        && (!('abVariantBMessage' in s) || (s.abVariantBMessage is string && s.abVariantBMessage.size() <= 2000))
+        && (!('abVariantBAcceptLabel' in s) || (s.abVariantBAcceptLabel is string && s.abVariantBAcceptLabel.size() <= 100))
+        && (!('abVariantBDenyLabel' in s) || (s.abVariantBDenyLabel is string && s.abVariantBDenyLabel.size() <= 100))
+        && (!('abVariantBButtonBg' in s) || (s.abVariantBButtonBg is string && s.abVariantBButtonBg.size() <= 32))
+        && (!('abVariantBButtonText' in s) || (s.abVariantBButtonText is string && s.abVariantBButtonText.size() <= 32));
     }
 
     // Banner Document Validation

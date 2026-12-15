@@ -1,4 +1,5 @@
 import type { BannerSettings } from './bannerService';
+import { sanitizeCustomCss, sanitizeSafeUrl } from './bannerService';
 
 function escapeJsString(str: string): string {
   return JSON.stringify(str);
@@ -6,8 +7,11 @@ function escapeJsString(str: string): string {
 
 export function buildExportConfig(settings: BannerSettings, domain: string) {
   return {
-    version: '2.1.0',
+    version: '2.2.0',
     domain: domain || 'example.com',
+    complianceFramework: settings.complianceFramework || 'gdpr',
+    consentVersion: Number(settings.consentVersion || 1),
+    cookieDomain: (settings.cookieDomain || '').trim(),
     layout: settings.bannerLayout,
     position: settings.bannerPosition,
     style: settings.bannerStyle,
@@ -16,8 +20,43 @@ export function buildExportConfig(settings: BannerSettings, domain: string) {
     categories: settings.categories,
     equalButtons: settings.equalButtons,
     googleConsentMode: settings.googleConsentMode,
-    privacyUrl: settings.privacyUrl,
-    imprintUrl: settings.imprintUrl,
+    privacyUrl: sanitizeSafeUrl(settings.privacyUrl, '/datenschutz'),
+    imprintUrl: sanitizeSafeUrl(settings.imprintUrl, '/impressum'),
+    branding: {
+      logoUrl: sanitizeSafeUrl(settings.bannerLogoUrl, ''),
+      hideBranding: Boolean(settings.hideBranding),
+    },
+    geoTargeting: {
+      enabled: Boolean(settings.geoTargetingEnabled),
+      mode: settings.geoTargetingMode || 'all',
+      endpoint: (settings.geoEndpoint || '/api/location').replace(/\/+$/, ''),
+    },
+    crossDomain: {
+      enabled: Boolean(settings.crossDomainEnabled),
+      targets: Array.isArray(settings.crossDomainTargets) ? settings.crossDomainTargets : [],
+    },
+    contentBlocker: {
+      enabled: settings.contentBlockerEnabled !== undefined ? Boolean(settings.contentBlockerEnabled) : true,
+      services: Array.isArray(settings.contentBlockerServices)
+        ? settings.contentBlockerServices
+        : ['youtube', 'vimeo', 'google-maps', 'spotify'],
+      title: settings.contentBlockerTitle || 'External media blocked for your privacy',
+      text:
+        settings.contentBlockerText ||
+        'Loading this embedded content transfers data to third-party servers.',
+      buttonLabel: settings.contentBlockerButtonLabel || 'Load Content & Consent',
+    },
+    abTest: {
+      enabled: Boolean(settings.abTestEnabled),
+      name: settings.abTestName || 'Headline & CTA Contrast Test',
+      variantB: {
+        message: settings.abVariantBMessage || settings.bannerMessage,
+        acceptAllLabel: settings.abVariantBAcceptLabel || settings.acceptAllLabel,
+        denyAllLabel: settings.abVariantBDenyLabel || settings.denyAllLabel,
+        buttonBg: settings.abVariantBButtonBg || settings.buttonBgColor,
+        buttonText: settings.abVariantBButtonText || settings.buttonTextColor,
+      },
+    },
     floatButton: {
       enabled: settings.showFloatButton !== undefined ? Boolean(settings.showFloatButton) : true,
       position: settings.floatButtonPosition || 'bottom-left',
@@ -44,6 +83,7 @@ export function buildExportConfig(settings: BannerSettings, domain: string) {
       fontSize: Number(settings.fontSize),
       animation: settings.bannerAnimation,
       animationSpeed: settings.animationSpeed,
+      customCss: sanitizeCustomCss(settings.customCss),
     },
     cookies: settings.cookies,
     translations: settings.translations,
@@ -61,14 +101,15 @@ export function buildExportConfig(settings: BannerSettings, domain: string) {
 
 /**
  * Generates a 100% self-contained, zero-dependency, BITV 2.0 / WCAG 2.1 AA+ compliant
- * JavaScript module using Shadow DOM + ARIA dialog + Floating Reopen Button + Consent Mode v2.
+ * JavaScript module with Shadow DOM, 2-Click Content Blocker, Geo-Targeting,
+ * Consent Versioning, Subdomain/Cross-Domain Transfer, A/B Testing, and Consent Mode v2.
  */
 export function generateStandaloneScript(settings: BannerSettings, domain: string): string {
   const cfgJson = JSON.stringify(buildExportConfig(settings, domain));
   return `/*!
- * PixelCoda Shield Standalone Runtime v2.1 (BITV 2.0 / WCAG 2.1 AA / GDPR / TDDDG)
+ * PixelCoda Shield Standalone Runtime v2.2 (BITV 2.0 / WCAG 2.1 AA / GDPR / TDDDG / revDSG / CCPA)
  * Author: Casian Blanaru (PixelCoda Shield)
- * Zero external dependencies · Shadow DOM isolated · Non-render-blocking · Floating Reopen Button
+ * Zero external dependencies · Shadow DOM · 2-Click Content Blocker · Geo-Targeting · A/B Testing
  */
 (function () {
   'use strict';
@@ -77,13 +118,67 @@ export function generateStandaloneScript(settings: BannerSettings, domain: strin
 
   var CONFIG = ${cfgJson};
   var STORAGE_KEY = 'pixelcoda_shield_consent_v2';
+  var AB_KEY = 'pixelcoda_shield_ab_variant';
+  var EU_EEA_CH = ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','CH','GB'];
+
+  function esc(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function safeUrl(url, fallback) {
+    var s = String(url || '').trim();
+    if (!s) return fallback || '';
+    if (s.charAt(0) === '/') return s;
+    if (/^https?:\\/\\//i.test(s)) return s;
+    return fallback || '';
+  }
+
+  function getAbVariant() {
+    if (!CONFIG.abTest || !CONFIG.abTest.enabled) return 'A';
+    try {
+      var saved = localStorage.getItem(AB_KEY);
+      if (saved === 'A' || saved === 'B') return saved;
+      var assigned = Math.random() < 0.5 ? 'A' : 'B';
+      localStorage.setItem(AB_KEY, assigned);
+      return assigned;
+    } catch (e) {
+      return 'A';
+    }
+  }
+
+  var ACTIVE_VARIANT = getAbVariant();
+
+  function importCrossDomainConsent() {
+    if (!CONFIG.crossDomain || !CONFIG.crossDomain.enabled) return null;
+    try {
+      var hash = window.location.hash || '';
+      var match = hash.match(/cs_consent=([^&]+)/);
+      if (!match) return null;
+      var decoded = JSON.parse(decodeURIComponent(match[1]));
+      if (decoded && decoded.consentVersion === CONFIG.consentVersion && (!decoded.expiresAt || Date.now() < decoded.expiresAt)) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(decoded));
+        return decoded;
+      }
+    } catch (e) {}
+    return null;
+  }
 
   function getSavedConsent() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return null;
+      if (!raw) return importCrossDomainConsent();
       var parsed = JSON.parse(raw);
-      if (parsed && parsed.expiresAt && Date.now() > parsed.expiresAt) {
+      if (!parsed) return null;
+      if (parsed.expiresAt && Date.now() > parsed.expiresAt) {
+        localStorage.removeItem(STORAGE_KEY);
+        return null;
+      }
+      if (Number(parsed.consentVersion || 1) !== Number(CONFIG.consentVersion || 1)) {
         localStorage.removeItem(STORAGE_KEY);
         return null;
       }
@@ -120,6 +215,46 @@ export function generateStandaloneScript(settings: BannerSettings, domain: strin
     }
   }
 
+  function processContentBlockers(choices) {
+    var cb = CONFIG.contentBlocker || {};
+    if (cb.enabled === false) return;
+    var iframes = document.querySelectorAll('iframe[data-cookiecategory][data-src]');
+    for (var i = 0; i < iframes.length; i++) {
+      var frame = iframes[i];
+      var cat = frame.getAttribute('data-cookiecategory') || 'functional';
+      var targetSrc = safeUrl(frame.getAttribute('data-src'), '');
+      if (!targetSrc) continue;
+      if (cat === 'necessary' || (choices && choices[cat])) {
+        if (!frame.src) frame.src = targetSrc;
+        frame.style.display = '';
+        var ph = frame.previousElementSibling;
+        if (ph && ph.classList && ph.classList.contains('cs-embed-placeholder')) {
+          ph.remove();
+        }
+      } else if (!frame.previousElementSibling || !frame.previousElementSibling.classList.contains('cs-embed-placeholder')) {
+        frame.style.display = 'none';
+        var box = document.createElement('div');
+        box.className = 'cs-embed-placeholder';
+        var th = CONFIG.theme || {};
+        box.style.cssText = 'border:1px solid rgba(15,17,21,0.16);border-radius:' + (th.radius || 8) + 'px;padding:24px;text-align:center;background:' + (th.bg || '#ffffff') + ';color:' + (th.text || '#111827') + ';font-family:' + (th.fontFamily || 'system-ui,sans-serif') + ';margin:12px 0;';
+        var serviceLabel = frame.getAttribute('data-service') || 'External Media';
+        box.innerHTML =
+          '<p style="margin:0 0 6px;font-weight:700;font-size:15px;">' + esc(cb.title || 'External media blocked') + ' (' + esc(serviceLabel) + ')</p>' +
+          '<p style="margin:0 0 14px;font-size:13px;opacity:0.8;">' + esc(cb.text || '') + '</p>' +
+          '<button type="button" class="cs-unblock-btn" style="min-height:42px;padding:8px 16px;border-radius:' + (th.radius || 6) + 'px;border:0;background:' + (th.buttonBg || '#0f1115') + ';color:' + (th.buttonText || '#ffffff') + ';font-weight:600;font-size:13px;cursor:pointer;">' + esc(cb.buttonLabel || 'Load Content & Consent') + '</button>';
+        frame.parentNode && frame.parentNode.insertBefore(box, frame);
+        (function (categoryName, buttonEl) {
+          buttonEl.addEventListener('click', function () {
+            var next = Object.assign({}, currentChoices);
+            next[categoryName] = true;
+            currentChoices = next;
+            saveConsent(next, 'update');
+          });
+        })(cat, box.querySelector('.cs-unblock-btn'));
+      }
+    }
+  }
+
   function getVisitorId() {
     try {
       var vid = localStorage.getItem('pixelcoda_shield_visitor_id');
@@ -135,7 +270,7 @@ export function generateStandaloneScript(settings: BannerSettings, domain: strin
   function syncBackendConsent(payload, actionName) {
     var b = CONFIG.backend;
     if (!b || !b.enabled || !b.apiKey) return;
-    var base = (b.endpoint || '/api').replace(/\/+$/, '');
+    var base = (b.endpoint || '/api').replace(/\\/+$/, '');
     try {
       fetch(base + '/prod/consent', {
         method: 'POST',
@@ -150,8 +285,10 @@ export function generateStandaloneScript(settings: BannerSettings, domain: strin
             advertising: !!payload.advertising
           },
           action: actionName || 'update',
-          config_version: CONFIG.version || '2.1.0',
-          consent_policy: 'GDPR',
+          ab_variant: ACTIVE_VARIANT,
+          config_version: CONFIG.version || '2.2.0',
+          consent_version: Number(CONFIG.consentVersion || 1),
+          consent_policy: String(CONFIG.complianceFramework || 'GDPR').toUpperCase(),
           url: window.location.href
         }),
         keepalive: true
@@ -165,20 +302,26 @@ export function generateStandaloneScript(settings: BannerSettings, domain: strin
       performance: !!choices.performance,
       functional: !!choices.functional,
       advertising: !!choices.advertising,
+      abVariant: ACTIVE_VARIANT,
+      consentVersion: Number(CONFIG.consentVersion || 1),
+      framework: CONFIG.complianceFramework || 'gdpr',
       timestamp: new Date().toISOString(),
       expiresAt: Date.now() + (Number(CONFIG.consentLifetime || 31536000) * 1000)
     };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      var domainAttr = CONFIG.cookieDomain ? '; domain=' + CONFIG.cookieDomain : '';
       document.cookie = 'cookie_consent=' + encodeURIComponent(JSON.stringify({
         n: 1,
         p: payload.performance ? 1 : 0,
         f: payload.functional ? 1 : 0,
-        a: payload.advertising ? 1 : 0
-      })) + '; path=/; max-age=' + (CONFIG.consentLifetime || 31536000) + '; SameSite=Lax';
+        a: payload.advertising ? 1 : 0,
+        v: payload.consentVersion
+      })) + '; path=/' + domainAttr + '; max-age=' + (CONFIG.consentLifetime || 31536000) + '; SameSite=Lax';
     } catch (e) {}
     updateGoogleConsent(payload);
     activateDeferredScripts(payload);
+    processContentBlockers(payload);
     syncBackendConsent(payload, actionName);
     window.dispatchEvent(new CustomEvent('pixelcodashield:consent', { detail: payload }));
     return payload;
@@ -232,7 +375,7 @@ export function generateStandaloneScript(settings: BannerSettings, domain: strin
     var th = CONFIG.theme || {};
     var isRight = fb.position === 'bottom-right';
     var styleMode = fb.style || 'shield';
-    var label = fb.label || 'Cookie Settings';
+    var label = esc(fb.label || 'Cookie Settings');
     var posCss = isRight ? 'right:18px;bottom:18px;' : 'left:18px;bottom:18px;';
 
     var btnBg = styleMode === 'minimal' ? (th.bg || '#ffffff') : (th.buttonBg || '#0f1115');
@@ -286,10 +429,18 @@ export function generateStandaloneScript(settings: BannerSettings, domain: strin
 
     var lang = resolveLang();
     var tr = CONFIG.translations[lang] || CONFIG.translations.en;
+    var isVariantB = ACTIVE_VARIANT === 'B' && CONFIG.abTest && CONFIG.abTest.enabled;
+    var variantB = (CONFIG.abTest && CONFIG.abTest.variantB) || {};
+    var th = CONFIG.theme || {};
+    var activeBtnBg = isVariantB && variantB.buttonBg ? variantB.buttonBg : th.buttonBg;
+    var activeBtnText = isVariantB && variantB.buttonText ? variantB.buttonText : th.buttonText;
+    var bannerCopy = isVariantB && variantB.message ? variantB.message : tr.bannerMessage;
+    var acceptCopy = isVariantB && variantB.acceptAllLabel ? variantB.acceptAllLabel : tr.acceptAllLabel;
+    var denyCopy = isVariantB && variantB.denyAllLabel ? variantB.denyAllLabel : tr.denyAllLabel;
+
     var requiredTag = lang === 'de' ? ' (Erforderlich)' : lang === 'fr' ? ' (Requis)' : ' (Required)';
     var privacyLabel = lang === 'de' ? 'Datenschutz' : lang === 'fr' ? 'Confidentialité' : 'Privacy Policy';
     var imprintLabel = lang === 'de' ? 'Impressum' : lang === 'fr' ? 'Mentions légales' : 'Imprint';
-    var th = CONFIG.theme;
     var pos = CONFIG.position || 'center';
     var alignCss = pos === 'left' || pos === 'bottom-left' ? 'justify-content:flex-start;align-items:flex-end;'
       : pos === 'right' || pos === 'bottom-right' ? 'justify-content:flex-end;align-items:flex-end;'
@@ -297,6 +448,9 @@ export function generateStandaloneScript(settings: BannerSettings, domain: strin
       : pos === 'top-bar' ? 'justify-content:center;align-items:flex-start;'
       : 'justify-content:center;align-items:center;';
     var maxW = CONFIG.layout === 'bar' ? '960px' : CONFIG.layout === 'floating-card' ? '390px' : '460px';
+    var logoUrl = CONFIG.branding ? safeUrl(CONFIG.branding.logoUrl, '') : '';
+    var hideBranding = CONFIG.branding && CONFIG.branding.hideBranding;
+    var customCss = String(th.customCss || '').replace(/<\\/style/gi, '');
 
     shadow.innerHTML =
       '<style>' +
@@ -306,47 +460,57 @@ export function generateStandaloneScript(settings: BannerSettings, domain: strin
       (th.overlayBlur ? 'backdrop-filter:blur(4px);' : '') + '}' +
       '.cs-dialog{width:100%;max-width:' + maxW + ';background:' + th.bg + ';color:' + th.text + ';' +
       'border-radius:12px;border:1px solid rgba(15,17,21,0.14);box-shadow:0 24px 50px -12px rgba(0,0,0,0.3);overflow:hidden;}' +
-      '.cs-head{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid rgba(15,17,21,0.08);}' +
+      '.cs-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid rgba(15,17,21,0.08);}' +
       '.cs-title{margin:0;font-size:1.05em;font-weight:700;line-height:1.3;}' +
+      '.cs-logo{max-height:26px;width:auto;object-fit:contain;}' +
       '.cs-body{padding:18px 20px;line-height:1.55;}' +
       '.cs-cats{display:grid;gap:10px;margin:14px 0;padding:12px 0;border-top:1px solid rgba(15,17,21,0.08);border-bottom:1px solid rgba(15,17,21,0.08);}' +
       '.cs-cat{display:flex;justify-content:space-between;align-items:center;gap:12px;}' +
       '.cs-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;}' +
       '.cs-btn{flex:1;min-height:44px;padding:10px 14px;border-radius:' + th.radius + 'px;font-size:0.9em;font-weight:600;cursor:pointer;border:1px solid transparent;}' +
       '.cs-btn:focus-visible,.cs-switch:focus-visible,.cs-link:focus-visible{outline:2px solid ' + th.accent + ';outline-offset:2px;}' +
-      '.cs-btn-primary{background:' + th.buttonBg + ';color:' + th.buttonText + ';}' +
-      '.cs-btn-reject{background:' + (CONFIG.equalButtons ? th.buttonBg : '#18181b') + ';color:' + (CONFIG.equalButtons ? th.buttonText : '#ffffff') + ';}' +
+      '.cs-btn-primary{background:' + activeBtnBg + ';color:' + activeBtnText + ';}' +
+      '.cs-btn-reject{background:' + (CONFIG.equalButtons ? activeBtnBg : '#18181b') + ';color:' + (CONFIG.equalButtons ? activeBtnText : '#ffffff') + ';}' +
       '.cs-btn-outline{background:transparent;color:' + th.accent + ';border-color:' + th.accent + ';}' +
       '.cs-switch{width:42px;height:24px;border-radius:999px;border:0;position:relative;cursor:pointer;background:rgba(15,17,21,0.2);}' +
       '.cs-switch[aria-checked="true"]{background:' + th.accent + ';}' +
       '.cs-switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform 160ms ease;}' +
       '.cs-switch[aria-checked="true"]::after{transform:translateX(18px);}' +
-      '.cs-links{display:flex;gap:12px;font-size:0.82em;margin-top:12px;}' +
+      '.cs-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:0.82em;margin-top:12px;}' +
+      '.cs-links{display:flex;gap:12px;}' +
       '.cs-link{color:' + th.link + ';text-decoration:underline;}' +
+      '.cs-brand{opacity:0.55;font-size:0.9em;}' +
       '@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}' +
+      customCss +
       '</style>' +
       '<div class="cs-backdrop">' +
         '<div class="cs-dialog" role="dialog" aria-modal="true" aria-labelledby="cs-title" aria-describedby="cs-desc">' +
-          '<div class="cs-head"><h2 id="cs-title" class="cs-title">' + tr.weUseCookies + '</h2></div>' +
+          '<div class="cs-head">' +
+            '<h2 id="cs-title" class="cs-title">' + esc(tr.weUseCookies) + '</h2>' +
+            (logoUrl ? '<img class="cs-logo" src="' + esc(logoUrl) + '" alt="Brand Logo" />' : '') +
+          '</div>' +
           '<div class="cs-body">' +
-            '<p id="cs-desc" style="margin:0;">' + tr.bannerMessage + '</p>' +
+            '<p id="cs-desc" style="margin:0;">' + esc(bannerCopy) + '</p>' +
             '<div class="cs-cats">' +
               CONFIG.categories.map(function (cat) {
                 var locked = cat === 'necessary';
-                var label = tr[cat] || cat;
+                var label = esc(tr[cat] || cat);
                 var checked = locked || !!currentChoices[cat];
                 return '<div class="cs-cat"><span>' + label + (locked ? requiredTag : '') + '</span>' +
-                  '<button type="button" role="switch" class="cs-switch" data-cat="' + cat + '" aria-checked="' + checked + '"' + (locked ? ' disabled aria-disabled="true"' : '') + ' aria-label="' + label + '"></button></div>';
+                  '<button type="button" role="switch" class="cs-switch" data-cat="' + esc(cat) + '" aria-checked="' + checked + '"' + (locked ? ' disabled aria-disabled="true"' : '') + ' aria-label="' + label + '"></button></div>';
               }).join('') +
             '</div>' +
             '<div class="cs-actions">' +
-              '<button type="button" class="cs-btn cs-btn-outline" id="cs-save">' + tr.saveLabel + '</button>' +
-              '<button type="button" class="cs-btn cs-btn-reject" id="cs-reject">' + tr.denyAllLabel + '</button>' +
-              '<button type="button" class="cs-btn cs-btn-primary" id="cs-accept">' + tr.acceptAllLabel + '</button>' +
+              '<button type="button" class="cs-btn cs-btn-outline" id="cs-save">' + esc(tr.saveLabel) + '</button>' +
+              '<button type="button" class="cs-btn cs-btn-reject" id="cs-reject">' + esc(denyCopy) + '</button>' +
+              '<button type="button" class="cs-btn cs-btn-primary" id="cs-accept">' + esc(acceptCopy) + '</button>' +
             '</div>' +
-            '<div class="cs-links">' +
-              '<a class="cs-link" href="' + (CONFIG.privacyUrl || '/datenschutz') + '">' + privacyLabel + '</a>' +
-              '<a class="cs-link" href="' + (CONFIG.imprintUrl || '/impressum') + '">' + imprintLabel + '</a>' +
+            '<div class="cs-foot">' +
+              '<div class="cs-links">' +
+                '<a class="cs-link" href="' + esc(safeUrl(CONFIG.privacyUrl, '/datenschutz')) + '">' + privacyLabel + '</a>' +
+                '<a class="cs-link" href="' + esc(safeUrl(CONFIG.imprintUrl, '/impressum')) + '">' + imprintLabel + '</a>' +
+              '</div>' +
+              (hideBranding ? '' : '<span class="cs-brand">PixelCoda Shield</span>') +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -394,10 +558,17 @@ export function generateStandaloneScript(settings: BannerSettings, domain: strin
   window.PixelCodaShield = {
     openPreferences: function () { mountBanner(true); },
     getConsent: getSavedConsent,
+    getAbVariant: function () { return ACTIVE_VARIANT; },
     hasConsent: function (cat) {
       if (cat === 'necessary') return true;
       var c = getSavedConsent();
       return !!(c && c[cat]);
+    },
+    getCrossDomainUrl: function (targetUrl) {
+      var c = getSavedConsent();
+      if (!c) return targetUrl;
+      var token = encodeURIComponent(JSON.stringify(c));
+      return targetUrl.split('#')[0] + '#cs_consent=' + token;
     },
     resetConsent: function () {
       var prev = getSavedConsent();
@@ -408,7 +579,7 @@ export function generateStandaloneScript(settings: BannerSettings, domain: strin
     eraseBackendConsent: function () {
       var b = CONFIG.backend;
       if (!b || !b.enabled || !b.apiKey) return Promise.resolve(false);
-      var base = (b.endpoint || '/api').replace(/\/+$/, '');
+      var base = (b.endpoint || '/api').replace(/\\/+$/, '');
       return fetch(base + '/prod/consent/' + encodeURIComponent(getVisitorId()) + '?apiKey=' + encodeURIComponent(b.apiKey), {
         method: 'DELETE'
       }).then(function (r) { return r.ok; }).catch(function () { return false; });
@@ -416,11 +587,30 @@ export function generateStandaloneScript(settings: BannerSettings, domain: strin
   };
 
   function boot() {
-    if (!existing) {
-      mountBanner(false);
-    } else {
+    processContentBlockers(existing);
+    if (existing) {
       mountFloatButton();
+      return;
     }
+    var geo = CONFIG.geoTargeting || {};
+    if (geo.enabled && geo.mode === 'hide-non-eu' && geo.endpoint) {
+      fetch(geo.endpoint, { method: 'GET', cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (loc) {
+          var cc = loc && loc.country ? String(loc.country).toUpperCase() : '';
+          if (cc && EU_EEA_CH.indexOf(cc) === -1) {
+            var autoAllow = { necessary: true, performance: true, functional: true, advertising: true };
+            updateGoogleConsent(autoAllow);
+            activateDeferredScripts(autoAllow);
+            processContentBlockers(autoAllow);
+            return;
+          }
+          mountBanner(false);
+        })
+        .catch(function () { mountBanner(false); });
+      return;
+    }
+    mountBanner(false);
   }
 
   if (document.readyState === 'loading') {
@@ -440,12 +630,94 @@ export function generateHtmlHeadSnippet(settings: BannerSettings, domain: string
 </script>
 <script src="/pixelcoda-shield.js" defer></script>
 
-<!-- 2. Optional: Gate third-party scripts until consent is granted -->
+<!-- 2. Gate third-party scripts until consent is granted -->
 <!--
 <script type="text/plain" data-cookiecategory="performance">
   console.log('Analytics activated only after user consent');
 </script>
+-->
+
+<!-- 3. Optional 2-Click Content Blocker for YouTube / Google Maps / Vimeo -->
+<!--
+<iframe
+  data-cookiecategory="functional"
+  data-service="YouTube"
+  data-src="https://www.youtube-nocookie.com/embed/VIDEO_ID"
+  width="560"
+  height="315"
+  title="Embedded Video"
+  allowfullscreen>
+</iframe>
 -->`;
+}
+
+export function generateGtmTemplateExport(settings: BannerSettings, domain: string): string {
+  const cfg = buildExportConfig(settings, domain);
+  return JSON.stringify(
+    {
+      exportFormatVersion: 2,
+      containerVersion: {
+        name: `PixelCoda Shield (${domain || 'example.com'})`,
+        tag: [
+          {
+            name: 'PixelCoda Shield — Consent Banner & Mode v2',
+            type: 'html',
+            parameter: [
+              {
+                type: 'TEMPLATE',
+                key: 'html',
+                value: `<script>\nwindow.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('consent', 'default', {\n  'ad_storage': 'denied',\n  'ad_user_data': 'denied',\n  'ad_personalization': 'denied',\n  'analytics_storage': 'denied',\n  'functionality_storage': 'denied',\n  'wait_for_update': 500\n});\nwindow.PixelCodaShieldConfig = ${JSON.stringify(cfg)};\n</script>\n<script src="/pixelcoda-shield.js" defer></script>`,
+              },
+              { type: 'BOOLEAN', key: 'supportDocumentWrite', value: 'false' },
+            ],
+            firingTriggerId: ['2147479553'],
+            tagFiringOption: 'ONCE_PER_PAGE',
+          },
+        ],
+        trigger: [
+          {
+            triggerId: '2147479553',
+            name: 'Consent Initialization - All Pages',
+            type: 'CONSENT_INIT',
+          },
+        ],
+      },
+    },
+    null,
+    2
+  );
+}
+
+export function generateWordPressPluginExport(settings: BannerSettings, domain: string): string {
+  const cfg = JSON.stringify(buildExportConfig(settings, domain));
+  return `<?php
+/**
+ * Plugin Name: PixelCoda Shield Consent (${domain || 'Site'})
+ * Description: BITV 2.0, GDPR & TDDDG compliant Cookie Consent Banner with 2-Click Content Blocker and Consent Mode v2.
+ * Version: 2.2.0
+ * Author: Casian Blanaru · PixelCoda Shield
+ * License: MIT
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+add_action( 'wp_head', function() {
+    $config_json = ${JSON.stringify(cfg)};
+    echo '<script>window.PixelCodaShieldConfig = ' . $config_json . ';</script>' . "\\n";
+}, 1 );
+
+add_action( 'wp_enqueue_scripts', function() {
+    wp_enqueue_script(
+        'pixelcoda-shield',
+        plugin_dir_url( __FILE__ ) . 'pixelcoda-shield.js',
+        array(),
+        '2.2.0',
+        array( 'strategy' => 'defer', 'in_footer' => false )
+    );
+} );
+`;
 }
 
 export function generateReactComponentExport(
@@ -462,6 +734,8 @@ import { useEffect, useState } from 'react';
 // 100% BITV 2.0 / WCAG 2.1 AA compliant Consent Banner + Floating Reopen Button
 const BANNER_CONFIG = ${escapeJsString(JSON.stringify({
     lifetime: settings.consentLifetime,
+    consentVersion: Number(settings.consentVersion || 1),
+    framework: settings.complianceFramework || 'gdpr',
     categories: settings.categories,
     bg: settings.bannerBgColor,
     text: settings.bannerTextColor,
@@ -496,14 +770,30 @@ export default function CookieBanner() {
   const cfg = JSON.parse(BANNER_CONFIG);
 
   useEffect(() => {
-    const saved = localStorage.getItem('pixelcoda_shield_consent_v2');
-    if (!saved) setOpen(true);
-  }, []);
+    try {
+      const raw = localStorage.getItem('pixelcoda_shield_consent_v2');
+      if (!raw) {
+        setOpen(true);
+        return;
+      }
+      const parsed = JSON.parse(raw);
+      if (Number(parsed?.consentVersion || 1) !== Number(cfg.consentVersion || 1)) {
+        setOpen(true);
+      }
+    } catch {
+      setOpen(true);
+    }
+  }, [cfg.consentVersion]);
 
   const persist = (next: typeof choices, action: 'accept_all' | 'deny' | 'update' = 'update') => {
     localStorage.setItem(
       'pixelcoda_shield_consent_v2',
-      JSON.stringify({ ...next, timestamp: new Date().toISOString() })
+      JSON.stringify({
+        ...next,
+        consentVersion: cfg.consentVersion,
+        framework: cfg.framework,
+        timestamp: new Date().toISOString(),
+      })
     );
     if (cfg.backendSyncEnabled && cfg.backendApiKey) {
       let visitorId = localStorage.getItem('pixelcoda_shield_visitor_id');
@@ -519,8 +809,9 @@ export default function CookieBanner() {
           visitor_id: visitorId,
           preferences: next,
           action,
-          config_version: '2.1.0',
-          consent_policy: 'GDPR',
+          consent_version: cfg.consentVersion,
+          config_version: '2.2.0',
+          consent_policy: String(cfg.framework || 'GDPR').toUpperCase(),
           url: window.location.href,
         }),
         keepalive: true,

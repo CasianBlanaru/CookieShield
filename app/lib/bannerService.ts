@@ -98,6 +98,29 @@ export interface BannerSettings {
   backendSyncEnabled?: boolean;
   backendApiKey?: string;
   backendEndpoint?: string;
+  bannerLogoUrl?: string;
+  hideBranding?: boolean;
+  customCss?: string;
+  complianceFramework?: 'gdpr' | 'tdddg' | 'revdsg' | 'ccpa' | 'lgpd' | string;
+  consentVersion?: number;
+  geoTargetingEnabled?: boolean;
+  geoTargetingMode?: 'all' | 'eu-eea-ch' | 'hide-non-eu' | 'ccpa-optout' | string;
+  geoEndpoint?: string;
+  cookieDomain?: string;
+  crossDomainEnabled?: boolean;
+  crossDomainTargets?: string[];
+  contentBlockerEnabled?: boolean;
+  contentBlockerServices?: string[];
+  contentBlockerTitle?: string;
+  contentBlockerText?: string;
+  contentBlockerButtonLabel?: string;
+  abTestEnabled?: boolean;
+  abTestName?: string;
+  abVariantBMessage?: string;
+  abVariantBAcceptLabel?: string;
+  abVariantBDenyLabel?: string;
+  abVariantBButtonBg?: string;
+  abVariantBButtonText?: string;
   cookies: CookieInventoryItem[];
   translations: {
     de: TranslationLocale;
@@ -162,6 +185,30 @@ export const DEFAULT_BANNER_SETTINGS: BannerSettings = {
   backendSyncEnabled: false,
   backendApiKey: '',
   backendEndpoint: '/api',
+  bannerLogoUrl: '',
+  hideBranding: false,
+  customCss: '',
+  complianceFramework: 'gdpr',
+  consentVersion: 1,
+  geoTargetingEnabled: false,
+  geoTargetingMode: 'all',
+  geoEndpoint: '/api/location',
+  cookieDomain: '',
+  crossDomainEnabled: false,
+  crossDomainTargets: [],
+  contentBlockerEnabled: true,
+  contentBlockerServices: ['youtube', 'vimeo', 'google-maps', 'spotify'],
+  contentBlockerTitle: 'External media blocked for your privacy',
+  contentBlockerText: 'Loading this embedded content transfers data to third-party servers.',
+  contentBlockerButtonLabel: 'Load Content & Consent',
+  abTestEnabled: false,
+  abTestName: 'Headline & CTA Contrast Test',
+  abVariantBMessage:
+    'Your privacy matters. Choose which optional cookies you allow us to use for analytics and media.',
+  abVariantBAcceptLabel: 'Allow Selected & All',
+  abVariantBDenyLabel: 'Essential Only',
+  abVariantBButtonBg: '#1d4ed8',
+  abVariantBButtonText: '#ffffff',
   cookies: [
     {
       name: 'pixelcoda_shield_consent',
@@ -311,6 +358,30 @@ function sanitizeLocale(
   return merged as unknown as TranslationLocale;
 }
 
+export function sanitizeSafeUrl(rawUrl: unknown, fallback = ''): string {
+  const val = String(rawUrl || '').trim().slice(0, 500);
+  if (!val) return fallback;
+  if (val.startsWith('/')) return val;
+  try {
+    const parsed = new URL(val);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return val;
+    }
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
+
+export function sanitizeCustomCss(rawCss: unknown): string {
+  return String(rawCss || '')
+    .replace(/<\/style/gi, '')
+    .replace(/<script/gi, '')
+    .replace(/expression\s*\(/gi, '')
+    .replace(/javascript\s*:/gi, '')
+    .slice(0, 4000);
+}
+
 export function sanitizeSettingsForFirestore(raw: BannerSettings): BannerSettings {
   return {
     bannerMessage: String(raw.bannerMessage || '').slice(0, 2000),
@@ -367,8 +438,8 @@ export function sanitizeSettingsForFirestore(raw: BannerSettings): BannerSetting
     myDataTabLabel: String(raw.myDataTabLabel || 'Your Rights').slice(0, 100),
     cookiePolicyText: String(raw.cookiePolicyText || '').slice(0, 4000),
     cookieDescriptionText: String(raw.cookieDescriptionText || '').slice(0, 4000),
-    privacyUrl: String(raw.privacyUrl || '/datenschutz').slice(0, 500),
-    imprintUrl: String(raw.imprintUrl || '/impressum').slice(0, 500),
+    privacyUrl: sanitizeSafeUrl(raw.privacyUrl, '/datenschutz'),
+    imprintUrl: sanitizeSafeUrl(raw.imprintUrl, '/impressum'),
     showFloatButton: raw.showFloatButton !== undefined ? Boolean(raw.showFloatButton) : true,
     floatButtonPosition: String(raw.floatButtonPosition || 'bottom-left').slice(0, 32),
     floatButtonStyle: String(raw.floatButtonStyle || 'shield').slice(0, 32),
@@ -376,6 +447,66 @@ export function sanitizeSettingsForFirestore(raw: BannerSettings): BannerSetting
     backendSyncEnabled: Boolean(raw.backendSyncEnabled),
     backendApiKey: String(raw.backendApiKey || '').slice(0, 128),
     backendEndpoint: String(raw.backendEndpoint || '/api').slice(0, 300),
+    bannerLogoUrl: sanitizeSafeUrl(raw.bannerLogoUrl, ''),
+    hideBranding: Boolean(raw.hideBranding),
+    customCss: sanitizeCustomCss(raw.customCss),
+    complianceFramework: (['gdpr', 'tdddg', 'revdsg', 'ccpa', 'lgpd'].includes(
+      String(raw.complianceFramework || 'gdpr')
+    )
+      ? String(raw.complianceFramework)
+      : 'gdpr'
+    ).slice(0, 24),
+    consentVersion: Math.max(
+      1,
+      Math.min(
+        9999,
+        Math.round(Number.isFinite(Number(raw.consentVersion)) ? Number(raw.consentVersion) : 1)
+      )
+    ),
+    geoTargetingEnabled: Boolean(raw.geoTargetingEnabled),
+    geoTargetingMode: (['all', 'eu-eea-ch', 'hide-non-eu', 'ccpa-optout'].includes(
+      String(raw.geoTargetingMode || 'all')
+    )
+      ? String(raw.geoTargetingMode)
+      : 'all'
+    ).slice(0, 32),
+    geoEndpoint: String(raw.geoEndpoint || '/api/location').slice(0, 300),
+    cookieDomain: String(raw.cookieDomain || '').trim().slice(0, 253),
+    crossDomainEnabled: Boolean(raw.crossDomainEnabled),
+    crossDomainTargets: Array.isArray(raw.crossDomainTargets)
+      ? raw.crossDomainTargets
+          .map((d) => String(d || '').trim().slice(0, 253))
+          .filter(Boolean)
+          .slice(0, 10)
+      : [],
+    contentBlockerEnabled:
+      raw.contentBlockerEnabled !== undefined ? Boolean(raw.contentBlockerEnabled) : true,
+    contentBlockerServices: Array.isArray(raw.contentBlockerServices)
+      ? raw.contentBlockerServices
+          .map((s) => String(s || '').trim().slice(0, 60))
+          .filter(Boolean)
+          .slice(0, 12)
+      : ['youtube', 'vimeo', 'google-maps', 'spotify'],
+    contentBlockerTitle: String(
+      raw.contentBlockerTitle || 'External media blocked for your privacy'
+    ).slice(0, 140),
+    contentBlockerText: String(
+      raw.contentBlockerText ||
+        'Loading this embedded content transfers data to third-party servers.'
+    ).slice(0, 400),
+    contentBlockerButtonLabel: String(
+      raw.contentBlockerButtonLabel || 'Load Content & Consent'
+    ).slice(0, 80),
+    abTestEnabled: Boolean(raw.abTestEnabled),
+    abTestName: String(raw.abTestName || 'Headline & CTA Contrast Test').slice(0, 80),
+    abVariantBMessage: String(raw.abVariantBMessage || '').slice(0, 2000),
+    abVariantBAcceptLabel: String(raw.abVariantBAcceptLabel || 'Allow Selected & All').slice(
+      0,
+      100
+    ),
+    abVariantBDenyLabel: String(raw.abVariantBDenyLabel || 'Essential Only').slice(0, 100),
+    abVariantBButtonBg: String(raw.abVariantBButtonBg || '#1d4ed8').slice(0, 32),
+    abVariantBButtonText: String(raw.abVariantBButtonText || '#ffffff').slice(0, 32),
     cookies: Array.isArray(raw.cookies)
       ? raw.cookies.slice(0, 30).map((c) => ({
           name: String(c.name || '').slice(0, 80),

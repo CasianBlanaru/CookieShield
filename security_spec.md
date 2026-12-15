@@ -18,7 +18,8 @@
 6. Shadow/Ghost field injection on create (`isAdmin: true`, `role: 'admin'`) -> `PERMISSION_DENIED`.
 7. Shadow/Ghost field injection on update (`affectedKeys` containing `ownerId`, `createdAt`, or `extraField`) -> `PERMISSION_DENIED`.
 8. Client-spoofed `createdAt` or `updatedAt` timestamp not equal to `request.time` -> `PERMISSION_DENIED`.
-9. Oversized `name` (> 100 chars) or `domain` (> 253 chars) or `settings` with invalid key structure -> `PERMISSION_DENIED`.
+9. Oversized `name` (> 100 chars) or `domain` (> 253 chars) or `settings` with invalid key structure, oversized `customCss` (> 4000 chars), invalid `consentVersion` (< 1 or > 9999), or > 10 `crossDomainTargets` -> `PERMISSION_DENIED`.
 10. Path ID poisoning on `/banners/..bad..id..` or 500-char ID -> `PERMISSION_DENIED`.
 11. User B attempting `get` on `/users/userA/private/info` (PII leak) -> `PERMISSION_DENIED`.
 12. Any client attempting `get`, `list`, `update`, or `delete` on `/contact_messages/{messageId}` -> `PERMISSION_DENIED`.
+

@@ -95,7 +95,7 @@
         },
         "settings": {
           "type": "object",
-          "description": "Structured map of banner design, copy, categories, cookie inventory, and translations."
+          "description": "Structured map of banner design, white-label/custom CSS, copy, categories, cookie inventory, 2-click content blocker, geo-targeting, consent versioning, cross-domain, A/B testing, and translations."
         },
         "createdAt": {
           "type": "string",
