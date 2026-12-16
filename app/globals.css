@@ -245,12 +245,45 @@ input[type="range"].studio-slider-dark::-moz-range-thumb {
     transform: translateX(-100%);
   }
   100% {
-    transform: translateX(220%);
+    transform: translateX(320%);
+  }
+}
+
+@keyframes cs-preloader-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cs-preloader-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.04);
   }
 }
 
 .cs-preloader-bar {
-  animation: cs-preloader-sweep 900ms cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: cs-preloader-sweep 1100ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.cs-preloader-orbit {
+  animation: cs-preloader-orbit 9s linear infinite;
+}
+
+.cs-preloader-orbit-reverse {
+  animation: cs-preloader-orbit 14s linear infinite reverse;
+}
+
+.cs-preloader-glow {
+  animation: cs-preloader-pulse 2.6s ease-in-out infinite;
 }
 
 .cs-anim-fade {
@@ -297,7 +330,10 @@ input[type="range"].studio-slider-dark::-moz-range-thumb {
   .cs-anim-bounce,
   .cs-anim-scale-pop,
   .cs-anim-shield-reveal,
-  .cs-preloader-bar {
+  .cs-preloader-bar,
+  .cs-preloader-orbit,
+  .cs-preloader-orbit-reverse,
+  .cs-preloader-glow {
     animation: none !important;
     transition: none !important;
   }

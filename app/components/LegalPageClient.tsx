@@ -95,10 +95,6 @@ export default function LegalPageClient({ page }: LegalPageClientProps) {
                     <strong>Casian Blanaru</strong>
                     <br />
                     {imp.providerLine2}
-                    <br />
-                    {imp.addressLine1}
-                    <br />
-                    {imp.addressLine2}
                   </p>
                 </section>
 

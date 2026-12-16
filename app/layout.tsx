@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import { FirebaseProvider } from './components/FirebaseProvider';
 import { LanguageProvider } from './components/LanguageProvider';
 import ErrorBoundary from './components/ErrorBoundary';
+import AppPreloader from './components/AppPreloader';
 
 const SITE_URL = process.env.APP_URL || 'https://shield.pixelcoda.com';
 
@@ -107,6 +108,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <LanguageProvider>
+          <AppPreloader variant="splash" />
           <ErrorBoundary>
             <FirebaseProvider>{children}</FirebaseProvider>
           </ErrorBoundary>
