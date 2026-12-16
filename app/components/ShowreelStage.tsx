@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PlayIcon, PauseIcon } from '@heroicons/react/24/solid';
 import { useLanguage } from './LanguageProvider';
 import { getTranslations } from '../lib/i18n';
+import SectionLines from './SectionLines';
 
 export default function ShowreelStage() {
   const { lang } = useLanguage();
@@ -689,6 +690,8 @@ export default function ShowreelStage() {
           }}
         />
       </div>
+
+      <SectionLines variant="showreel" />
 
       <div className="relative mx-auto max-w-7xl">
         <div className={`mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end cs-reveal ${revealed ? 'is-revealed' : ''}`}>

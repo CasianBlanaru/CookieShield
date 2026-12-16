@@ -496,6 +496,59 @@ input[type="range"].studio-slider-dark::-moz-range-thumb {
   color: rgba(15, 17, 21, 0.45) !important;
 }
 
+/* Pure GPU-composited architectural line beams (Stripe / Linear style) */
+@keyframes cs-line-glide-x {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  100% {
+    transform: translate3d(520%, 0, 0);
+  }
+}
+
+@keyframes cs-line-glide-x-rev {
+  0% {
+    transform: translate3d(520%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-120%, 0, 0);
+  }
+}
+
+@keyframes cs-line-glide-y {
+  0% {
+    transform: translate3d(0, -140%, 0);
+  }
+  100% {
+    transform: translate3d(0, 520%, 0);
+  }
+}
+
+@keyframes cs-line-glide-y-rev {
+  0% {
+    transform: translate3d(0, 520%, 0);
+  }
+  100% {
+    transform: translate3d(0, -140%, 0);
+  }
+}
+
+.cs-line-beam-x {
+  animation: cs-line-glide-x 11s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.cs-line-beam-x-slow {
+  animation: cs-line-glide-x-rev 15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.cs-line-beam-y {
+  animation: cs-line-glide-y 12s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.cs-line-beam-y-slow {
+  animation: cs-line-glide-y-rev 16s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cs-anim-fade,
   .cs-anim-slide,
@@ -510,7 +563,11 @@ input[type="range"].studio-slider-dark::-moz-range-thumb {
   .cs-preloader-glow,
   .cs-shield-float,
   .cs-stripe-orb-a,
-  .cs-stripe-orb-b {
+  .cs-stripe-orb-b,
+  .cs-line-beam-x,
+  .cs-line-beam-x-slow,
+  .cs-line-beam-y,
+  .cs-line-beam-y-slow {
     animation: none !important;
     transition: none !important;
   }

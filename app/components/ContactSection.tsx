@@ -11,6 +11,7 @@ import { useLanguage } from './LanguageProvider';
 import { useFirebaseAuth } from './FirebaseProvider';
 import { getTranslations } from '../lib/i18n';
 import type { ContactTopic } from '../lib/contactService';
+import SectionLines from './SectionLines';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -83,9 +84,10 @@ export default function ContactSection() {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="border-t border-[#090b10]/10 bg-[#f7f6f3] py-24 text-[#090b10] dark:border-white/10 dark:bg-[#0d111a] dark:text-white sm:py-32"
+      className="relative overflow-hidden border-t border-[#090b10]/10 bg-[#f7f6f3] py-24 text-[#090b10] dark:border-white/10 dark:bg-[#0d111a] dark:text-white sm:py-32"
     >
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-16">
+      <SectionLines variant="contact" />
+      <div className="relative mx-auto grid max-w-7xl grid-cols-1 gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-16">
         <div className="contact-stagger lg:col-span-5 space-y-6">
           <p className="font-mono text-[13px] font-semibold uppercase tracking-[0.16em] text-[#1d4ed8] dark:text-[#93c5fd]">
             {t.eyebrow}

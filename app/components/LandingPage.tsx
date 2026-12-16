@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import ShowreelStage from './ShowreelStage';
 import ContactSection from './ContactSection';
 import BrandLogo from './BrandLogo';
+import SectionLines from './SectionLines';
 import { LanguageToggle, useLanguage } from './LanguageProvider';
 import { ThemeToggle } from './ThemeProvider';
 import { getTranslations } from '../lib/i18n';
@@ -564,6 +565,8 @@ export default function LandingPage() {
           />
         </div>
 
+        <SectionLines variant="hero" />
+
         <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-12 sm:gap-12 sm:px-8 sm:py-16 lg:min-h-[calc(100vh-5rem)] lg:grid-cols-12 lg:gap-8 lg:py-20">
           <div className="hero-copy-parallax min-w-0 lg:col-span-7 space-y-6 sm:space-y-8">
             <p className="hero-eyebrow font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#1d4ed8] dark:text-[#93c5fd] sm:text-[13px] sm:tracking-[0.18em]">
@@ -748,9 +751,10 @@ export default function LandingPage() {
       <section
         ref={archSectionRef}
         id="architektur"
-        className="scroll-mt-20 bg-[#ffffff] py-24 text-[#090b10] dark:bg-[#0d111a] dark:text-white sm:py-32"
+        className="scroll-mt-20 relative overflow-x-clip bg-[#ffffff] py-24 text-[#090b10] dark:bg-[#0d111a] dark:text-white sm:py-32"
       >
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-14 px-5 sm:px-8 lg:grid-cols-12 lg:gap-16">
+        <SectionLines variant="architektur" />
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 gap-14 px-5 sm:px-8 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-5">
             <div className="cs-reveal lg:sticky lg:top-20 space-y-6">
               <p className="font-mono text-[13px] font-semibold uppercase tracking-[0.16em] text-[#1d4ed8] dark:text-[#93c5fd]">
@@ -806,9 +810,10 @@ export default function LandingPage() {
 
       <section
         id="playground"
-        className="scroll-mt-20 bg-[#f7f6f3] py-24 text-[#090b10] dark:bg-[#090b10] dark:text-white sm:py-32"
+        className="scroll-mt-20 relative overflow-hidden bg-[#f7f6f3] py-24 text-[#090b10] dark:bg-[#090b10] dark:text-white sm:py-32"
       >
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <SectionLines variant="playground" />
+        <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
           <div className="flex flex-col justify-between gap-8 border-b border-[#090b10]/10 pb-12 dark:border-white/10 lg:flex-row lg:items-end">
             <div className="cs-reveal max-w-2xl space-y-4">
               <p className="font-mono text-[13px] font-semibold uppercase tracking-[0.16em] text-[#1d4ed8] dark:text-[#93c5fd]">
@@ -982,6 +987,8 @@ export default function LandingPage() {
             }}
           />
         </div>
+
+        <SectionLines variant="footer" />
 
         <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
           <div className="flex flex-col justify-between gap-8 pb-16 lg:flex-row lg:items-end">
