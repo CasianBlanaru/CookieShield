@@ -1069,6 +1069,7 @@ export default function LandingPage() {
         </div>
       </header>
 
+      <main id="main-content">
       <section
         ref={heroSectionRef}
         id="hero-main"
@@ -1466,6 +1467,7 @@ export default function LandingPage() {
       </section>
 
       <ContactSection />
+      </main>
 
       <footer className="bg-[#090b10] py-24 text-white">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
