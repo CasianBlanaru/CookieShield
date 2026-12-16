@@ -67,6 +67,8 @@ export interface BannerSettings {
   bannerStyle: string;
   bannerLayout: string;
   borderStyle: string;
+  borderColor?: string;
+  borderWidth?: number;
   bannerBgColor: string;
   bannerTextColor: string;
   buttonBgColor: string;
@@ -152,6 +154,8 @@ export const DEFAULT_BANNER_SETTINGS: BannerSettings = {
   bannerStyle: 'side',
   bannerLayout: 'modal',
   borderStyle: 'hairline',
+  borderColor: '#d1d5db',
+  borderWidth: 1,
   bannerBgColor: '#ffffff',
   bannerTextColor: '#111827',
   buttonBgColor: '#0f1115',
@@ -405,6 +409,11 @@ export function sanitizeSettingsForFirestore(raw: BannerSettings): BannerSetting
     bannerStyle: String(raw.bannerStyle || 'side').slice(0, 32),
     bannerLayout: String(raw.bannerLayout || 'modal').slice(0, 32),
     borderStyle: String(raw.borderStyle || 'hairline').slice(0, 32),
+    borderColor: String(raw.borderColor || '#d1d5db').slice(0, 32),
+    borderWidth: Math.max(
+      0,
+      Math.min(8, Math.round(Number.isFinite(Number(raw.borderWidth)) ? Number(raw.borderWidth) : 1))
+    ),
     bannerBgColor: String(raw.bannerBgColor || '#ffffff').slice(0, 32),
     bannerTextColor: String(raw.bannerTextColor || '#111827').slice(0, 32),
     buttonBgColor: String(raw.buttonBgColor || '#0f1115').slice(0, 32),

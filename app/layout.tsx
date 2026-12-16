@@ -1,9 +1,32 @@
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
+import { Plus_Jakarta_Sans, DM_Sans, JetBrains_Mono } from 'next/font/google';
 import { FirebaseProvider } from './components/FirebaseProvider';
 import { LanguageProvider } from './components/LanguageProvider';
+import { ThemeProvider } from './components/ThemeProvider';
 import ErrorBoundary from './components/ErrorBoundary';
 import AppPreloader from './components/AppPreloader';
+
+const displayFont = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-display',
+  display: 'swap',
+});
+
+const sansFont = DM_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sans',
+  display: 'swap',
+});
+
+const monoFont = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-mono',
+  display: 'swap',
+});
 
 const SITE_URL = process.env.APP_URL || 'https://shield.pixelcoda.com';
 
@@ -101,18 +124,24 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className="font-sans antialiased bg-[#f5f6f8] text-[#0f1115] selection:bg-[#1d4ed8]/15 selection:text-[#1e40af]">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${displayFont.variable} ${sansFont.variable} ${monoFont.variable}`}
+    >
+      <body className="font-sans antialiased bg-[#f5f6f8] text-[#0f1115] dark:bg-[#090b10] dark:text-white selection:bg-[#1d4ed8]/15 selection:text-[#1e40af] dark:selection:bg-[#60a5fa]/25 dark:selection:text-white">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <LanguageProvider>
-          <AppPreloader variant="splash" />
-          <ErrorBoundary>
-            <FirebaseProvider>{children}</FirebaseProvider>
-          </ErrorBoundary>
-        </LanguageProvider>
+        <ThemeProvider>
+          <LanguageProvider>
+            <AppPreloader variant="splash" />
+            <ErrorBoundary>
+              <FirebaseProvider>{children}</FirebaseProvider>
+            </ErrorBoundary>
+          </LanguageProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -1,15 +1,8 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
-import { auth } from '../lib/firebase';
-import {
-  loginWithGoogle,
-  login as loginEmail,
-  register as registerEmail,
-  logout as logoutApi,
-  resendVerificationEmail,
-} from '../lib/api';
+import { usePathname } from 'next/navigation';
+import type { User } from 'firebase/auth';
 
 interface FirebaseContextValue {
   user: User | null;
@@ -30,23 +23,100 @@ interface FirebaseContextValue {
 
 const FirebaseContext = createContext<FirebaseContextValue | null>(null);
 
+function routeRequiresFirebase(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return (
+    pathname.startsWith('/studio') ||
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/register')
+  );
+}
+
 export function FirebaseProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const needsFirebase = routeRequiresFirebase(pathname);
+
   const [user, setUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
+  const [authReady, setAuthReady] = useState(!needsFirebase);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
+    if (!needsFirebase) {
       setAuthReady(true);
-    });
-    return () => unsubscribe();
-  }, []);
+      return;
+    }
+
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+
+    (async () => {
+      const [{ onAuthStateChanged }, { auth, testConnection }] = await Promise.all([
+        import('firebase/auth'),
+        import('../lib/firebase'),
+      ]);
+
+      if (cancelled) return;
+
+      if (pathname?.startsWith('/studio')) {
+        void testConnection();
+      }
+
+      unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+        if (!cancelled) {
+          setUser(firebaseUser);
+          setAuthReady(true);
+        }
+      });
+    })();
+
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
+  }, [needsFirebase, pathname]);
+
+  const signInGoogle = async () => {
+    const { loginWithGoogle } = await import('../lib/api');
+    const signedIn = await loginWithGoogle();
+    setUser(signedIn);
+    return signedIn;
+  };
+
+  const signInEmail = async (email: string, password: string) => {
+    const { login } = await import('../lib/api');
+    const signedIn = await login(email, password);
+    setUser(signedIn);
+    return signedIn;
+  };
+
+  const registerUser = async (
+    name: string,
+    email: string,
+    password: string,
+    passwordConfirmation: string
+  ) => {
+    const { register } = await import('../lib/api');
+    const created = await register(name, email, password, passwordConfirmation);
+    setUser(created);
+    return created;
+  };
+
+  const resendVerification = async () => {
+    const { resendVerificationEmail } = await import('../lib/api');
+    await resendVerificationEmail();
+  };
 
   const refreshUser = async () => {
+    const { auth } = await import('../lib/firebase');
     if (auth.currentUser) {
       await auth.currentUser.reload();
       setUser({ ...auth.currentUser });
     }
+  };
+
+  const signOutUser = async () => {
+    const { logout } = await import('../lib/api');
+    await logout();
+    setUser(null);
   };
 
   return (
@@ -55,12 +125,12 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
         user,
         authReady,
         isVerified: Boolean(user?.emailVerified),
-        signInGoogle: loginWithGoogle,
-        signInEmail: loginEmail,
-        registerUser: registerEmail,
-        resendVerification: resendVerificationEmail,
+        signInGoogle,
+        signInEmail,
+        registerUser,
+        resendVerification,
         refreshUser,
-        signOutUser: logoutApi,
+        signOutUser,
       }}
     >
       {children}

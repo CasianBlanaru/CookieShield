@@ -1,10 +1,10 @@
 @import "tailwindcss";
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap");
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: var(--font-display), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
@@ -286,6 +286,32 @@ input[type="range"].studio-slider-dark::-moz-range-thumb {
   animation: cs-preloader-pulse 2.6s ease-in-out infinite;
 }
 
+/* Pure GPU-composited landing animations (zero layout/paint thrashing) */
+@keyframes cs-shield-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+.cs-shield-float {
+  animation: cs-shield-float 5.2s ease-in-out infinite;
+}
+
+.cs-reveal {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0);
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cs-reveal.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
 .cs-anim-fade {
   animation-name: cs-fade;
   animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
@@ -322,6 +348,154 @@ input[type="range"].studio-slider-dark::-moz-range-thumb {
   animation: none;
 }
 
+/* Subtle Stripe-style GPU-composited aurora mesh orbs for dark sections */
+@keyframes cs-stripe-drift-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(5%, -6%, 0) scale(1.08);
+  }
+}
+
+@keyframes cs-stripe-drift-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-6%, 5%, 0) scale(1.06);
+  }
+}
+
+.cs-stripe-orb-a {
+  animation: cs-stripe-drift-a 16s ease-in-out infinite;
+}
+
+.cs-stripe-orb-b {
+  animation: cs-stripe-drift-b 21s ease-in-out infinite;
+}
+
+/* Studio Light Mode surface adaptation preserving WCAG AA+ contrast */
+.cs-studio-light {
+  background-color: #f1f4f8 !important;
+  color: #0f1115 !important;
+}
+
+.cs-studio-light .studio-capsule {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(15, 17, 21, 0.14) !important;
+  color: #0f1115 !important;
+  box-shadow: 0 10px 28px -12px rgba(15, 17, 21, 0.14) !important;
+}
+
+.cs-studio-light .studio-panel {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border-color: rgba(15, 17, 21, 0.12) !important;
+  color: #0f1115 !important;
+  box-shadow: 0 20px 55px -24px rgba(15, 17, 21, 0.16) !important;
+}
+
+.cs-studio-light .studio-panel [class*="bg-[#0b0d12]"],
+.cs-studio-light .studio-panel [class*="bg-[#131722]"],
+.cs-studio-light .studio-panel [class*="bg-[#141824]"],
+.cs-studio-light .studio-panel [class*="bg-[#161b26]"],
+.cs-studio-light .studio-panel [class*="bg-[#0f131c]"],
+.cs-studio-light .studio-panel [class*="bg-[#07080c]"] {
+  background-color: #f8fafc !important;
+  color: #0f1115 !important;
+}
+
+.cs-studio-light .studio-panel [class*="border-white/"],
+.cs-studio-light .studio-capsule [class*="border-white/"] {
+  border-color: rgba(15, 17, 21, 0.14) !important;
+}
+
+.cs-studio-light .studio-panel [class*="bg-white/["],
+.cs-studio-light .studio-panel .bg-white\/5,
+.cs-studio-light .studio-panel .bg-white\/10,
+.cs-studio-light .studio-capsule [class*="bg-white/["],
+.cs-studio-light .studio-capsule .bg-white\/10,
+.cs-studio-light .studio-capsule .bg-white\/18 {
+  background-color: rgba(15, 17, 21, 0.08) !important;
+}
+
+.cs-studio-light .studio-panel .text-white,
+.cs-studio-light .studio-panel .text-white\/95,
+.cs-studio-light .studio-panel .text-white\/90,
+.cs-studio-light .studio-panel .text-white\/85,
+.cs-studio-light .studio-panel .text-white\/80,
+.cs-studio-light .studio-panel .text-white\/75,
+.cs-studio-light .studio-panel .text-white\/70,
+.cs-studio-light .studio-panel .text-\[\#e5e7eb\],
+.cs-studio-light .studio-capsule .text-white,
+.cs-studio-light .studio-capsule .text-white\/90,
+.cs-studio-light .studio-capsule .text-white\/85,
+.cs-studio-light .studio-capsule .text-white\/80,
+.cs-studio-light .studio-capsule .text-white\/75,
+.cs-studio-light .studio-capsule .text-white\/70 {
+  color: #111827 !important;
+}
+
+.cs-studio-light .studio-panel .text-white\/65,
+.cs-studio-light .studio-panel .text-white\/60,
+.cs-studio-light .studio-panel .text-white\/55,
+.cs-studio-light .studio-panel .text-white\/50,
+.cs-studio-light .studio-panel .text-white\/45,
+.cs-studio-light .studio-panel .text-white\/40,
+.cs-studio-light .studio-capsule .text-white\/65,
+.cs-studio-light .studio-capsule .text-white\/60 {
+  color: #4b5563 !important;
+}
+
+.cs-studio-light .studio-panel .bg-white.text-\[\#0b0d12\],
+.cs-studio-light .studio-capsule .bg-white.text-\[\#0b0d12\] {
+  background-color: #0f1115 !important;
+  color: #ffffff !important;
+}
+
+.cs-studio-light .studio-panel .bg-\[\#2563eb\],
+.cs-studio-light .studio-panel .bg-\[\#1d4ed8\],
+.cs-studio-light .studio-panel .bg-\[\#047857\],
+.cs-studio-light .studio-panel .bg-\[\#3b82f6\],
+.cs-studio-light .studio-capsule .bg-\[\#3b82f6\] {
+  color: #ffffff !important;
+}
+
+.cs-studio-light .studio-panel .text-\[\#93c5fd\],
+.cs-studio-light .studio-panel .text-\[\#60a5fa\],
+.cs-studio-light .studio-capsule .text-\[\#60a5fa\] {
+  color: #1d4ed8 !important;
+}
+
+.cs-studio-light .studio-panel .text-\[\#6ee7b7\] {
+  color: #047857 !important;
+}
+
+.cs-studio-light .studio-panel .text-\[\#fca5a5\] {
+  color: #b91c1c !important;
+}
+
+.cs-studio-light .studio-panel input[type="range"].studio-slider-dark {
+  background: rgba(15, 17, 21, 0.16);
+}
+
+.cs-studio-light .studio-panel input[type="range"].studio-slider-dark::-webkit-slider-thumb {
+  background: #0f1115;
+  border-color: #ffffff;
+}
+
+.cs-studio-light .studio-panel input[type="range"].studio-slider-dark::-moz-range-thumb {
+  background: #0f1115;
+  border-color: #ffffff;
+}
+
+.cs-studio-light .studio-panel input::placeholder,
+.cs-studio-light .studio-panel textarea::placeholder {
+  color: rgba(15, 17, 21, 0.45) !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cs-anim-fade,
   .cs-anim-slide,
@@ -333,8 +507,16 @@ input[type="range"].studio-slider-dark::-moz-range-thumb {
   .cs-preloader-bar,
   .cs-preloader-orbit,
   .cs-preloader-orbit-reverse,
-  .cs-preloader-glow {
+  .cs-preloader-glow,
+  .cs-shield-float,
+  .cs-stripe-orb-a,
+  .cs-stripe-orb-b {
     animation: none !important;
+    transition: none !important;
+  }
+  .cs-reveal {
+    opacity: 1 !important;
+    transform: none !important;
     transition: none !important;
   }
 }

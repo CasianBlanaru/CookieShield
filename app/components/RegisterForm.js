@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import BrandLogo from './BrandLogo';
 import { LanguageToggle, useLanguage } from './LanguageProvider';
+import { ThemeToggle } from './ThemeProvider';
 import { getTranslations } from '../lib/i18n';
 
 export default function RegisterForm({ onRegister, onGoogleLogin, error }) {
@@ -68,12 +69,29 @@ export default function RegisterForm({ onRegister, onGoogleLogin, error }) {
 
   return (
     <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
-      <div className="relative hidden flex-col justify-between bg-[#0f1115] p-12 text-white lg:flex">
-        <Link href="/" className="inline-flex items-center whitespace-nowrap">
+      <div className="relative hidden overflow-hidden flex-col justify-between bg-[#0f1115] p-12 text-white lg:flex lg:border-r lg:border-white/10">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div
+            className="cs-stripe-orb-a absolute -top-24 -left-16 h-[340px] w-[380px] rounded-full blur-3xl will-change-transform"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(37, 99, 235, 0.24) 0%, rgba(56, 189, 248, 0.06) 50%, transparent 74%)',
+            }}
+          />
+          <div
+            className="cs-stripe-orb-b absolute -bottom-24 right-[-10%] h-[320px] w-[360px] rounded-full blur-3xl will-change-transform"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(99, 102, 241, 0.18) 0%, rgba(37, 99, 235, 0.06) 50%, transparent 74%)',
+            }}
+          />
+        </div>
+
+        <Link href="/" className="relative inline-flex items-center whitespace-nowrap">
           <BrandLogo size={24} variant="dark" wordmarkClassName="font-display text-lg font-bold tracking-tight" />
         </Link>
 
-        <div className="max-w-md space-y-5">
+        <div className="relative max-w-md space-y-5">
           <h2 className="font-display text-4xl font-semibold leading-[1.12] tracking-tight text-balance sm:text-[2.75rem]">
             {t.showcaseHeadline}
           </h2>
@@ -82,7 +100,7 @@ export default function RegisterForm({ onRegister, onGoogleLogin, error }) {
           </p>
         </div>
 
-        <div className="flex items-center justify-between text-[13px] text-white/65">
+        <div className="relative flex items-center justify-between text-[13px] text-white/65">
           <span>{common.copyrightLine}</span>
           <div className="flex gap-4">
             <Link href="/impressum" className="underline underline-offset-2 hover:text-white">
@@ -95,38 +113,40 @@ export default function RegisterForm({ onRegister, onGoogleLogin, error }) {
         </div>
       </div>
 
-      <div className="flex flex-col justify-between bg-white px-6 py-8 sm:px-12 lg:px-16">
+      <div className="flex flex-col justify-between bg-white px-6 py-8 text-[#0f1115] dark:bg-[#090b10] dark:text-white sm:px-12 lg:px-16">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/studio"
-            className="inline-flex min-h-[40px] items-center gap-2 text-sm font-semibold text-[#374151] transition-colors hover:text-[#0f1115]"
+            className="inline-flex min-h-[40px] items-center gap-2 text-sm font-semibold text-[#374151] transition-colors hover:text-[#0f1115] dark:text-white/75 dark:hover:text-white"
           >
             <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
             <span>{common.backToStudio}</span>
           </Link>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <Link
               href="/login"
-              className="inline-flex min-h-[34px] items-center rounded-full border border-[#0f1115]/15 px-3.5 text-xs font-semibold text-[#0f1115] transition-colors hover:bg-[#f5f6f8]"
+              className="inline-flex min-h-[34px] items-center rounded-full border border-[#0f1115]/15 px-3.5 text-xs font-semibold text-[#0f1115] transition-colors hover:bg-[#f5f6f8] dark:border-white/15 dark:text-white dark:hover:bg-white/10"
             >
               {t.switchLink}
             </Link>
-            <LanguageToggle variant="light" compact />
+            <ThemeToggle variant="auto" compact />
+            <LanguageToggle variant="light" compact className="dark:hidden" />
+            <LanguageToggle variant="dark" compact className="hidden dark:inline-flex" />
           </div>
         </div>
 
         <div className="mx-auto w-full max-w-md py-10">
-          <h1 className="font-display text-3xl font-bold tracking-tight text-[#0f1115]">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-[#0f1115] dark:text-white">
             {t.title}
           </h1>
-          <p className="mt-2 text-base text-[#374151]">
+          <p className="mt-2 text-base text-[#374151] dark:text-white/70">
             {t.subtitle}
           </p>
 
           {activeError && (
             <div
               role="alert"
-              className="mt-5 rounded-lg border border-[#b91c1c]/25 bg-[#fef2f2] px-4 py-3 text-sm font-medium leading-relaxed text-[#991b1b]"
+              className="mt-5 rounded-lg border border-[#b91c1c]/25 bg-[#fef2f2] px-4 py-3 text-sm font-medium leading-relaxed text-[#991b1b] dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-200"
             >
               {activeError}
             </div>
@@ -137,7 +157,7 @@ export default function RegisterForm({ onRegister, onGoogleLogin, error }) {
             onClick={handleGoogle}
             disabled={isLoading}
             aria-busy={isLoading}
-            className="mt-6 flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-[#0f1115]/20 bg-white px-4 py-3 text-[15px] font-semibold text-[#0f1115] transition-colors hover:bg-[#f5f6f8] disabled:cursor-wait disabled:opacity-60"
+            className="mt-6 flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-[#0f1115]/20 bg-white px-4 py-3 text-[15px] font-semibold text-[#0f1115] transition-colors hover:bg-[#f5f6f8] disabled:cursor-wait disabled:opacity-60 dark:border-white/18 dark:bg-[#121622] dark:text-white dark:hover:bg-[#1a2030]"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -160,15 +180,15 @@ export default function RegisterForm({ onRegister, onGoogleLogin, error }) {
             <span>{t.googleBtn}</span>
           </button>
 
-          <div className="my-6 flex items-center gap-3 text-xs text-[#4b5563]">
-            <div className="h-px flex-1 bg-[#0f1115]/12" />
+          <div className="my-6 flex items-center gap-3 text-xs text-[#4b5563] dark:text-white/55">
+            <div className="h-px flex-1 bg-[#0f1115]/12 dark:bg-white/12" />
             <span>{t.divider}</span>
-            <div className="h-px flex-1 bg-[#0f1115]/12" />
+            <div className="h-px flex-1 bg-[#0f1115]/12 dark:bg-white/12" />
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>
-              <label htmlFor="name" className="mb-1.5 block text-[13px] font-semibold text-[#374151]">
+              <label htmlFor="name" className="mb-1.5 block text-[13px] font-semibold text-[#374151] dark:text-white/85">
                 {t.nameLabel}
               </label>
               <input
@@ -182,12 +202,12 @@ export default function RegisterForm({ onRegister, onGoogleLogin, error }) {
                 required
                 autoComplete="name"
                 placeholder={t.namePlaceholder}
-                className="min-h-[46px] w-full rounded-lg border border-[#0f1115]/18 bg-white px-3.5 py-2.5 text-[15px] text-[#0f1115] placeholder:text-[#4b5563] focus:border-[#1d4ed8] focus:outline-none"
+                className="min-h-[46px] w-full rounded-lg border border-[#0f1115]/18 bg-white px-3.5 py-2.5 text-[15px] text-[#0f1115] placeholder:text-[#4b5563] focus:border-[#1d4ed8] focus:outline-none dark:border-white/15 dark:bg-[#121622] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#60a5fa]"
               />
             </div>
 
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-[13px] font-semibold text-[#374151]">
+              <label htmlFor="email" className="mb-1.5 block text-[13px] font-semibold text-[#374151] dark:text-white/85">
                 {t.emailLabel}
               </label>
               <input
@@ -201,12 +221,12 @@ export default function RegisterForm({ onRegister, onGoogleLogin, error }) {
                 required
                 autoComplete="email"
                 placeholder={t.emailPlaceholder}
-                className="min-h-[46px] w-full rounded-lg border border-[#0f1115]/18 bg-white px-3.5 py-2.5 text-[15px] text-[#0f1115] placeholder:text-[#4b5563] focus:border-[#1d4ed8] focus:outline-none"
+                className="min-h-[46px] w-full rounded-lg border border-[#0f1115]/18 bg-white px-3.5 py-2.5 text-[15px] text-[#0f1115] placeholder:text-[#4b5563] focus:border-[#1d4ed8] focus:outline-none dark:border-white/15 dark:bg-[#121622] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#60a5fa]"
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-[13px] font-semibold text-[#374151]">
+              <label htmlFor="password" className="mb-1.5 block text-[13px] font-semibold text-[#374151] dark:text-white/85">
                 {t.passwordLabel}
               </label>
               <input
@@ -221,14 +241,14 @@ export default function RegisterForm({ onRegister, onGoogleLogin, error }) {
                 minLength={6}
                 autoComplete="new-password"
                 placeholder={t.passwordPlaceholder}
-                className="min-h-[46px] w-full rounded-lg border border-[#0f1115]/18 bg-white px-3.5 py-2.5 text-[15px] text-[#0f1115] placeholder:text-[#4b5563] focus:border-[#1d4ed8] focus:outline-none"
+                className="min-h-[46px] w-full rounded-lg border border-[#0f1115]/18 bg-white px-3.5 py-2.5 text-[15px] text-[#0f1115] placeholder:text-[#4b5563] focus:border-[#1d4ed8] focus:outline-none dark:border-white/15 dark:bg-[#121622] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#60a5fa]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="passwordConfirmation"
-                className="mb-1.5 block text-[13px] font-semibold text-[#374151]"
+                className="mb-1.5 block text-[13px] font-semibold text-[#374151] dark:text-white/85"
               >
                 {t.confirmPasswordLabel}
               </label>
@@ -244,7 +264,7 @@ export default function RegisterForm({ onRegister, onGoogleLogin, error }) {
                 minLength={6}
                 autoComplete="new-password"
                 placeholder={t.confirmPasswordPlaceholder}
-                className="min-h-[46px] w-full rounded-lg border border-[#0f1115]/18 bg-white px-3.5 py-2.5 text-[15px] text-[#0f1115] placeholder:text-[#4b5563] focus:border-[#1d4ed8] focus:outline-none"
+                className="min-h-[46px] w-full rounded-lg border border-[#0f1115]/18 bg-white px-3.5 py-2.5 text-[15px] text-[#0f1115] placeholder:text-[#4b5563] focus:border-[#1d4ed8] focus:outline-none dark:border-white/15 dark:bg-[#121622] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#60a5fa]"
               />
             </div>
 
@@ -252,27 +272,27 @@ export default function RegisterForm({ onRegister, onGoogleLogin, error }) {
               type="submit"
               disabled={isLoading}
               aria-busy={isLoading}
-              className="mt-2 flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0f1115] py-3 text-[15px] font-semibold text-white transition-all hover:bg-[#1f2937] disabled:cursor-wait disabled:opacity-60"
+              className="mt-2 flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0f1115] py-3 text-[15px] font-semibold text-white transition-all hover:bg-[#1f2937] disabled:cursor-wait disabled:opacity-60 dark:bg-white dark:text-[#090b10] dark:hover:bg-white/90"
             >
               {isLoading && (
                 <span
                   aria-hidden="true"
-                  className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white dark:border-[#090b10]/30 dark:border-t-[#090b10]"
                 />
               )}
               <span>{isLoading ? t.submittingBtn : t.submitBtn}</span>
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-[#374151]">
+          <p className="mt-6 text-center text-sm text-[#374151] dark:text-white/70">
             {t.switchPrompt}{' '}
-            <Link href="/login" className="font-semibold text-[#0f1115] underline underline-offset-2 hover:text-[#1d4ed8]">
+            <Link href="/login" className="font-semibold text-[#0f1115] underline underline-offset-2 hover:text-[#1d4ed8] dark:text-white dark:hover:text-[#93c5fd]">
               {t.switchLink}
             </Link>
           </p>
         </div>
 
-        <div className="flex items-center justify-between text-[13px] text-[#4b5563]">
+        <div className="flex items-center justify-between text-[13px] text-[#4b5563] dark:text-white/55">
           <span>© {common.copyrightLine}</span>
           <div className="flex gap-4 lg:hidden">
             <Link href="/impressum" className="underline">

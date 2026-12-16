@@ -78,6 +78,8 @@ export function buildExportConfig(settings: BannerSettings, domain: string) {
       overlayBg: settings.overlayBgColor,
       overlayBlur: settings.overlayBlur,
       borderStyle: settings.borderStyle,
+      borderColor: settings.borderColor || '#d1d5db',
+      borderWidth: Number(settings.borderWidth ?? 1),
       radius: Number(settings.buttonBorderRadius),
       fontFamily: settings.fontFamily,
       fontSize: Number(settings.fontSize),
@@ -451,6 +453,8 @@ export function generateStandaloneScript(settings: BannerSettings, domain: strin
     var logoUrl = CONFIG.branding ? safeUrl(CONFIG.branding.logoUrl, '') : '';
     var hideBranding = CONFIG.branding && CONFIG.branding.hideBranding;
     var customCss = String(th.customCss || '').replace(/<\\/style/gi, '');
+    var borderW = th.borderWidth !== undefined ? Number(th.borderWidth) : (th.borderStyle === 'high-contrast' ? 2 : 1);
+    var borderC = th.borderColor || (th.borderStyle === 'high-contrast' ? th.text : 'rgba(15,17,21,0.14)');
 
     shadow.innerHTML =
       '<style>' +
@@ -459,7 +463,7 @@ export function generateStandaloneScript(settings: BannerSettings, domain: strin
       'background:' + (openDetailed ? th.overlayBg : 'rgba(15,17,21,0.32)') + ';' +
       (th.overlayBlur ? 'backdrop-filter:blur(4px);' : '') + '}' +
       '.cs-dialog{width:100%;max-width:' + maxW + ';background:' + th.bg + ';color:' + th.text + ';' +
-      'border-radius:12px;border:1px solid rgba(15,17,21,0.14);box-shadow:0 24px 50px -12px rgba(0,0,0,0.3);overflow:hidden;}' +
+      'border-radius:12px;border:' + borderW + 'px solid ' + borderC + ';box-shadow:' + (th.borderStyle === 'high-contrast' ? 'none' : '0 24px 50px -12px rgba(0,0,0,0.3)') + ';overflow:hidden;}' +
       '.cs-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid rgba(15,17,21,0.08);}' +
       '.cs-title{margin:0;font-size:1.05em;font-weight:700;line-height:1.3;}' +
       '.cs-logo{max-height:26px;width:auto;object-fit:contain;}' +
@@ -742,6 +746,8 @@ const BANNER_CONFIG = ${escapeJsString(JSON.stringify({
     buttonBg: settings.buttonBgColor,
     buttonText: settings.buttonTextColor,
     accent: settings.activeColor,
+    borderColor: settings.borderColor || '#d1d5db',
+    borderWidth: Number(settings.borderWidth ?? 1),
     radius: settings.buttonBorderRadius,
     equalButtons: settings.equalButtons,
     showFloatButton: settings.showFloatButton ?? true,
@@ -867,8 +873,14 @@ export default function CookieBanner() {
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 backdrop-blur-xs sm:items-center"
     >
       <div
-        className="w-full max-w-md rounded-xl border border-black/15 p-6 shadow-2xl"
-        style={{ backgroundColor: cfg.bg, color: cfg.text }}
+        className="w-full max-w-md rounded-xl p-6 shadow-2xl"
+        style={{
+          backgroundColor: cfg.bg,
+          color: cfg.text,
+          borderStyle: 'solid',
+          borderWidth: \`\${cfg.borderWidth ?? 1}px\`,
+          borderColor: cfg.borderColor || '#d1d5db',
+        }}
       >
         <h2 id="cs-dialog-title" className="text-base font-bold">
           {cfg.headline}

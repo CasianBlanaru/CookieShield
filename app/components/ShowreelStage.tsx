@@ -1,15 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { PlayIcon, PauseIcon } from '@heroicons/react/24/solid';
 import { useLanguage } from './LanguageProvider';
 import { getTranslations } from '../lib/i18n';
-
-if (typeof window !== 'undefined') {
-  gsap.registerPlugin(ScrollTrigger);
-}
 
 export default function ShowreelStage() {
   const { lang } = useLanguage();
@@ -22,95 +16,42 @@ export default function ShowreelStage() {
 
   const [isPlaying, setIsPlaying] = useState(true);
   const [activeChapter, setActiveChapter] = useState(0);
+  const [revealed, setRevealed] = useState(false);
   const progressRef = useRef(0);
   const scrollBoostRef = useRef(0);
   const isPlayingRef = useRef(true);
+  const isInViewRef = useRef(false);
 
   useEffect(() => {
     isPlayingRef.current = isPlaying;
   }, [isPlaying]);
 
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setRevealed(true);
+      isInViewRef.current = true;
+      return;
+    }
 
-    const ctx = gsap.context(() => {
-      if (!prefersReduced) {
-        gsap.fromTo(
-          '.showreel-head-item',
-          { y: 26, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.72,
-            stagger: 0.08,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top 86%',
-              toggleActions: 'play none none none',
-            },
-          }
-        );
-
-        if (frameRef.current) {
-          gsap.fromTo(
-            frameRef.current,
-            { scale: 0.93, y: 44, rotateX: 4, opacity: 0 },
-            {
-              scale: 1,
-              y: 0,
-              rotateX: 0,
-              opacity: 1,
-              duration: 0.95,
-              ease: 'power3.out',
-              clearProps: 'transform,opacity',
-              scrollTrigger: {
-                trigger: frameRef.current,
-                start: 'top 84%',
-                toggleActions: 'play none none none',
-              },
-            }
-          );
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        isInViewRef.current = entry.isIntersecting;
+        if (entry.isIntersecting) {
+          setRevealed(true);
         }
-
-        gsap.fromTo(
-          '.showreel-chapter',
-          { y: 18, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.6,
-            stagger: 0.07,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: '.showreel-chapters-grid',
-              start: 'top 90%',
-              toggleActions: 'play none none none',
-            },
-          }
-        );
-
-        ScrollTrigger.create({
-          trigger: sectionRef.current,
-          start: 'top bottom',
-          end: 'bottom top',
-          scrub: 0.6,
-          onUpdate: (self) => {
-            scrollBoostRef.current = self.progress;
-          },
-        });
-      }
-    }, sectionRef);
-
-    return () => ctx.revert();
+      },
+      { rootMargin: '180px 0px', threshold: 0.01 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
+    const section = sectionRef.current;
     if (!canvas) return;
     const context = canvas.getContext('2d');
     if (!context) return;
@@ -122,6 +63,8 @@ export default function ShowreelStage() {
     let animId = 0;
     let lastTs = performance.now();
     let lastReportedChapter = -1;
+    let drawnOnce = false;
+    let activeLoop = false;
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -160,7 +103,7 @@ export default function ShowreelStage() {
       const dt = Math.max(0, Math.min(0.05, rawDt));
       lastTs = Number.isFinite(now) ? now : performance.now();
 
-      if (isPlayingRef.current && !prefersReduced) {
+      if (isPlayingRef.current && !prefersReduced && isInViewRef.current) {
         progressRef.current = (((progressRef.current + dt * 0.068) % 1) + 1) % 1;
       }
 
@@ -183,9 +126,14 @@ export default function ShowreelStage() {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       if (w < 2 || h < 2) {
-        animId = requestAnimationFrame(drawScene);
+        if (isInViewRef.current) {
+          animId = requestAnimationFrame(drawScene);
+        } else {
+          activeLoop = false;
+        }
         return;
       }
+      drawnOnce = true;
 
       const isCompact = w < 560;
       context.clearRect(0, 0, w, h);
@@ -662,12 +610,51 @@ export default function ShowreelStage() {
 
       context.restore();
 
+      if (isInViewRef.current && !prefersReduced) {
+        animId = requestAnimationFrame(drawScene);
+      } else {
+        activeLoop = false;
+      }
+    };
+
+    const startLoop = () => {
+      if (activeLoop && isInViewRef.current) return;
+      activeLoop = true;
+      lastTs = performance.now();
+      cancelAnimationFrame(animId);
       animId = requestAnimationFrame(drawScene);
     };
 
-    animId = requestAnimationFrame(drawScene);
+    if (!drawnOnce) {
+      animId = requestAnimationFrame(drawScene);
+    }
+
+    let observer: IntersectionObserver | null = null;
+    if (section && typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          isInViewRef.current = entry.isIntersecting;
+          if (entry.isIntersecting) {
+            startLoop();
+          } else {
+            activeLoop = false;
+            cancelAnimationFrame(animId);
+          }
+        },
+        { rootMargin: '180px 0px', threshold: 0.01 }
+      );
+      observer.observe(section);
+    } else {
+      isInViewRef.current = true;
+      startLoop();
+    }
+
     return () => {
+      activeLoop = false;
       cancelAnimationFrame(animId);
+      observer?.disconnect();
       window.removeEventListener('resize', resize);
     };
   }, [chapters, t.canvas]);
@@ -683,19 +670,37 @@ export default function ShowreelStage() {
       ref={sectionRef}
       id="showreel"
       aria-label={t.sectionAria}
-      className="scroll-mt-20 bg-[#090b10] px-4 py-12 text-white sm:px-8 sm:py-20"
+      className="scroll-mt-20 relative overflow-hidden bg-[#f0f3f8] px-4 py-12 text-[#090b10] dark:bg-[#090b10] dark:text-white sm:px-8 sm:py-20"
     >
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      {/* Subtle Stripe-style GPU-composited aurora backdrop in dark mode */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden overflow-hidden dark:block">
+        <div
+          className="cs-stripe-orb-a absolute -top-28 left-[-6%] h-[360px] w-[440px] rounded-full blur-3xl will-change-transform"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(37, 99, 235, 0.2) 0%, rgba(56, 189, 248, 0.06) 48%, transparent 74%)',
+          }}
+        />
+        <div
+          className="cs-stripe-orb-b absolute -bottom-28 right-[-6%] h-[340px] w-[420px] rounded-full blur-3xl will-change-transform"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(99, 102, 241, 0.16) 0%, rgba(37, 99, 235, 0.06) 50%, transparent 74%)',
+          }}
+        />
+      </div>
+
+      <div className="relative mx-auto max-w-7xl">
+        <div className={`mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end cs-reveal ${revealed ? 'is-revealed' : ''}`}>
           <div>
-            <p className="showreel-head-item font-mono text-xs uppercase tracking-[0.18em] text-[#93c5fd]">
+            <p className="showreel-head-item font-mono text-xs uppercase tracking-[0.18em] text-[#1d4ed8] dark:text-[#93c5fd]">
               {t.eyebrow}
             </p>
-            <h2 className="showreel-head-item mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-5xl">
+            <h2 className="showreel-head-item mt-2 font-display text-3xl font-bold tracking-tight text-[#090b10] dark:text-white sm:text-5xl">
               {t.headline}
             </h2>
           </div>
-          <p className="showreel-head-item font-mono text-xs text-white/60 tabular-nums">
+          <p className="showreel-head-item font-mono text-xs text-[#4b5563] dark:text-white/60 tabular-nums">
             {chapters[activeChapter].time} / 00:16 · 60 FPS
           </p>
         </div>
@@ -704,7 +709,7 @@ export default function ShowreelStage() {
         <div className="[perspective:1200px]">
           <div
             ref={frameRef}
-            className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0b0d12] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] will-change-transform"
+            className={`relative overflow-hidden rounded-3xl border border-[#090b10]/14 bg-[#0b0d12] shadow-[0_28px_80px_-22px_rgba(9,11,16,0.35)] will-change-transform dark:border-white/15 dark:shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] cs-reveal ${revealed ? 'is-revealed' : ''}`}
           >
             <div className="relative aspect-[4/4.3] min-h-[340px] w-full sm:aspect-[16/8.2] sm:min-h-[420px]">
               <canvas ref={canvasRef} className="block h-full w-full" aria-hidden="true" />

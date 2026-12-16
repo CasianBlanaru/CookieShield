@@ -72,7 +72,7 @@ service cloud.firestore {
         && s.keys().hasOnly([
           'bannerMessage', 'acceptAllLabel', 'denyAllLabel', 'settingsLabel', 'saveLabel',
           'consentLifetime', 'categories', 'bannerPosition', 'bannerStyle', 'bannerLayout',
-          'borderStyle', 'bannerBgColor', 'bannerTextColor', 'buttonBgColor', 'buttonTextColor',
+          'borderStyle', 'borderColor', 'borderWidth', 'bannerBgColor', 'bannerTextColor', 'buttonBgColor', 'buttonTextColor',
           'linkColor', 'activeColor', 'overlayBgColor', 'overlayBlur', 'equalButtons',
           'googleConsentMode', 'fontFamily', 'fontSize', 'buttonBorderRadius',
           'bannerAnimation', 'animationSpeed', 'forcedLang', 'settingsTabLabel',
@@ -100,6 +100,8 @@ service cloud.firestore {
         && (!('bannerStyle' in s) || (s.bannerStyle is string && s.bannerStyle.size() <= 32))
         && (!('bannerLayout' in s) || (s.bannerLayout is string && s.bannerLayout.size() <= 32))
         && (!('borderStyle' in s) || (s.borderStyle is string && s.borderStyle.size() <= 32))
+        && (!('borderColor' in s) || (s.borderColor is string && s.borderColor.size() <= 32))
+        && (!('borderWidth' in s) || (s.borderWidth is int && s.borderWidth >= 0 && s.borderWidth <= 8))
         && (!('bannerBgColor' in s) || (s.bannerBgColor is string && s.bannerBgColor.size() <= 32))
         && (!('bannerTextColor' in s) || (s.bannerTextColor is string && s.bannerTextColor.size() <= 32))
         && (!('buttonBgColor' in s) || (s.buttonBgColor is string && s.buttonBgColor.size() <= 32))

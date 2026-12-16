@@ -164,12 +164,22 @@ export default function BannerPreview({
           ? 'w-full max-w-[390px]'
           : 'w-full max-w-[460px]';
 
+  const resolvedBorderColor =
+    settings.borderColor ||
+    (settings.borderStyle === 'high-contrast' ? bannerText : 'rgba(15, 17, 21, 0.14)');
+  const resolvedBorderWidth =
+    settings.borderWidth !== undefined && Number.isFinite(Number(settings.borderWidth))
+      ? Math.max(0, Math.min(8, Number(settings.borderWidth)))
+      : settings.borderStyle === 'high-contrast'
+        ? 2
+        : 1;
+
   const borderStyleClass =
     settings.borderStyle === 'high-contrast'
-      ? 'border-2 border-current shadow-none'
+      ? 'shadow-none'
       : settings.borderStyle === 'elevated'
-        ? 'border border-black/10 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.45)]'
-        : 'border border-black/15 shadow-[0_22px_50px_-12px_rgba(0,0,0,0.34)]';
+        ? 'shadow-[0_30px_70px_-15px_rgba(0,0,0,0.45)]'
+        : 'shadow-[0_22px_50px_-12px_rgba(0,0,0,0.34)]';
 
   const showFloatButton =
     settings.showFloatButton !== undefined ? Boolean(settings.showFloatButton) : true;
@@ -533,6 +543,9 @@ export default function BannerPreview({
                 style={{
                   backgroundColor: bannerBg,
                   color: bannerText,
+                  borderStyle: 'solid',
+                  borderWidth: `${resolvedBorderWidth}px`,
+                  borderColor: resolvedBorderColor,
                   fontFamily,
                   fontSize,
                   animationDuration,

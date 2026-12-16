@@ -255,6 +255,7 @@ export const UI_TRANSLATIONS = {
         'bottom-bar': 'Bottom Bar',
       },
       surfaceFrame: 'Surface Frame',
+      borderWidth: 'Border Width',
       borderHairline: 'Subtle Hairline',
       borderElevated: 'Soft Elevation',
       borderHighContrast: '2px High-Contrast',
@@ -265,6 +266,7 @@ export const UI_TRANSLATIONS = {
       colors: {
         bannerBgColor: 'Banner Surface',
         bannerTextColor: 'Body Text',
+        borderColor: 'Banner Border',
         buttonBgColor: 'Primary Button',
         buttonTextColor: 'Button Label',
         linkColor: 'Links',
@@ -953,6 +955,7 @@ export const UI_TRANSLATIONS = {
         'bottom-bar': 'Leiste unten',
       },
       surfaceFrame: 'Rahmen-Stil',
+      borderWidth: 'Rahmenstärke',
       borderHairline: 'Feine Haarlinie',
       borderElevated: 'Weicher Schatten',
       borderHighContrast: '2px Hoher Kontrast',
@@ -963,6 +966,7 @@ export const UI_TRANSLATIONS = {
       colors: {
         bannerBgColor: 'Banner-Fläche',
         bannerTextColor: 'Fließtext',
+        borderColor: 'Banner-Rahmen',
         buttonBgColor: 'Primär-Button',
         buttonTextColor: 'Button-Text',
         linkColor: 'Links',

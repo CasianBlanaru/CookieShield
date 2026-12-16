@@ -24,7 +24,3 @@ export async function testConnection() {
     }
   }
 }
-
-if (typeof window !== 'undefined') {
-  testConnection();
-}

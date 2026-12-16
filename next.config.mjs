@@ -8,6 +8,9 @@ const nextConfig = (phase) => ({
   eslint: {
     ignoreDuringBuilds: true,
   },
+  experimental: {
+    optimizeCss: true,
+  },
   images: {
     unoptimized: true,
   },
