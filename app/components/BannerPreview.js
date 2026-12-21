@@ -311,13 +311,15 @@ export default function BannerPreview({
         >
           {/* Realistic Minimalist Editorial Host Website */}
           <div
-            className={`pointer-events-none select-none px-6 py-6 sm:px-9 transition-opacity duration-300 ${
+            className={`pointer-events-none select-none transition-opacity duration-300 ${
+              previewDevice === 'mobile' ? 'px-4 py-5' : 'px-6 py-6 sm:px-9'
+            } ${
               isDismissed ? 'opacity-100' : 'opacity-90'
             }`}
             aria-hidden="true"
           >
             {/* Host Site Nav */}
-            <div className="flex items-center justify-between border-b border-[#0f1115]/10 pb-4">
+            <div className="flex items-center justify-between gap-2 border-b border-[#0f1115]/10 pb-4">
               <div className="flex items-center gap-2">
                 <span className="inline-block h-3.5 w-3.5 rounded-xs bg-[#0f1115]" />
                 <span className="font-display text-[13px] font-bold tracking-[0.14em] uppercase text-[#0f1115]">
@@ -332,14 +334,14 @@ export default function BannerPreview({
                   <span>Studio</span>
                 </div>
               )}
-              <span className="rounded-full border border-[#0f1115]/20 px-3.5 py-1 text-[11px] font-semibold text-[#0f1115]">
+              <span className="rounded-full border border-[#0f1115]/20 px-3 py-1 text-[11px] font-semibold text-[#0f1115] whitespace-nowrap">
                 Start Project
               </span>
             </div>
 
             {/* Host Site Hero */}
             <div
-              className={`mt-8 grid items-center gap-8 ${
+              className={`mt-6 grid items-center gap-6 sm:mt-8 sm:gap-8 ${
                 previewDevice === 'mobile' ? 'grid-cols-1' : 'grid-cols-12'
               }`}
             >
@@ -347,13 +349,17 @@ export default function BannerPreview({
                 <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#1d4ed8]">
                   Editorial Systems · Berlin / Zürich
                 </p>
-                <h4 className="mt-3 font-display text-2xl font-bold leading-[1.1] tracking-tight text-[#0f1115] sm:text-[2.1rem]">
+                <h4
+                  className={`mt-3 font-display font-bold leading-[1.1] tracking-tight text-[#0f1115] ${
+                    previewDevice === 'mobile' ? 'text-xl' : 'text-2xl sm:text-[2.1rem]'
+                  }`}
+                >
                   Digital craftsmanship shaped by architectural clarity.
                 </h4>
                 <p className="mt-3 max-w-md text-[13px] leading-relaxed text-[#4b5563]">
                   We design high-contrast web platforms, interactive brand spaces, and accessible design systems built for longevity.
                 </p>
-                <div className="mt-5 flex items-center gap-2.5">
+                <div className="mt-5 flex flex-wrap items-center gap-2.5">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0f1115] px-4 py-2 text-xs font-semibold text-white">
                     <span>Selected Works</span>
                     <ArrowUpRightIcon className="h-3.5 w-3.5" />
@@ -418,7 +424,7 @@ export default function BannerPreview({
 
           {/* Consent Saved & 2-Click Content Blocker Overlay when Banner Dismissed */}
           {isDismissed && (
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#090b10]/10 p-6 text-center backdrop-blur-[1px]">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#090b10]/10 p-4 pb-20 text-center backdrop-blur-[1px] sm:gap-4 sm:p-6">
               <div className="pointer-events-auto max-w-sm rounded-2xl border border-[#0f1115]/12 bg-white/95 p-5 shadow-2xl backdrop-blur-md">
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#047857]">
                   {uiPreview.consentSavedEyebrow} · {String(settings.complianceFramework || 'gdpr').toUpperCase()} v{settings.consentVersion || 1}
@@ -705,7 +711,9 @@ export default function BannerPreview({
                       <button
                         type="button"
                         onClick={() => onToggleDetailedView?.(true)}
-                        className="min-h-[42px] flex-1 border px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-85 whitespace-nowrap"
+                        className={`min-h-[42px] flex-1 border px-3 py-2 text-center text-xs font-semibold leading-tight transition-opacity hover:opacity-85 ${
+                          previewDevice === 'mobile' ? '' : 'sm:whitespace-nowrap'
+                        }`}
                         style={{
                           borderColor: activeColor,
                           color: activeColor,
@@ -728,7 +736,9 @@ export default function BannerPreview({
                             'deny'
                           )
                         }
-                        className="min-h-[42px] flex-1 px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap"
+                        className={`min-h-[42px] flex-1 px-3 py-2 text-center text-xs font-semibold leading-tight transition-opacity hover:opacity-90 ${
+                          previewDevice === 'mobile' ? '' : 'sm:whitespace-nowrap'
+                        }`}
                         style={{
                           backgroundColor: settings.equalButtons ? buttonBg : '#18181b',
                           color: settings.equalButtons ? buttonText : '#ffffff',
@@ -752,7 +762,9 @@ export default function BannerPreview({
                             'accept_all'
                           )
                         }
-                        className="min-h-[42px] flex-1 px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap"
+                        className={`min-h-[42px] flex-1 px-3 py-2 text-center text-xs font-semibold leading-tight transition-opacity hover:opacity-90 ${
+                          previewDevice === 'mobile' ? '' : 'sm:whitespace-nowrap'
+                        }`}
                         style={{
                           backgroundColor: buttonBg,
                           color: buttonText,
@@ -767,8 +779,8 @@ export default function BannerPreview({
                   </div>
                 ) : (
                   /* DETAILED PREFERENCES VIEW */
-                  <div className="flex max-h-[480px] flex-col">
-                    <div className="border-b border-black/10 px-5 py-3">
+                  <div className="flex max-h-[430px] flex-col sm:max-h-[480px]">
+                    <div className="border-b border-black/10 px-4 py-3 sm:px-5">
                       <div className="relative" ref={sectionRef}>
                         <button
                           type="button"
@@ -899,16 +911,32 @@ export default function BannerPreview({
                             </p>
                             <div className="divide-y divide-black/10 border-y border-black/10">
                               {cookieInventory.map((cookie, idx) => (
-                                <div key={`${cookie.name}-${idx}`} className="grid grid-cols-12 items-center gap-2 py-2.5 text-[11px]">
-                                  <span className="col-span-4 truncate font-mono font-semibold" style={{ color: bannerText }}>
-                                    {cookie.name}
-                                  </span>
-                                  <span className="col-span-5 opacity-85" style={{ color: bannerText }}>
+                                <div
+                                  key={`${cookie.name}-${idx}`}
+                                  className={`py-2.5 text-[11px] ${
+                                    previewDevice === 'mobile'
+                                      ? 'flex flex-col gap-1'
+                                      : 'flex flex-col gap-1 sm:grid sm:grid-cols-12 sm:items-center sm:gap-2'
+                                  }`}
+                                >
+                                  <div className={previewDevice === 'mobile' ? 'flex items-center justify-between gap-2' : 'contents'}>
+                                    <span className="truncate font-mono font-semibold sm:col-span-4" style={{ color: bannerText }}>
+                                      {cookie.name}
+                                    </span>
+                                    {previewDevice === 'mobile' && (
+                                      <span className="shrink-0 font-mono opacity-80 tabular-nums" style={{ color: bannerText }}>
+                                        {cookie.duration}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="opacity-85 sm:col-span-5" style={{ color: bannerText }}>
                                     {cookie.purpose}
                                   </span>
-                                  <span className="col-span-3 text-right font-mono opacity-80 tabular-nums" style={{ color: bannerText }}>
-                                    {cookie.duration}
-                                  </span>
+                                  {previewDevice !== 'mobile' && (
+                                    <span className="font-mono opacity-80 tabular-nums sm:col-span-3 sm:text-right" style={{ color: bannerText }}>
+                                      {cookie.duration}
+                                    </span>
+                                  )}
                                 </div>
                               ))}
                             </div>
@@ -969,11 +997,17 @@ export default function BannerPreview({
                     </div>
 
                     {/* Detailed Footer */}
-                    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-black/10 px-4 py-3 sm:px-5 sm:py-3.5">
+                    <div
+                      className={`flex gap-2 border-t border-black/10 px-4 py-3 sm:px-5 sm:py-3.5 ${
+                        previewDevice === 'mobile'
+                          ? 'flex-col-reverse items-stretch'
+                          : 'flex-col-reverse items-stretch sm:flex-row sm:flex-wrap sm:items-center sm:justify-end'
+                      }`}
+                    >
                       <button
                         type="button"
                         onClick={() => handleSimulatedDecision(cookieChoices, 'update')}
-                        className="min-h-[40px] border border-black/20 px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-80 whitespace-nowrap"
+                        className="min-h-[42px] border border-black/20 px-4 py-2 text-center text-xs font-semibold leading-tight transition-opacity hover:opacity-80 sm:min-h-[40px]"
                         style={{ color: bannerText, borderRadius: radius }}
                       >
                         {t('saveLabel', 'Save Settings')}
@@ -991,7 +1025,7 @@ export default function BannerPreview({
                             'accept_all'
                           )
                         }
-                        className="min-h-[40px] px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap"
+                        className="min-h-[42px] px-4 py-2 text-center text-xs font-semibold leading-tight transition-opacity hover:opacity-90 sm:min-h-[40px]"
                         style={{
                           backgroundColor: buttonBg,
                           color: buttonText,

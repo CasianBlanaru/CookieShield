@@ -292,20 +292,27 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-3">
           <Link
             href="/"
+            aria-label="PixelCoda Shield"
             tabIndex={isHeaderHidden ? -1 : undefined}
-            className={`nav-capsule nav-capsule-left inline-flex h-11 items-center rounded-full border px-3.5 backdrop-blur-xl transition-all duration-300 whitespace-nowrap shrink-0 sm:h-12 sm:px-5 ${
+            className={`nav-capsule nav-capsule-left inline-flex h-11 items-center rounded-full border px-3 backdrop-blur-xl transition-all duration-300 whitespace-nowrap shrink-0 sm:h-12 sm:px-5 ${
               isHeaderHidden ? 'pointer-events-none' : 'pointer-events-auto'
             } ${
               isScrolled
-                ? 'translate-x-1 scale-[0.97] border-[#090b10]/18 bg-white/95 text-[#090b10] shadow-[0_18px_45px_-14px_rgba(9,11,16,0.2)] dark:border-white/25 dark:bg-[#090b10]/92 dark:text-white dark:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.85)]'
+                ? 'sm:translate-x-1 scale-[0.98] sm:scale-[0.97] border-[#090b10]/18 bg-white/95 text-[#090b10] shadow-[0_18px_45px_-14px_rgba(9,11,16,0.2)] dark:border-white/25 dark:bg-[#090b10]/92 dark:text-white dark:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.85)]'
                 : 'border-[#090b10]/12 bg-white/90 text-[#090b10] shadow-[0_12px_30px_-10px_rgba(9,11,16,0.14)] hover:border-[#090b10]/25 dark:border-white/14 dark:bg-[#11141d]/85 dark:text-white dark:shadow-[0_14px_34px_-8px_rgba(0,0,0,0.55)] dark:hover:border-white/35'
             }`}
           >
-            <span className="dark:hidden">
-              <BrandLogo size={22} variant="light" />
+            <span className="inline-flex min-[380px]:hidden dark:hidden">
+              <BrandLogo size={20} variant="light" showWordmark={false} />
             </span>
-            <span className="hidden dark:inline-flex">
-              <BrandLogo size={22} variant="dark" />
+            <span className="hidden min-[380px]:inline-flex dark:hidden">
+              <BrandLogo size={20} variant="light" wordmarkClassName="font-display text-[13px] sm:text-[15px] font-bold tracking-tight" />
+            </span>
+            <span className="hidden dark:inline-flex dark:min-[380px]:hidden">
+              <BrandLogo size={20} variant="dark" showWordmark={false} />
+            </span>
+            <span className="hidden dark:min-[380px]:inline-flex">
+              <BrandLogo size={20} variant="dark" wordmarkClassName="font-display text-[13px] sm:text-[15px] font-bold tracking-tight" />
             </span>
           </Link>
 
@@ -401,7 +408,7 @@ export default function LandingPage() {
               isHeaderHidden ? 'pointer-events-none' : 'pointer-events-auto'
             } ${
               isScrolled
-                ? '-translate-x-1 scale-[0.97] border-[#090b10]/18 bg-white/95 shadow-[0_18px_45px_-14px_rgba(9,11,16,0.2)] dark:border-white/25 dark:bg-[#090b10]/92 dark:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.85)]'
+                ? 'sm:-translate-x-1 scale-[0.98] sm:scale-[0.97] border-[#090b10]/18 bg-white/95 shadow-[0_18px_45px_-14px_rgba(9,11,16,0.2)] dark:border-white/25 dark:bg-[#090b10]/92 dark:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.85)]'
                 : 'border-[#090b10]/12 bg-white/90 shadow-[0_12px_30px_-10px_rgba(9,11,16,0.14)] dark:border-white/14 dark:bg-[#11141d]/85 dark:shadow-[0_14px_34px_-8px_rgba(0,0,0,0.55)]'
             }`}
           >
@@ -449,7 +456,7 @@ export default function LandingPage() {
             </button>
 
             {mobileNavOpen && !isHeaderHidden && (
-              <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-56 overflow-hidden rounded-2xl border border-[#090b10]/12 bg-white/95 p-1.5 text-sm font-medium text-[#090b10] shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-[#11141d]/95 dark:text-white lg:hidden">
+              <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-56 max-w-[calc(100vw-24px)] max-h-[calc(100vh-80px)] overflow-y-auto rounded-2xl border border-[#090b10]/12 bg-white/95 p-1.5 text-sm font-medium text-[#090b10] shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-[#11141d]/95 dark:text-white lg:hidden">
                 <div className="flex items-center justify-between gap-2 px-3 py-2 sm:hidden">
                   <ThemeToggle variant="auto" compact />
                   <LanguageToggle variant="light" compact className="dark:hidden" />
@@ -532,7 +539,7 @@ export default function LandingPage() {
         id="hero-main"
         onMouseMove={handleHeroPointerMove}
         onMouseLeave={handleHeroPointerLeave}
-        className="relative overflow-hidden bg-[#f7f6f3] pt-16 text-[#090b10] dark:bg-[#090b10] dark:text-white sm:pt-20"
+        className="relative overflow-hidden bg-[#f7f6f3] pt-20 text-[#090b10] dark:bg-[#090b10] dark:text-white sm:pt-20"
       >
         {/* Subtle architectural dot grid */}
         <div
@@ -567,7 +574,7 @@ export default function LandingPage() {
 
         <SectionLines variant="hero" />
 
-        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-12 sm:gap-12 sm:px-8 sm:py-16 lg:min-h-[calc(100vh-5rem)] lg:grid-cols-12 lg:gap-8 lg:py-20">
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 py-8 sm:gap-12 sm:px-8 sm:py-16 lg:min-h-[calc(100vh-5rem)] lg:grid-cols-12 lg:gap-8 lg:py-20">
           <div className="hero-copy-parallax min-w-0 lg:col-span-7 space-y-6 sm:space-y-8">
             <p className="hero-eyebrow font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#1d4ed8] dark:text-[#93c5fd] sm:text-[13px] sm:tracking-[0.18em]">
               {t.eyebrow}
@@ -651,7 +658,7 @@ export default function LandingPage() {
                 </div>
 
                 {/* GPU-composited orbital rings + floating Shield sculpture */}
-                <div className="relative flex h-[245px] w-[245px] items-center justify-center sm:h-[370px] sm:w-[370px]">
+                <div className="relative flex h-[215px] w-[215px] items-center justify-center min-[390px]:h-[245px] min-[390px]:w-[245px] sm:h-[370px] sm:w-[370px]">
                   <div
                     aria-hidden="true"
                     className="cs-preloader-orbit pointer-events-none absolute inset-0 will-change-transform"
@@ -751,16 +758,16 @@ export default function LandingPage() {
       <section
         ref={archSectionRef}
         id="architektur"
-        className="scroll-mt-20 relative overflow-x-clip bg-[#ffffff] py-24 text-[#090b10] dark:bg-[#0d111a] dark:text-white sm:py-32"
+        className="scroll-mt-20 relative overflow-x-clip bg-[#ffffff] py-16 text-[#090b10] dark:bg-[#0d111a] dark:text-white sm:py-24 lg:py-32"
       >
         <SectionLines variant="architektur" />
-        <div className="relative mx-auto grid max-w-7xl grid-cols-1 gap-14 px-5 sm:px-8 lg:grid-cols-12 lg:gap-16">
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 sm:gap-14 sm:px-8 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-5">
-            <div className="cs-reveal lg:sticky lg:top-20 space-y-6">
+            <div className="cs-reveal lg:sticky lg:top-20 space-y-5 sm:space-y-6">
               <p className="font-mono text-[13px] font-semibold uppercase tracking-[0.16em] text-[#1d4ed8] dark:text-[#93c5fd]">
                 {t.archEyebrow}
               </p>
-              <h2 className="font-display text-4xl font-bold leading-[1.08] tracking-tight text-balance sm:text-5xl">
+              <h2 className="font-display text-3xl font-bold leading-[1.08] tracking-tight text-balance sm:text-5xl">
                 {t.archHeadline}
               </h2>
               <p className="text-base leading-relaxed text-[#374151] dark:text-white/75 sm:text-lg">
@@ -810,16 +817,16 @@ export default function LandingPage() {
 
       <section
         id="playground"
-        className="scroll-mt-20 relative overflow-hidden bg-[#f7f6f3] py-24 text-[#090b10] dark:bg-[#090b10] dark:text-white sm:py-32"
+        className="scroll-mt-20 relative overflow-hidden bg-[#f7f6f3] py-16 text-[#090b10] dark:bg-[#090b10] dark:text-white sm:py-24 lg:py-32"
       >
         <SectionLines variant="playground" />
-        <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
-          <div className="flex flex-col justify-between gap-8 border-b border-[#090b10]/10 pb-12 dark:border-white/10 lg:flex-row lg:items-end">
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-8">
+          <div className="flex flex-col justify-between gap-8 border-b border-[#090b10]/10 pb-10 dark:border-white/10 sm:pb-12 lg:flex-row lg:items-end">
             <div className="cs-reveal max-w-2xl space-y-4">
               <p className="font-mono text-[13px] font-semibold uppercase tracking-[0.16em] text-[#1d4ed8] dark:text-[#93c5fd]">
                 {t.pgEyebrow}
               </p>
-              <h2 className="font-display text-4xl font-bold tracking-tight text-balance sm:text-5xl">
+              <h2 className="font-display text-3xl font-bold tracking-tight text-balance sm:text-5xl">
                 {t.pgHeadline}
               </h2>
               <p className="text-base leading-relaxed text-[#4b5563] dark:text-white/75 sm:text-lg">
@@ -873,7 +880,7 @@ export default function LandingPage() {
           </div>
 
           {/* Playground Controls */}
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               {PLAYGROUND_THEMES.map((theme) => {
                 const active = selectedTheme.id === theme.id;
@@ -885,7 +892,7 @@ export default function LandingPage() {
                       setSelectedTheme(theme);
                       setBannerDismissed(false);
                     }}
-                    className={`min-h-[44px] rounded-full border px-5 py-2 text-[13px] font-semibold transition-colors ${
+                    className={`min-h-[44px] flex-1 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition-colors whitespace-nowrap sm:flex-initial sm:px-5 ${
                       active
                         ? 'border-[#090b10] bg-[#090b10] text-white dark:border-white dark:bg-white dark:text-[#090b10]'
                         : 'border-[#090b10]/15 bg-white text-[#090b10] hover:border-[#090b10]/40 dark:border-white/15 dark:bg-[#121622] dark:text-white dark:hover:border-white/35'
@@ -898,12 +905,12 @@ export default function LandingPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center rounded-full border border-[#090b10]/15 bg-white p-1 dark:border-white/15 dark:bg-[#121622]">
+              <div className="inline-flex w-full items-center rounded-full border border-[#090b10]/15 bg-white p-1 dark:border-white/15 dark:bg-[#121622] sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setPlaygroundDevice('desktop')}
                   aria-label={t.desktopPreviewAria}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors sm:min-h-[36px] sm:flex-initial ${
                     playgroundDevice === 'desktop'
                       ? 'bg-[#090b10] text-white dark:bg-white dark:text-[#090b10]'
                       : 'text-[#4b5563] hover:text-[#090b10] dark:text-white/70 dark:hover:text-white'
@@ -916,7 +923,7 @@ export default function LandingPage() {
                   type="button"
                   onClick={() => setPlaygroundDevice('mobile')}
                   aria-label={t.mobilePreviewAria}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors sm:min-h-[36px] sm:flex-initial ${
                     playgroundDevice === 'mobile'
                       ? 'bg-[#090b10] text-white dark:bg-white dark:text-[#090b10]'
                       : 'text-[#4b5563] hover:text-[#090b10] dark:text-white/70 dark:hover:text-white'
@@ -932,16 +939,16 @@ export default function LandingPage() {
                   setBannerDismissed(false);
                   setShowDetailedView((v) => !v);
                 }}
-                className="min-h-[44px] rounded-full border border-[#090b10]/15 bg-white px-4 py-2 text-[13px] font-semibold text-[#090b10] hover:bg-[#f5f6f8] dark:border-white/15 dark:bg-[#121622] dark:text-white dark:hover:bg-[#1a2030] sm:px-5"
+                className="min-h-[44px] flex-1 rounded-full border border-[#090b10]/15 bg-white px-4 py-2 text-[13px] font-semibold text-[#090b10] hover:bg-[#f5f6f8] dark:border-white/15 dark:bg-[#121622] dark:text-white dark:hover:bg-[#1a2030] sm:flex-initial sm:px-5"
               >
                 {showDetailedView ? t.compactViewBtn : t.preferencesViewBtn}
               </button>
               <button
                 type="button"
                 onClick={() => setBannerDismissed((d) => !d)}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#1d4ed8]/30 bg-[#eff6ff] px-4 py-2 text-[13px] font-semibold text-[#1d4ed8] hover:bg-[#dbeafe] dark:border-[#60a5fa]/35 dark:bg-[#1d4ed8]/20 dark:text-[#93c5fd] dark:hover:bg-[#1d4ed8]/30 sm:px-5"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full border border-[#1d4ed8]/30 bg-[#eff6ff] px-4 py-2 text-[13px] font-semibold text-[#1d4ed8] hover:bg-[#dbeafe] dark:border-[#60a5fa]/35 dark:bg-[#1d4ed8]/20 dark:text-[#93c5fd] dark:hover:bg-[#1d4ed8]/30 sm:flex-initial sm:px-5"
               >
-                <ShieldCheckIcon className="h-4 w-4" aria-hidden="true" />
+                <ShieldCheckIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{bannerDismissed ? t.showBannerBtn : t.showFloatBtn}</span>
               </button>
             </div>
@@ -969,7 +976,7 @@ export default function LandingPage() {
       <ContactSection />
       </main>
 
-      <footer className="relative overflow-hidden bg-[#090b10] py-24 text-white">
+      <footer className="relative overflow-hidden bg-[#090b10] py-16 text-white sm:py-24">
         {/* Subtle Stripe-style GPU-composited aurora backdrop */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <div
@@ -990,8 +997,8 @@ export default function LandingPage() {
 
         <SectionLines variant="footer" />
 
-        <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
-          <div className="flex flex-col justify-between gap-8 pb-16 lg:flex-row lg:items-end">
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-8">
+          <div className="flex flex-col justify-between gap-8 pb-12 sm:pb-16 lg:flex-row lg:items-end">
             <div className="cs-reveal max-w-2xl space-y-4">
               <p className="font-mono text-[13px] uppercase tracking-[0.16em] text-[#93c5fd]">
                 {t.footerEyebrow}
@@ -1001,17 +1008,17 @@ export default function LandingPage() {
               </h2>
             </div>
 
-            <div className="cs-reveal flex flex-wrap items-center gap-3">
+            <div className="cs-reveal flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <Link
                 href="/studio"
-                className="inline-flex min-h-[52px] items-center gap-2.5 rounded-full bg-white px-8 py-3.5 text-[15px] font-bold text-[#090b10] transition-transform hover:scale-[1.02]"
+                className="inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-white px-8 py-3.5 text-[15px] font-bold text-[#090b10] transition-transform hover:scale-[1.02]"
               >
                 <span>{t.footerCtaPrimary}</span>
                 <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/register"
-                className="inline-flex min-h-[52px] items-center rounded-full border border-white/25 px-7 py-3.5 text-[15px] font-semibold text-white transition-colors hover:border-white/50"
+                className="inline-flex min-h-[52px] items-center justify-center rounded-full border border-white/25 px-7 py-3.5 text-[15px] font-semibold text-white transition-colors hover:border-white/50"
               >
                 {t.footerCtaSecondary}
               </Link>
@@ -1020,11 +1027,11 @@ export default function LandingPage() {
 
           <div className="h-px w-full bg-white/12" />
 
-          <div className="mt-10 flex flex-col items-start justify-between gap-4 text-sm text-white/65 sm:flex-row sm:items-center">
+          <div className="mt-8 flex flex-col items-start justify-between gap-5 text-sm text-white/65 sm:mt-10 sm:flex-row sm:items-center">
             <span>{common.copyrightLine}</span>
             <nav
               aria-label={common.footerNavLabel}
-              className="flex flex-wrap items-center gap-6"
+              className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:gap-6"
             >
               <Link href="/studio" className="hover:text-white">
                 {common.studio}

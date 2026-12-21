@@ -699,7 +699,7 @@ export default function ShowreelStage() {
             <p className="showreel-head-item font-mono text-xs uppercase tracking-[0.18em] text-[#1d4ed8] dark:text-[#93c5fd]">
               {t.eyebrow}
             </p>
-            <h2 className="showreel-head-item mt-2 font-display text-3xl font-bold tracking-tight text-[#090b10] dark:text-white sm:text-5xl">
+            <h2 className="showreel-head-item mt-2 font-display text-2xl font-bold tracking-tight text-[#090b10] dark:text-white sm:text-5xl">
               {t.headline}
             </h2>
           </div>
@@ -719,7 +719,7 @@ export default function ShowreelStage() {
 
               {/* Top Overlay Controls */}
               <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2 sm:inset-x-6 sm:top-6 sm:gap-3">
-                <div className="inline-flex min-w-0 max-w-[68%] items-center gap-2 rounded-full border border-white/15 bg-[#090b10]/80 px-3 py-1.5 backdrop-blur-md sm:max-w-none sm:px-3.5">
+                <div className="inline-flex min-w-0 max-w-[64%] items-center gap-2 rounded-full border border-white/15 bg-[#090b10]/80 px-3 py-1.5 backdrop-blur-md sm:max-w-none sm:px-3.5">
                   <span className="shrink-0 font-mono text-xs font-semibold text-[#60a5fa]">
                     {chapters[activeChapter].code}
                   </span>
@@ -759,7 +759,7 @@ export default function ShowreelStage() {
             </div>
 
             {/* Chapter Navigation Strip */}
-            <div className="showreel-chapters-grid grid grid-cols-2 divide-y divide-white/10 border-t border-white/10 bg-[#0d1017] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+            <div className="showreel-chapters-grid grid grid-cols-2 border-t border-white/10 bg-[#0d1017] sm:grid-cols-4">
               {chapters.map((ch, idx) => {
                 const active = activeChapter === idx;
                 return (
@@ -767,7 +767,7 @@ export default function ShowreelStage() {
                     key={ch.id}
                     type="button"
                     onClick={() => jumpToChapter(idx)}
-                    className={`showreel-chapter flex flex-col items-start gap-1 px-4 py-4 text-left transition-colors sm:px-6 ${
+                    className={`showreel-chapter flex flex-col items-start gap-1 border-white/10 px-4 py-3.5 text-left transition-colors [&:nth-child(odd)]:border-r [&:nth-child(n+3)]:border-t sm:px-6 sm:py-4 sm:[&:nth-child(odd)]:border-r-0 sm:[&:nth-child(n+3)]:border-t-0 sm:border-l sm:first:border-l-0 ${
                       active ? 'bg-white/[0.06]' : 'hover:bg-white/[0.03]'
                     }`}
                   >

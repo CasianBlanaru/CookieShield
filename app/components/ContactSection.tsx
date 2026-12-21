@@ -84,10 +84,10 @@ export default function ContactSection() {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="relative overflow-hidden border-t border-[#090b10]/10 bg-[#f7f6f3] py-24 text-[#090b10] dark:border-white/10 dark:bg-[#0d111a] dark:text-white sm:py-32"
+      className="relative overflow-hidden border-t border-[#090b10]/10 bg-[#f7f6f3] py-16 text-[#090b10] dark:border-white/10 dark:bg-[#0d111a] dark:text-white sm:py-24 lg:py-32"
     >
       <SectionLines variant="contact" />
-      <div className="relative mx-auto grid max-w-7xl grid-cols-1 gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-16">
+      <div className="relative mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 sm:gap-12 sm:px-8 lg:grid-cols-12 lg:gap-16">
         <div className="contact-stagger lg:col-span-5 space-y-6">
           <p className="font-mono text-[13px] font-semibold uppercase tracking-[0.16em] text-[#1d4ed8] dark:text-[#93c5fd]">
             {t.eyebrow}
@@ -142,7 +142,7 @@ export default function ContactSection() {
         </div>
 
         <div className="contact-card lg:col-span-7">
-          <div className="rounded-3xl border border-[#090b10]/12 bg-white p-6 shadow-[0_24px_70px_-32px_rgba(9,11,16,0.18)] dark:border-white/12 dark:bg-[#121622] dark:shadow-[0_24px_70px_-32px_rgba(0,0,0,0.7)] sm:p-10">
+          <div className="rounded-2xl border border-[#090b10]/12 bg-white p-5 shadow-[0_24px_70px_-32px_rgba(9,11,16,0.18)] dark:border-white/12 dark:bg-[#121622] dark:shadow-[0_24px_70px_-32px_rgba(0,0,0,0.7)] sm:rounded-3xl sm:p-10">
             {submittedId ? (
               <div
                 role="status"
@@ -283,12 +283,12 @@ export default function ContactSection() {
                   />
                 </div>
 
-                <div className="flex flex-col items-start justify-between gap-4 pt-1 sm:flex-row sm:items-center">
+                <div className="flex flex-col items-stretch justify-between gap-4 pt-1 sm:flex-row sm:items-center">
                   <p className="text-xs leading-relaxed text-[#4b5563] dark:text-white/60">{t.privacyNote}</p>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#090b10] px-7 py-3 text-sm font-bold text-white transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60 whitespace-nowrap dark:bg-white dark:text-[#090b10]"
+                    className="inline-flex min-h-[48px] w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[#090b10] px-7 py-3 text-sm font-bold text-white transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60 whitespace-nowrap dark:bg-white dark:text-[#090b10] sm:w-auto"
                   >
                     <span>{submitting ? t.submittingBtn : t.submitBtn}</span>
                     <PaperAirplaneIcon className="h-4 w-4" aria-hidden="true" />

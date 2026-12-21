@@ -25,33 +25,34 @@ export default function LegalPageClient({ page }: LegalPageClientProps) {
         {common.skipToMain}
       </a>
 
-      <header className="pointer-events-none sticky top-3 z-40 px-3 pt-3 sm:top-4 sm:px-4 sm:pt-4">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 sm:gap-3">
+      <header className="pointer-events-none relative z-40 px-4 pt-3 sm:sticky sm:top-4 sm:px-4 sm:pt-4">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2.5 sm:flex-nowrap sm:gap-3">
           <Link
             href="/"
-            className="pointer-events-auto inline-flex h-11 items-center rounded-full border border-[#0f1115]/12 bg-white/90 px-3.5 text-[#0f1115] shadow-md backdrop-blur-xl whitespace-nowrap dark:border-white/15 dark:bg-[#121622]/90 dark:text-white sm:h-12 sm:px-5"
+            aria-label="PixelCoda Shield"
+            className="pointer-events-auto order-1 inline-flex h-11 items-center rounded-full border border-[#0f1115]/12 bg-white/90 px-3.5 text-[#0f1115] shadow-md backdrop-blur-xl whitespace-nowrap shrink-0 dark:border-white/15 dark:bg-[#121622]/90 dark:text-white sm:h-12 sm:px-5"
           >
             <span className="inline-flex dark:hidden">
-              <BrandLogo size={20} variant="light" />
+              <BrandLogo size={20} variant="light" wordmarkClassName="font-display text-[14px] sm:text-[15px] font-bold tracking-tight" />
             </span>
             <span className="hidden dark:inline-flex">
-              <BrandLogo size={20} variant="dark" />
+              <BrandLogo size={20} variant="dark" wordmarkClassName="font-display text-[14px] sm:text-[15px] font-bold tracking-tight" />
             </span>
           </Link>
           <nav
             aria-label={common.legalNavLabel}
-            className="pointer-events-auto inline-flex h-11 items-center gap-1 rounded-full border border-[#0f1115]/12 bg-white/90 p-1 text-xs font-semibold text-[#374151] shadow-md backdrop-blur-xl dark:border-white/15 dark:bg-[#121622]/90 dark:text-white/80 sm:h-12 sm:p-1.5 sm:text-[13px]"
+            className="pointer-events-auto order-3 flex w-full h-11 items-center justify-between gap-1 rounded-full border border-[#0f1115]/12 bg-white/90 p-1 text-xs font-semibold text-[#374151] shadow-md backdrop-blur-xl dark:border-white/15 dark:bg-[#121622]/90 dark:text-white/80 sm:order-2 sm:inline-flex sm:w-auto sm:h-12 sm:p-1.5 sm:text-[13px]"
           >
             <Link
               href="/studio"
-              className="rounded-full px-3 py-1.5 hover:bg-[#0f1115]/5 hover:text-[#0f1115] dark:hover:bg-white/10 dark:hover:text-white whitespace-nowrap sm:px-4 sm:py-2"
+              className="flex-1 rounded-full px-3 py-1.5 text-center hover:bg-[#0f1115]/5 hover:text-[#0f1115] dark:hover:bg-white/10 dark:hover:text-white whitespace-nowrap sm:flex-initial sm:px-4 sm:py-2"
             >
               {common.studio}
             </Link>
             <Link
               href="/impressum"
               aria-current={page === 'impressum' ? 'page' : undefined}
-              className={`rounded-full px-3 py-1.5 whitespace-nowrap sm:px-4 sm:py-2 ${
+              className={`flex-1 rounded-full px-3 py-1.5 text-center whitespace-nowrap sm:flex-initial sm:px-4 sm:py-2 ${
                 page === 'impressum'
                   ? 'bg-[#0f1115] text-white dark:bg-white dark:text-[#090b10]'
                   : 'hover:bg-[#0f1115]/5 hover:text-[#0f1115] dark:hover:bg-white/10 dark:hover:text-white'
@@ -62,7 +63,7 @@ export default function LegalPageClient({ page }: LegalPageClientProps) {
             <Link
               href="/datenschutz"
               aria-current={page === 'datenschutz' ? 'page' : undefined}
-              className={`rounded-full px-3 py-1.5 whitespace-nowrap sm:px-4 sm:py-2 ${
+              className={`flex-1 rounded-full px-3 py-1.5 text-center whitespace-nowrap sm:flex-initial sm:px-4 sm:py-2 ${
                 page === 'datenschutz'
                   ? 'bg-[#0f1115] text-white dark:bg-white dark:text-[#090b10]'
                   : 'hover:bg-[#0f1115]/5 hover:text-[#0f1115] dark:hover:bg-white/10 dark:hover:text-white'
@@ -71,7 +72,7 @@ export default function LegalPageClient({ page }: LegalPageClientProps) {
               {common.privacy}
             </Link>
           </nav>
-          <div className="pointer-events-auto flex items-center gap-2">
+          <div className="pointer-events-auto order-2 flex items-center gap-1.5 shrink-0 sm:order-3 sm:gap-2">
             <ThemeToggle variant="auto" compact className="shadow-md" />
             <LanguageToggle variant="light" compact className="shadow-md dark:hidden" />
             <LanguageToggle variant="dark" compact className="hidden shadow-md dark:inline-flex" />
@@ -85,16 +86,16 @@ export default function LegalPageClient({ page }: LegalPageClientProps) {
         </div>
       </header>
 
-      <main id={contentId} className="mx-auto max-w-4xl px-6 py-14">
-        <div className="rounded-2xl border border-[#0f1115]/10 bg-white p-8 dark:border-white/12 dark:bg-[#121622] sm:p-12">
+      <main id={contentId} className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-14">
+        <div className="rounded-2xl border border-[#0f1115]/10 bg-white p-5 dark:border-white/12 dark:bg-[#121622] sm:p-12">
           {page === 'impressum' ? (
             <>
-              <h1 className="font-display text-4xl font-bold tracking-tight text-[#0f1115] dark:text-white sm:text-5xl">
+              <h1 className="font-display text-2xl font-bold tracking-tight text-[#0f1115] dark:text-white sm:text-4xl lg:text-5xl">
                 {imp.title}
               </h1>
-              <p className="mt-3 text-base text-[#4b5563] dark:text-white/65">{imp.subtitle}</p>
+              <p className="mt-3 text-sm text-[#4b5563] dark:text-white/65 sm:text-base">{imp.subtitle}</p>
 
-              <div className="mt-8 space-y-8 border-t border-[#0f1115]/10 pt-8 text-base leading-relaxed text-[#1f2937] dark:border-white/10 dark:text-white/85 sm:text-[17px]">
+              <div className="mt-6 space-y-6 border-t border-[#0f1115]/10 pt-6 text-[15px] leading-relaxed text-[#1f2937] dark:border-white/10 dark:text-white/85 sm:mt-8 sm:space-y-8 sm:pt-8 sm:text-[17px]">
                 <section>
                   <h2 className="font-display text-xl font-semibold text-[#0f1115] dark:text-white sm:text-2xl">
                     {imp.providerHeading}
@@ -145,12 +146,12 @@ export default function LegalPageClient({ page }: LegalPageClientProps) {
             </>
           ) : (
             <>
-              <h1 className="font-display text-4xl font-bold tracking-tight text-[#0f1115] dark:text-white sm:text-5xl">
+              <h1 className="font-display text-2xl font-bold tracking-tight text-[#0f1115] dark:text-white sm:text-4xl lg:text-5xl">
                 {ds.title}
               </h1>
-              <p className="mt-3 text-base text-[#4b5563] dark:text-white/65">{ds.subtitle}</p>
+              <p className="mt-3 text-sm text-[#4b5563] dark:text-white/65 sm:text-base">{ds.subtitle}</p>
 
-              <div className="mt-8 space-y-8 border-t border-[#0f1115]/10 pt-8 text-base leading-relaxed text-[#1f2937] dark:border-white/10 dark:text-white/85 sm:text-[17px]">
+              <div className="mt-6 space-y-6 border-t border-[#0f1115]/10 pt-6 text-[15px] leading-relaxed text-[#1f2937] dark:border-white/10 dark:text-white/85 sm:mt-8 sm:space-y-8 sm:pt-8 sm:text-[17px]">
                 <section>
                   <h2 className="font-display text-xl font-semibold text-[#0f1115] dark:text-white sm:text-2xl">
                     {ds.s1Heading}

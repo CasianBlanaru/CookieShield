@@ -113,8 +113,8 @@ export default function LoginForm({ onLogin, onGoogleLogin, error }) {
         </div>
       </div>
 
-      <div className="flex flex-col justify-between bg-white px-6 py-8 text-[#0f1115] dark:bg-[#090b10] dark:text-white sm:px-12 lg:px-16">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col justify-between bg-white px-4 py-6 text-[#0f1115] dark:bg-[#090b10] dark:text-white sm:px-12 sm:py-8 lg:px-16">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
           <Link
             href="/studio"
             className="inline-flex min-h-[40px] items-center gap-2 text-sm font-semibold text-[#374151] transition-colors hover:text-[#0f1115] dark:text-white/75 dark:hover:text-white"
@@ -249,7 +249,7 @@ export default function LoginForm({ onLogin, onGoogleLogin, error }) {
           </p>
         </div>
 
-        <div className="flex items-center justify-between text-[13px] text-[#4b5563] dark:text-white/55">
+        <div className="flex flex-col items-start justify-between gap-2 text-[13px] text-[#4b5563] dark:text-white/55 sm:flex-row sm:items-center">
           <span>© {common.copyrightLine}</span>
           <div className="flex gap-4 lg:hidden">
             <Link href="/impressum" className="underline">

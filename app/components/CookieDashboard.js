@@ -312,6 +312,12 @@ export default function CookieDashboard() {
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState(null);
 
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 640) {
+      setPreviewDevice('mobile');
+    }
+  }, []);
+
   const [newCookieName, setNewCookieName] = useState('');
   const [newCookieProvider, setNewCookieProvider] = useState('');
   const [newCookieCategory, setNewCookieCategory] = useState('performance');
@@ -1420,9 +1426,15 @@ export default function CookieDashboard() {
         <div className="flex items-center justify-between gap-2 sm:gap-3">
           <Link
             href="/"
-            className="studio-float-enter studio-capsule inline-flex h-11 items-center rounded-full border border-white/12 bg-[#131722]/90 px-3.5 text-white shadow-[0_10px_30px_-8px_rgba(0,0,0,0.5)] backdrop-blur-xl transition-colors hover:border-white/25 whitespace-nowrap shrink-0 sm:h-12 sm:px-4"
+            aria-label="PixelCoda Shield"
+            className="studio-float-enter studio-capsule inline-flex h-11 items-center rounded-full border border-white/12 bg-[#131722]/90 px-3 text-white shadow-[0_10px_30px_-8px_rgba(0,0,0,0.5)] backdrop-blur-xl transition-colors hover:border-white/25 whitespace-nowrap shrink-0 sm:h-12 sm:px-4"
           >
-            <BrandLogo size={20} variant={isLight ? 'light' : 'dark'} />
+            <span className="inline-flex sm:hidden">
+              <BrandLogo size={20} variant={isLight ? 'light' : 'dark'} showWordmark={false} />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <BrandLogo size={20} variant={isLight ? 'light' : 'dark'} />
+            </span>
           </Link>
 
           <nav
@@ -1547,7 +1559,7 @@ export default function CookieDashboard() {
             isLight ? 'studio-scroll' : 'studio-scroll-dark'
           } ${mobilePane === 'editor' ? 'flex' : 'hidden lg:flex'}`}
         >
-          <div className="p-5 space-y-5">
+          <div className="p-4 space-y-5 sm:p-5">
             {/* Cloud Workspace Switcher */}
             <section aria-label={t.selectProjectAria} className="space-y-3">
               {user && !isVerified && (
@@ -1830,7 +1842,7 @@ export default function CookieDashboard() {
                       />
                     </div>
                     {/* 3 Visual Geometric Layout Cards */}
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                       {layoutOptions.map((opt) => {
                         const active = settings.bannerLayout === opt.id;
                         return (
@@ -1839,13 +1851,13 @@ export default function CookieDashboard() {
                             type="button"
                             onClick={() => updateField('bannerLayout', opt.id)}
                             aria-pressed={active}
-                            className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 transition-all ${
+                            className={`flex flex-col items-center gap-1.5 rounded-xl border p-2 text-center transition-all sm:p-3 ${
                               active
                                 ? 'border-[#60a5fa] bg-[#3b82f6]/15 text-white'
                                 : 'border-white/10 bg-[#0b0d12]/70 text-white/70 hover:border-white/25 hover:text-white'
                             }`}
                           >
-                            <svg viewBox="0 0 48 30" className="h-7 w-11" aria-hidden="true">
+                            <svg viewBox="0 0 48 30" className="h-6 w-10 sm:h-7 sm:w-11" aria-hidden="true">
                               <rect
                                 x="1"
                                 y="1"
@@ -1866,7 +1878,7 @@ export default function CookieDashboard() {
                                 <rect x="4" y="20" width="40" height="6" rx="1.5" fill="currentColor" />
                               )}
                             </svg>
-                            <span className="text-xs font-semibold">{opt.label}</span>
+                            <span className="text-[11px] font-semibold leading-tight sm:text-xs">{opt.label}</span>
                           </button>
                         );
                       })}
@@ -4203,15 +4215,15 @@ export default function CookieDashboard() {
           } ${mobilePane === 'preview' ? 'flex' : 'hidden lg:flex'}`}
         >
           {/* Floating Stage Pill Controls */}
-          <div className="mb-5 flex w-full max-w-[960px] flex-wrap items-center justify-between gap-2.5">
-            <div className="studio-capsule inline-flex items-center rounded-full border border-white/12 bg-[#131722]/90 p-1 backdrop-blur-md">
+          <div className="mb-4 flex w-full max-w-[960px] flex-wrap items-center justify-between gap-2 sm:mb-5 sm:gap-2.5">
+            <div className="studio-capsule inline-flex max-w-full items-center rounded-full border border-white/12 bg-[#131722]/90 p-1 backdrop-blur-md">
               <button
                 type="button"
                 onClick={() => {
                   setBannerDismissed(false);
                   setShowDetailedView(false);
                 }}
-                className={`min-h-[36px] rounded-full px-4 py-1 text-[13px] font-semibold transition-all whitespace-nowrap ${
+                className={`min-h-[36px] rounded-full px-3 py-1 text-xs font-semibold transition-all whitespace-nowrap sm:px-4 sm:text-[13px] ${
                   !showDetailedView && !bannerDismissed
                     ? 'bg-white text-[#0b0d12]'
                     : 'text-white/75 hover:text-white'
@@ -4225,7 +4237,7 @@ export default function CookieDashboard() {
                   setBannerDismissed(false);
                   setShowDetailedView(true);
                 }}
-                className={`min-h-[36px] rounded-full px-4 py-1 text-[13px] font-semibold transition-all whitespace-nowrap ${
+                className={`min-h-[36px] rounded-full px-3 py-1 text-xs font-semibold transition-all whitespace-nowrap sm:px-4 sm:text-[13px] ${
                   showDetailedView && !bannerDismissed
                     ? 'bg-white text-[#0b0d12]'
                     : 'text-white/75 hover:text-white'
@@ -4362,22 +4374,22 @@ export default function CookieDashboard() {
       {/* Mobile Airy Floating Action Dock */}
       <nav
         aria-label={t.mobileDockAria}
-        className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 lg:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 lg:hidden"
       >
-        <div className="studio-capsule pointer-events-auto flex max-w-full items-center gap-1 rounded-full border border-white/15 bg-[#131722]/95 p-1 text-white shadow-[0_18px_45px_-10px_rgba(0,0,0,0.7)] backdrop-blur-xl">
+        <div className="studio-capsule pointer-events-auto flex max-w-[calc(100vw-24px)] items-center gap-0.5 rounded-full border border-white/15 bg-[#131722]/95 p-1 text-white shadow-[0_18px_45px_-10px_rgba(0,0,0,0.7)] backdrop-blur-xl sm:gap-1">
           <button
             type="button"
             onClick={() => setMobilePane(mobilePane === 'editor' ? 'preview' : 'editor')}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#0b0d12] transition-transform active:scale-95 whitespace-nowrap"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#0b0d12] transition-transform active:scale-95 whitespace-nowrap sm:px-3.5"
           >
             {mobilePane === 'editor' ? (
               <>
-                <EyeIcon className="h-4 w-4" aria-hidden="true" />
+                <EyeIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{t.mobilePreview}</span>
               </>
             ) : (
               <>
-                <AdjustmentsHorizontalIcon className="h-4 w-4" aria-hidden="true" />
+                <AdjustmentsHorizontalIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{t.mobileEditor}</span>
               </>
             )}
@@ -4387,10 +4399,11 @@ export default function CookieDashboard() {
             <button
               type="button"
               onClick={() => setBannerDismissed((d) => !d)}
-              className="inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-white/90 transition-colors hover:bg-white/10 whitespace-nowrap"
+              aria-label={bannerDismissed ? t.mobileBanner : t.mobileFloat}
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold text-white/90 transition-colors hover:bg-white/10 whitespace-nowrap sm:px-3"
             >
-              <ShieldCheckIcon className="h-4 w-4 text-[#60a5fa]" aria-hidden="true" />
-              <span>{bannerDismissed ? t.mobileBanner : t.mobileFloat}</span>
+              <ShieldCheckIcon className="h-4 w-4 shrink-0 text-[#60a5fa]" aria-hidden="true" />
+              <span className="hidden min-[380px]:inline">{bannerDismissed ? t.mobileBanner : t.mobileFloat}</span>
             </button>
           )}
 
@@ -4401,14 +4414,14 @@ export default function CookieDashboard() {
               setMobilePane('editor');
             }}
             aria-label={t.mobileToExportAria}
-            className={`inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+            className={`inline-flex min-h-[40px] items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap sm:px-3 ${
               mobilePane === 'editor' && activeTab === 'export'
                 ? 'bg-white/15 text-white'
                 : 'text-white/80 hover:bg-white/10'
             }`}
           >
-            <CodeBracketIcon className="h-4 w-4" aria-hidden="true" />
-            <span>{t.tabs.export}</span>
+            <CodeBracketIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="hidden min-[400px]:inline">{t.tabs.export}</span>
           </button>
 
           <button
@@ -4416,7 +4429,7 @@ export default function CookieDashboard() {
             onClick={handleGlobalUndo}
             disabled={undoStack.length === 0}
             aria-label={t.undoTitle}
-            className="inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 disabled:opacity-35"
+            className="inline-flex h-[40px] w-[38px] shrink-0 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 disabled:opacity-35 sm:w-[40px]"
           >
             <ArrowUturnLeftIcon className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -4426,13 +4439,13 @@ export default function CookieDashboard() {
             onClick={handleSave}
             disabled={saving}
             aria-label={t.mobileSaveAria}
-            className={`inline-flex min-h-[40px] items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+            className={`inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap sm:px-3.5 ${
               hasUnsavedChanges
                 ? 'bg-[#3b82f6] text-white'
                 : 'bg-white/10 text-white/90'
             }`}
           >
-            <CheckIcon className="h-4 w-4" aria-hidden="true" />
+            <CheckIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{saving ? '...' : t.saveShort}</span>
           </button>
         </div>
@@ -4443,13 +4456,13 @@ export default function CookieDashboard() {
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-20 right-4 z-50 flex items-center gap-2 rounded-full border px-4 py-2.5 text-[13px] font-semibold shadow-xl backdrop-blur-xl lg:bottom-20 lg:right-8 ${
+          className={`fixed inset-x-4 bottom-20 z-50 flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-center text-[13px] font-semibold shadow-xl backdrop-blur-xl sm:inset-x-auto sm:right-4 sm:justify-start sm:text-left lg:bottom-20 lg:right-8 ${
             toast.type === 'error'
               ? 'border-red-400/30 bg-[#991b1b] text-white'
               : 'border-white/15 bg-[#131722]/95 text-white'
           }`}
         >
-          {toast.type === 'success' && <CheckIcon className="h-4 w-4 text-emerald-400" aria-hidden="true" />}
+          {toast.type === 'success' && <CheckIcon className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />}
           <span>{toast.message}</span>
         </div>
       )}
