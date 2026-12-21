@@ -6,6 +6,7 @@ import { LanguageProvider } from './components/LanguageProvider';
 import { ThemeProvider } from './components/ThemeProvider';
 import ErrorBoundary from './components/ErrorBoundary';
 import AppPreloader from './components/AppPreloader';
+import RouteTransitionProvider from './components/RouteTransitionProvider';
 
 const displayFont = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -139,7 +140,9 @@ export default function RootLayout({
           <LanguageProvider>
             <AppPreloader variant="splash" />
             <ErrorBoundary>
-              <FirebaseProvider>{children}</FirebaseProvider>
+              <FirebaseProvider>
+                <RouteTransitionProvider>{children}</RouteTransitionProvider>
+              </FirebaseProvider>
             </ErrorBoundary>
           </LanguageProvider>
         </ThemeProvider>
