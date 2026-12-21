@@ -192,7 +192,7 @@ function SwatchColorField({
           aria-label={`${label} ${st.hexValueSuffix}`}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-[74px] shrink-0 bg-transparent text-right font-mono text-xs text-white/95 focus:outline-none"
+          className="w-[90px] sm:w-[74px] shrink-0 bg-transparent text-right font-mono text-base sm:text-xs text-white/95 focus:outline-none"
         />
         {onRevert && (
           <RevertButton
@@ -1425,7 +1425,7 @@ export default function CookieDashboard() {
       <AppPreloader active={!hydrated || syncingCloud || saving} />
 
       <header
-        className={`sticky top-0 z-30 shrink-0 px-3 pt-2.5 pb-2 backdrop-blur-md lg:static lg:bg-transparent lg:backdrop-blur-none sm:px-5 sm:pt-4 sm:pb-1 ${
+        className={`sticky top-0 z-30 shrink-0 px-3 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2 backdrop-blur-md lg:static lg:bg-transparent lg:backdrop-blur-none sm:px-5 sm:pt-4 sm:pb-1 ${
           isLight ? 'bg-[#f1f4f8]/82' : 'bg-[#0b0d12]/80'
         }`}
       >
@@ -1604,7 +1604,7 @@ export default function CookieDashboard() {
                     <button
                       type="button"
                       onClick={handleCreateNewProject}
-                      className="inline-flex h-8 items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-3 text-xs font-semibold text-white/90 hover:bg-white/10"
+                      className="inline-flex h-10 sm:h-8 items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-3 text-xs font-semibold text-white/90 hover:bg-white/10"
                     >
                       <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t.newProject}</span>
@@ -1614,7 +1614,7 @@ export default function CookieDashboard() {
                         type="button"
                         onClick={handleDeleteProject}
                         aria-label={t.deleteBannerAria}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 text-red-300 hover:bg-red-500/15"
+                        className="inline-flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-white/15 text-red-300 hover:bg-red-500/15"
                       >
                         <TrashIcon className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -1915,7 +1915,7 @@ export default function CookieDashboard() {
                             type="button"
                             onClick={() => updateField('bannerPosition', pos.id)}
                             aria-pressed={active}
-                            className={`${pos.span} min-h-[32px] rounded-lg px-2 py-1 text-[11px] font-semibold transition-all ${
+                            className={`${pos.span} min-h-[40px] sm:min-h-[32px] rounded-lg px-2 py-1 text-[11px] font-semibold transition-all ${
                               active
                                 ? 'bg-white text-[#0b0d12]'
                                 : 'bg-white/[0.04] text-white/65 hover:bg-white/[0.09] hover:text-white'
@@ -3433,7 +3433,7 @@ export default function CookieDashboard() {
                           type="button"
                           onClick={() => handleRemoveCookie(idx)}
                           aria-label={`${t.removeCookieAria} ${cookie.name}`}
-                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/50 hover:bg-red-500/15 hover:text-red-300"
+                          className="inline-flex h-10 w-10 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg text-white/50 hover:bg-red-500/15 hover:text-red-300"
                         >
                           <TrashIcon className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -3920,7 +3920,7 @@ export default function CookieDashboard() {
                       type="button"
                       onClick={handleDownloadAuditCsv}
                       disabled={filteredAuditLogs.length === 0}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-bold text-[#0b0d12] hover:bg-white/90 disabled:opacity-40"
+                      className="inline-flex min-h-[42px] sm:min-h-[34px] items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-bold text-[#0b0d12] hover:bg-white/90 disabled:opacity-40"
                     >
                       <ArrowDownTrayIcon className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t.exportCsvBtn}</span>
@@ -3929,7 +3929,7 @@ export default function CookieDashboard() {
                       type="button"
                       onClick={handleDownloadAuditJson}
                       disabled={filteredAuditLogs.length === 0}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-40"
+                      className="inline-flex min-h-[42px] sm:min-h-[34px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-40"
                     >
                       <span>{t.exportJsonBtn}</span>
                     </button>
@@ -3938,7 +3938,7 @@ export default function CookieDashboard() {
                         type="button"
                         onClick={handleLoadBackendLogs}
                         disabled={backendLogsLoading}
-                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#60a5fa]/35 bg-[#3b82f6]/15 px-3.5 text-xs font-semibold text-[#93c5fd] hover:bg-[#3b82f6]/30"
+                        className="inline-flex min-h-[42px] sm:min-h-[34px] items-center gap-1.5 rounded-full border border-[#60a5fa]/35 bg-[#3b82f6]/15 px-3.5 text-xs font-semibold text-[#93c5fd] hover:bg-[#3b82f6]/30"
                       >
                         <span>{backendLogsLoading ? t.backend.loadingLogsBtn : t.loadBackendLogsBtn}</span>
                       </button>
@@ -4024,13 +4024,13 @@ export default function CookieDashboard() {
                 </div>
 
                 <div className="overflow-hidden rounded-xl border border-white/12 bg-[#07080c]">
-                  <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
-                    <span className="font-mono text-xs text-white/80">{activeExportFilename}</span>
-                    <div className="flex items-center gap-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2.5 sm:px-4">
+                    <span className="min-w-0 truncate font-mono text-xs text-white/80">{activeExportFilename}</span>
+                    <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
                         onClick={copyExport}
-                        className="inline-flex min-h-[32px] items-center gap-1.5 text-[13px] font-semibold text-white/85 hover:text-white"
+                        className="inline-flex min-h-[40px] sm:min-h-[32px] items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold text-white/85 hover:text-white"
                       >
                         {copied ? (
                           <>
@@ -4047,7 +4047,7 @@ export default function CookieDashboard() {
                       <button
                         type="button"
                         onClick={downloadExport}
-                        className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-white px-3.5 py-1 text-xs font-bold text-[#0b0d12] hover:bg-white/90"
+                        className="inline-flex min-h-[40px] sm:min-h-[32px] items-center gap-1.5 rounded-full bg-white px-3.5 py-1 text-xs font-bold text-[#0b0d12] hover:bg-white/90"
                       >
                         <ArrowDownTrayIcon className="h-4 w-4" aria-hidden="true" />
                         <span>{t.download}</span>
@@ -4071,7 +4071,7 @@ export default function CookieDashboard() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 text-[13px] font-semibold text-white hover:bg-white/10"
+                    className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 text-[13px] font-semibold text-white hover:bg-white/10"
                   >
                     <ArrowUpTrayIcon className="h-4 w-4" aria-hidden="true" />
                     <span>{t.importBtn}</span>
@@ -4268,7 +4268,7 @@ export default function CookieDashboard() {
                       type="button"
                       onClick={() => setPreviewVariant(variant)}
                       aria-pressed={previewVariant === variant}
-                      className={`min-h-[34px] rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                      className={`min-h-[40px] sm:min-h-[34px] rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                         previewVariant === variant
                           ? 'bg-[#3b82f6] text-white'
                           : 'text-white/65 hover:text-white'
@@ -4291,7 +4291,7 @@ export default function CookieDashboard() {
                     type="button"
                     onClick={() => setPreviewLang(code)}
                     aria-pressed={previewLang === code}
-                    className={`min-h-[34px] rounded-full px-3 py-1 text-xs font-mono font-semibold uppercase transition-colors ${
+                    className={`min-h-[40px] sm:min-h-[34px] rounded-full px-3 py-1 text-xs font-mono font-semibold uppercase transition-colors ${
                       previewLang === code
                         ? 'bg-white/18 text-white'
                         : 'text-white/60 hover:text-white'
@@ -4311,7 +4311,7 @@ export default function CookieDashboard() {
                   type="button"
                   onClick={() => setPreviewDevice('desktop')}
                   aria-pressed={previewDevice === 'desktop'}
-                  className={`min-h-[34px] min-w-[34px] rounded-full p-1.5 transition-colors ${
+                  className={`min-h-[40px] min-w-[40px] sm:min-h-[34px] sm:min-w-[34px] rounded-full p-1.5 transition-colors ${
                     previewDevice === 'desktop'
                       ? 'bg-white/18 text-white'
                       : 'text-white/60 hover:text-white'
@@ -4324,7 +4324,7 @@ export default function CookieDashboard() {
                   type="button"
                   onClick={() => setPreviewDevice('mobile')}
                   aria-pressed={previewDevice === 'mobile'}
-                  className={`min-h-[34px] min-w-[34px] rounded-full p-1.5 transition-colors ${
+                  className={`min-h-[40px] min-w-[40px] sm:min-h-[34px] sm:min-w-[34px] rounded-full p-1.5 transition-colors ${
                     previewDevice === 'mobile'
                       ? 'bg-white/18 text-white'
                       : 'text-white/60 hover:text-white'

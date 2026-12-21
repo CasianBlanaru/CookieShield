@@ -113,11 +113,11 @@ export default function LoginForm({ onLogin, onGoogleLogin, error }) {
         </div>
       </div>
 
-      <div className="flex flex-col justify-between bg-white px-4 py-6 text-[#0f1115] dark:bg-[#090b10] dark:text-white sm:px-12 sm:py-8 lg:px-16">
+      <div className="flex flex-col justify-between bg-white px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-[#0f1115] dark:bg-[#090b10] dark:text-white sm:px-12 sm:py-8 lg:px-16">
         <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
           <Link
             href="/studio"
-            className="inline-flex min-h-[40px] items-center gap-2 text-sm font-semibold text-[#374151] transition-colors hover:text-[#0f1115] dark:text-white/75 dark:hover:text-white"
+            className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-2 text-sm font-semibold text-[#374151] transition-colors hover:text-[#0f1115] dark:text-white/75 dark:hover:text-white whitespace-nowrap"
           >
             <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
             <span>{common.backToStudio}</span>
@@ -125,7 +125,7 @@ export default function LoginForm({ onLogin, onGoogleLogin, error }) {
           <div className="flex items-center gap-2">
             <Link
               href="/register"
-              className="inline-flex min-h-[34px] items-center rounded-full border border-[#0f1115]/15 px-3.5 text-xs font-semibold text-[#0f1115] transition-colors hover:bg-[#f5f6f8] dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+              className="inline-flex min-h-[40px] sm:min-h-[34px] items-center rounded-full border border-[#0f1115]/15 px-3.5 text-xs font-semibold text-[#0f1115] transition-colors hover:bg-[#f5f6f8] dark:border-white/15 dark:text-white dark:hover:bg-white/10 whitespace-nowrap"
             >
               {t.switchLink}
             </Link>
@@ -261,11 +261,11 @@ export default function LoginForm({ onLogin, onGoogleLogin, error }) {
 
         <div className="flex flex-col items-start justify-between gap-2 text-[13px] text-[#4b5563] dark:text-white/55 sm:flex-row sm:items-center">
           <span>© {common.copyrightLine}</span>
-          <div className="flex gap-4 lg:hidden">
-            <Link href="/impressum" className="underline">
+          <div className="flex gap-5 lg:hidden">
+            <Link href="/impressum" className="inline-flex min-h-[44px] items-center underline">
               {common.imprint}
             </Link>
-            <Link href="/datenschutz" className="underline">
+            <Link href="/datenschutz" className="inline-flex min-h-[44px] items-center underline">
               {common.privacy}
             </Link>
           </div>

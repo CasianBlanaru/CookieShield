@@ -294,7 +294,7 @@ export default function LandingPage() {
       <header
         ref={headerRef}
         aria-hidden={isHeaderHidden}
-        className={`pointer-events-none fixed inset-x-0 top-3 z-50 px-3 transition-[transform,opacity] duration-300 ease-out sm:top-4 sm:px-8 will-change-transform ${
+        className={`pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-50 px-3 transition-[transform,opacity] duration-300 ease-out sm:top-4 sm:px-8 will-change-transform ${
           isHeaderHidden ? '-translate-y-11 scale-95 opacity-0' : 'translate-y-0 scale-100 opacity-100'
         }`}
       >
@@ -957,7 +957,7 @@ export default function LandingPage() {
                   type="button"
                   onClick={() => setPlaygroundDevice('desktop')}
                   aria-label={t.desktopPreviewAria}
-                  className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors sm:min-h-[36px] sm:flex-initial ${
+                  className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors sm:min-h-[36px] sm:flex-initial ${
                     playgroundDevice === 'desktop'
                       ? 'bg-[#090b10] text-white dark:bg-white dark:text-[#090b10]'
                       : 'text-[#4b5563] hover:text-[#090b10] dark:text-white/70 dark:hover:text-white'
@@ -970,7 +970,7 @@ export default function LandingPage() {
                   type="button"
                   onClick={() => setPlaygroundDevice('mobile')}
                   aria-label={t.mobilePreviewAria}
-                  className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors sm:min-h-[36px] sm:flex-initial ${
+                  className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors sm:min-h-[36px] sm:flex-initial ${
                     playgroundDevice === 'mobile'
                       ? 'bg-[#090b10] text-white dark:bg-white dark:text-[#090b10]'
                       : 'text-[#4b5563] hover:text-[#090b10] dark:text-white/70 dark:hover:text-white'

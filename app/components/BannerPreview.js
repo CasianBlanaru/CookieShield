@@ -589,7 +589,7 @@ export default function BannerPreview({
                               onPreviewLangChange?.(code);
                               setLangMenuOpen(false);
                             }}
-                            className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs text-[#0f1115] transition-colors hover:bg-[#f5f6f8] ${
+                            className={`flex min-h-[40px] sm:min-h-0 w-full items-center justify-between px-3 py-2 text-left text-xs text-[#0f1115] transition-colors hover:bg-[#f5f6f8] ${
                               currentLang === code ? 'font-semibold' : ''
                             }`}
                           >
@@ -624,7 +624,7 @@ export default function BannerPreview({
                       <button
                         type="button"
                         onClick={() => onToggleDetailedView?.(false)}
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100"
+                        className="inline-flex h-10 w-10 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100"
                         style={{ color: bannerText }}
                         aria-label={uiPreview.closePrefsAria}
                       >

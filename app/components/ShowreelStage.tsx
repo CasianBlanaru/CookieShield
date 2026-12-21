@@ -732,7 +732,7 @@ export default function ShowreelStage() {
                   type="button"
                   onClick={() => setIsPlaying((p) => !p)}
                   aria-label={isPlaying ? t.pauseAria : t.playAria}
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-[#090b10]/85 px-3.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#090b10] sm:h-10 sm:gap-2 sm:px-4"
+                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-[#090b10]/85 px-4 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#090b10] sm:gap-2"
                 >
                   {isPlaying ? (
                     <>

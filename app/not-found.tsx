@@ -31,16 +31,16 @@ export default function NotFound() {
           {t.title}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[#374151] dark:text-white/75">{t.description}</p>
-        <div className="mt-6 flex gap-3">
+        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:gap-3">
           <Link
             href="/studio"
-            className="min-h-[40px] inline-flex items-center rounded-lg bg-[#0f1115] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1f2937] dark:bg-white dark:text-[#090b10] dark:hover:bg-white/90"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#0f1115] px-4 py-2 text-sm font-semibold text-white transition-transform hover:bg-[#1f2937] active:scale-[0.98] dark:bg-white dark:text-[#090b10] dark:hover:bg-white/90 sm:min-h-[40px] sm:rounded-lg sm:text-xs"
           >
             {t.backToStudio}
           </Link>
           <Link
             href="/login"
-            className="min-h-[40px] inline-flex items-center rounded-lg border border-[#0f1115]/18 px-4 py-2 text-xs font-semibold text-[#0f1115] hover:bg-[#f5f6f8] dark:border-white/18 dark:text-white dark:hover:bg-white/10"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#0f1115]/18 px-4 py-2 text-sm font-semibold text-[#0f1115] transition-transform hover:bg-[#f5f6f8] active:scale-[0.98] dark:border-white/18 dark:text-white dark:hover:bg-white/10 sm:min-h-[40px] sm:rounded-lg sm:text-xs"
           >
             {t.signIn}
           </Link>

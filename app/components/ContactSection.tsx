@@ -84,7 +84,7 @@ export default function ContactSection() {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="relative overflow-hidden border-t border-[#090b10]/10 bg-[#f7f6f3] py-16 text-[#090b10] dark:border-white/10 dark:bg-[#0d111a] dark:text-white sm:py-24 lg:py-32"
+      className="scroll-mt-20 relative overflow-hidden border-t border-[#090b10]/10 bg-[#f7f6f3] py-16 text-[#090b10] dark:border-white/10 dark:bg-[#0d111a] dark:text-white sm:py-24 lg:py-32"
     >
       <SectionLines variant="contact" />
       <div className="relative mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 sm:gap-12 sm:px-8 lg:grid-cols-12 lg:gap-16">

@@ -71,9 +71,7 @@ export function ThemeToggle({
       ) : (
         <MoonIcon className="h-4 w-4 text-[#1d4ed8]" aria-hidden="true" />
       )}
-      {!compact && (
-        <span>{isDark ? (lang === 'de' ? 'Light' : 'Light') : (lang === 'de' ? 'Dark' : 'Dark')}</span>
-      )}
+      {!compact && <span>{isDark ? 'Light' : 'Dark'}</span>}
     </button>
   );
 }

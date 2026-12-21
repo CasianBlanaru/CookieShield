@@ -114,7 +114,7 @@ export function LanguageToggle({
                   : 'Switch language to German'
             }
             className={`${
-              compact ? 'min-h-[28px] px-2 text-[11px]' : 'min-h-[32px] px-2.5 text-xs'
+              compact ? 'min-h-[32px] sm:min-h-[28px] px-2.5 sm:px-2 text-[11px]' : 'min-h-[36px] sm:min-h-[32px] px-3 sm:px-2.5 text-xs'
             } rounded-full font-mono font-semibold uppercase transition-colors cursor-pointer whitespace-nowrap ${
               isActive ? activeClass : inactiveClass
             }`}

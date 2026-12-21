@@ -20,12 +20,12 @@ export default function LegalPageClient({ page }: LegalPageClientProps) {
   const contentId = page === 'impressum' ? 'impressum-content' : 'datenschutz-content';
 
   return (
-    <div className="min-h-screen bg-[#f5f6f8] text-[#0f1115] dark:bg-[#090b10] dark:text-white">
+    <div className="min-h-screen overflow-x-clip bg-[#f5f6f8] text-[#0f1115] dark:bg-[#090b10] dark:text-white">
       <a href={`#${contentId}`} className="skip-link">
         {common.skipToMain}
       </a>
 
-      <header className="pointer-events-none relative z-40 px-4 pt-3 sm:sticky sm:top-4 sm:px-4 sm:pt-4">
+      <header className="pointer-events-none relative z-40 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:sticky sm:top-4 sm:px-4 sm:pt-4">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2.5 sm:flex-nowrap sm:gap-3">
           <Link
             href="/"
@@ -45,14 +45,14 @@ export default function LegalPageClient({ page }: LegalPageClientProps) {
           >
             <Link
               href="/studio"
-              className="flex-1 rounded-full px-3 py-2 text-center transition-transform active:scale-[0.97] hover:bg-[#0f1115]/5 hover:text-[#0f1115] dark:hover:bg-white/10 dark:hover:text-white whitespace-nowrap sm:flex-initial sm:px-4 sm:py-2"
+              className="flex min-h-[40px] flex-1 items-center justify-center rounded-full px-3 py-2 text-center transition-transform active:scale-[0.97] hover:bg-[#0f1115]/5 hover:text-[#0f1115] dark:hover:bg-white/10 dark:hover:text-white whitespace-nowrap sm:flex-initial sm:min-h-0 sm:px-4 sm:py-2"
             >
               {common.studio}
             </Link>
             <Link
               href="/impressum"
               aria-current={page === 'impressum' ? 'page' : undefined}
-              className={`flex-1 rounded-full px-3 py-2 text-center transition-transform active:scale-[0.97] whitespace-nowrap sm:flex-initial sm:px-4 sm:py-2 ${
+              className={`flex min-h-[40px] flex-1 items-center justify-center rounded-full px-3 py-2 text-center transition-transform active:scale-[0.97] whitespace-nowrap sm:flex-initial sm:min-h-0 sm:px-4 sm:py-2 ${
                 page === 'impressum'
                   ? 'bg-[#0f1115] text-white dark:bg-white dark:text-[#090b10]'
                   : 'hover:bg-[#0f1115]/5 hover:text-[#0f1115] dark:hover:bg-white/10 dark:hover:text-white'
@@ -63,7 +63,7 @@ export default function LegalPageClient({ page }: LegalPageClientProps) {
             <Link
               href="/datenschutz"
               aria-current={page === 'datenschutz' ? 'page' : undefined}
-              className={`flex-1 rounded-full px-3 py-2 text-center transition-transform active:scale-[0.97] whitespace-nowrap sm:flex-initial sm:px-4 sm:py-2 ${
+              className={`flex min-h-[40px] flex-1 items-center justify-center rounded-full px-3 py-2 text-center transition-transform active:scale-[0.97] whitespace-nowrap sm:flex-initial sm:min-h-0 sm:px-4 sm:py-2 ${
                 page === 'datenschutz'
                   ? 'bg-[#0f1115] text-white dark:bg-white dark:text-[#090b10]'
                   : 'hover:bg-[#0f1115]/5 hover:text-[#0f1115] dark:hover:bg-white/10 dark:hover:text-white'
