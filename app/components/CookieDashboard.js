@@ -68,6 +68,8 @@ import {
   MagnifyingGlassIcon,
   GlobeAltIcon,
   ChartBarIcon,
+  SwatchIcon,
+  DocumentTextIcon,
 } from '@heroicons/react/24/outline';
 
 const THEME_PRESETS = [
@@ -122,7 +124,7 @@ const THEME_PRESETS = [
 ];
 
 const INPUT_DARK =
-  'w-full min-h-[42px] rounded-xl border border-white/10 bg-[#0b0d12] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 transition-colors focus:border-[#60a5fa] focus:outline-none';
+  'w-full min-h-[46px] sm:min-h-[42px] rounded-xl border border-white/10 bg-[#0b0d12] px-3.5 py-2.5 text-base sm:text-sm text-white placeholder:text-white/35 transition-colors focus:border-[#60a5fa] focus:outline-none';
 
 function RevertButton({ canRevert, onClick, label, title }) {
   const { lang } = useLanguage();
@@ -250,12 +252,12 @@ export default function CookieDashboard() {
 
   const navTabs = useMemo(
     () => [
-      { id: 'design', label: t.tabs.design },
-      { id: 'text', label: t.tabs.text },
-      { id: 'language', label: t.tabs.language },
-      { id: 'cookie', label: t.tabs.cookie },
-      { id: 'analytics', label: t.tabs.analytics },
-      { id: 'export', label: t.tabs.export },
+      { id: 'design', label: t.tabs.design, Icon: SwatchIcon },
+      { id: 'text', label: t.tabs.text, Icon: DocumentTextIcon },
+      { id: 'language', label: t.tabs.language, Icon: GlobeAltIcon },
+      { id: 'cookie', label: t.tabs.cookie, Icon: ShieldCheckIcon },
+      { id: 'analytics', label: t.tabs.analytics, Icon: ChartBarIcon },
+      { id: 'export', label: t.tabs.export, Icon: CodeBracketIcon },
     ],
     [t.tabs]
   );
@@ -1422,7 +1424,11 @@ export default function CookieDashboard() {
 
       <AppPreloader active={!hydrated || syncingCloud || saving} />
 
-      <header className="relative z-30 shrink-0 px-3 pt-3 pb-1 sm:px-5 sm:pt-4">
+      <header
+        className={`sticky top-0 z-30 shrink-0 px-3 pt-2.5 pb-2 backdrop-blur-md lg:static lg:bg-transparent lg:backdrop-blur-none sm:px-5 sm:pt-4 sm:pb-1 ${
+          isLight ? 'bg-[#f1f4f8]/82' : 'bg-[#0b0d12]/80'
+        }`}
+      >
         <div className="flex items-center justify-between gap-2 sm:gap-3">
           <Link
             href="/"
@@ -1517,15 +1523,16 @@ export default function CookieDashboard() {
         </div>
       </header>
 
-      {/* Mobile Floating Sub-Nav Pill (scrolls inline when editing so mobile sticky height stays minimal) */}
+      {/* Mobile Icon-Enhanced Snap Sub-Nav Rail (scrolls inline so mobile sticky height stays under 15%) */}
       {mobilePane === 'editor' && (
         <div
           role="tablist"
           aria-label={t.navAriaMobile}
-          className="flex items-center gap-1.5 overflow-x-auto px-3 pt-2 pb-1 md:hidden"
+          className="no-scrollbar flex snap-x snap-mandatory items-center gap-1.5 overflow-x-auto px-3 pt-1.5 pb-1 md:hidden"
         >
           {navTabs.map((tab) => {
             const isActive = activeTab === tab.id;
+            const TabIcon = tab.Icon;
             return (
               <button
                 key={tab.id}
@@ -1533,7 +1540,7 @@ export default function CookieDashboard() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveTab(tab.id)}
-                className={`min-h-[38px] shrink-0 rounded-full border px-4 py-1.5 text-[13px] font-semibold transition-colors whitespace-nowrap ${
+                className={`inline-flex min-h-[42px] shrink-0 snap-start items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-all active:scale-[0.96] whitespace-nowrap ${
                   isActive
                     ? isLight
                       ? 'border-[#0f1115] bg-[#0f1115] text-white'
@@ -1543,7 +1550,8 @@ export default function CookieDashboard() {
                       : 'border-white/10 bg-[#131722]/85 text-white/75'
                 }`}
               >
-                {tab.label}
+                <TabIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{tab.label}</span>
               </button>
             );
           })}
@@ -1555,7 +1563,7 @@ export default function CookieDashboard() {
         className="grid flex-1 grid-cols-1 gap-4 p-3 sm:p-5 lg:grid-cols-[435px_1fr] lg:overflow-hidden"
       >
         <aside
-          className={`studio-float-enter studio-panel flex-col justify-between rounded-2xl border border-white/10 bg-[#12151e]/95 shadow-[0_24px_70px_-20px_rgba(0,0,0,0.75)] backdrop-blur-xl pb-24 lg:overflow-y-auto lg:pb-0 ${
+          className={`studio-float-enter studio-panel flex-col justify-between rounded-2xl border border-white/10 bg-[#12151e]/95 shadow-[0_24px_70px_-20px_rgba(0,0,0,0.75)] backdrop-blur-xl pb-28 lg:overflow-y-auto lg:pb-0 ${
             isLight ? 'studio-scroll' : 'studio-scroll-dark'
           } ${mobilePane === 'editor' ? 'flex' : 'hidden lg:flex'}`}
         >
@@ -4208,7 +4216,7 @@ export default function CookieDashboard() {
         {/* RIGHT: Floating Live Canvas Stage */}
         <section
           aria-label={t.previewStageAria}
-          className={`studio-float-enter relative flex-col items-center justify-start rounded-2xl border px-3 py-4 pb-24 lg:flex lg:overflow-y-auto lg:px-8 lg:py-6 lg:pb-20 ${
+          className={`studio-float-enter relative flex-col items-center justify-start rounded-2xl border px-3 py-4 pb-28 lg:flex lg:overflow-y-auto lg:px-8 lg:py-6 lg:pb-20 ${
             isLight
               ? 'studio-grid studio-scroll border-[#0f1115]/12 bg-[#eef1f5]'
               : 'studio-scroll-dark border-white/8 bg-[#10131b]/70'
@@ -4346,6 +4354,37 @@ export default function CookieDashboard() {
             />
           </div>
 
+          {/* Mobile Stage Quick-Action Row */}
+          <div className="mt-4 grid w-full grid-cols-[1fr_auto] gap-2 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setBannerDismissed((d) => !d)}
+              className={`inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-transform active:scale-[0.97] ${
+                isLight
+                  ? 'border-[#0f1115]/12 bg-white text-[#0f1115] shadow-sm'
+                  : 'border-white/12 bg-[#131722] text-white'
+              }`}
+            >
+              <ShieldCheckIcon className={`h-4 w-4 shrink-0 ${isLight ? 'text-[#1d4ed8]' : 'text-[#60a5fa]'}`} aria-hidden="true" />
+              <span>{bannerDismissed ? t.openBannerStageBtn : t.testFloatStageBtn}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setBannerDismissed(false);
+                setAnimationKey((k) => k + 1);
+              }}
+              aria-label={t.restartAnimAria}
+              className={`inline-flex h-[46px] w-[46px] items-center justify-center rounded-xl border transition-transform active:scale-[0.95] ${
+                isLight
+                  ? 'border-[#0f1115]/12 bg-white text-[#0f1115] shadow-sm'
+                  : 'border-white/12 bg-[#131722] text-white'
+              }`}
+            >
+              <ArrowPathIcon className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+
           {/* Desktop Stage Floating Quick-Action Capsule */}
           <div className="studio-capsule hidden lg:flex fixed bottom-7 right-8 z-20 items-center gap-1.5 rounded-full border border-white/15 bg-[#131722]/95 p-1.5 text-white shadow-[0_18px_42px_-10px_rgba(0,0,0,0.65)] backdrop-blur-xl">
             <button
@@ -4371,41 +4410,58 @@ export default function CookieDashboard() {
         </section>
       </div>
 
-      {/* Mobile Airy Floating Action Dock */}
+      {/* Native Mobile Bottom Tab Bar */}
       <nav
         aria-label={t.mobileDockAria}
-        className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 lg:hidden"
+        className={`fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden ${
+          isLight
+            ? 'border-[#0f1115]/10 bg-white/92 text-[#374151]'
+            : 'border-white/12 bg-[#0f131d]/92 text-white/70'
+        }`}
       >
-        <div className="studio-capsule pointer-events-auto flex max-w-[calc(100vw-24px)] items-center gap-0.5 rounded-full border border-white/15 bg-[#131722]/95 p-1 text-white shadow-[0_18px_45px_-10px_rgba(0,0,0,0.7)] backdrop-blur-xl sm:gap-1">
+        <div className="grid h-[60px] grid-cols-5 items-center px-1">
           <button
             type="button"
-            onClick={() => setMobilePane(mobilePane === 'editor' ? 'preview' : 'editor')}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#0b0d12] transition-transform active:scale-95 whitespace-nowrap sm:px-3.5"
+            onClick={() => {
+              if (activeTab === 'export') setActiveTab('design');
+              setMobilePane('editor');
+            }}
+            aria-pressed={mobilePane === 'editor' && activeTab !== 'export'}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl transition-all active:scale-[0.94] ${
+              mobilePane === 'editor' && activeTab !== 'export'
+                ? isLight
+                  ? 'text-[#1d4ed8]'
+                  : 'text-[#60a5fa]'
+                : isLight
+                  ? 'text-[#4b5563]'
+                  : 'text-white/60'
+            }`}
           >
-            {mobilePane === 'editor' ? (
-              <>
-                <EyeIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{t.mobilePreview}</span>
-              </>
-            ) : (
-              <>
-                <AdjustmentsHorizontalIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{t.mobileEditor}</span>
-              </>
-            )}
+            <AdjustmentsHorizontalIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="max-w-full truncate px-0.5 text-[11px] font-semibold leading-none tracking-tight">
+              {t.mobileEditor}
+            </span>
           </button>
 
-          {mobilePane === 'preview' && (
-            <button
-              type="button"
-              onClick={() => setBannerDismissed((d) => !d)}
-              aria-label={bannerDismissed ? t.mobileBanner : t.mobileFloat}
-              className="inline-flex min-h-[40px] items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold text-white/90 transition-colors hover:bg-white/10 whitespace-nowrap sm:px-3"
-            >
-              <ShieldCheckIcon className="h-4 w-4 shrink-0 text-[#60a5fa]" aria-hidden="true" />
-              <span className="hidden min-[380px]:inline">{bannerDismissed ? t.mobileBanner : t.mobileFloat}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setMobilePane('preview')}
+            aria-pressed={mobilePane === 'preview'}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl transition-all active:scale-[0.94] ${
+              mobilePane === 'preview'
+                ? isLight
+                  ? 'text-[#1d4ed8]'
+                  : 'text-[#60a5fa]'
+                : isLight
+                  ? 'text-[#4b5563]'
+                  : 'text-white/60'
+            }`}
+          >
+            <EyeIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="max-w-full truncate px-0.5 text-[11px] font-semibold leading-none tracking-tight">
+              {t.mobilePreview}
+            </span>
+          </button>
 
           <button
             type="button"
@@ -4414,14 +4470,21 @@ export default function CookieDashboard() {
               setMobilePane('editor');
             }}
             aria-label={t.mobileToExportAria}
-            className={`inline-flex min-h-[40px] items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap sm:px-3 ${
+            aria-pressed={mobilePane === 'editor' && activeTab === 'export'}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl transition-all active:scale-[0.94] ${
               mobilePane === 'editor' && activeTab === 'export'
-                ? 'bg-white/15 text-white'
-                : 'text-white/80 hover:bg-white/10'
+                ? isLight
+                  ? 'text-[#1d4ed8]'
+                  : 'text-[#60a5fa]'
+                : isLight
+                  ? 'text-[#4b5563]'
+                  : 'text-white/60'
             }`}
           >
-            <CodeBracketIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="hidden min-[400px]:inline">{t.tabs.export}</span>
+            <CodeBracketIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="max-w-full truncate px-0.5 text-[11px] font-semibold leading-none tracking-tight">
+              {t.tabs.export}
+            </span>
           </button>
 
           <button
@@ -4429,9 +4492,14 @@ export default function CookieDashboard() {
             onClick={handleGlobalUndo}
             disabled={undoStack.length === 0}
             aria-label={t.undoTitle}
-            className="inline-flex h-[40px] w-[38px] shrink-0 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 disabled:opacity-35 sm:w-[40px]"
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl transition-all active:scale-[0.94] disabled:opacity-35 ${
+              isLight ? 'text-[#4b5563]' : 'text-white/60'
+            }`}
           >
-            <ArrowUturnLeftIcon className="h-4 w-4" aria-hidden="true" />
+            <ArrowUturnLeftIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="max-w-full truncate px-0.5 text-[11px] font-semibold leading-none tracking-tight">
+              {t.undo}
+            </span>
           </button>
 
           <button
@@ -4439,14 +4507,20 @@ export default function CookieDashboard() {
             onClick={handleSave}
             disabled={saving}
             aria-label={t.mobileSaveAria}
-            className={`inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap sm:px-3.5 ${
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl transition-all active:scale-[0.94] disabled:opacity-50 ${
               hasUnsavedChanges
-                ? 'bg-[#3b82f6] text-white'
-                : 'bg-white/10 text-white/90'
+                ? isLight
+                  ? 'text-[#1d4ed8] font-bold'
+                  : 'text-[#60a5fa] font-bold'
+                : isLight
+                  ? 'text-[#0f1115]'
+                  : 'text-white/85'
             }`}
           >
-            <CheckIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{saving ? '...' : t.saveShort}</span>
+            <CheckIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="max-w-full truncate px-0.5 text-[11px] font-semibold leading-none tracking-tight">
+              {saving ? '...' : t.saveShort}
+            </span>
           </button>
         </div>
       </nav>
@@ -4456,7 +4530,7 @@ export default function CookieDashboard() {
         <div
           role="status"
           aria-live="polite"
-          className={`fixed inset-x-4 bottom-20 z-50 flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-center text-[13px] font-semibold shadow-xl backdrop-blur-xl sm:inset-x-auto sm:right-4 sm:justify-start sm:text-left lg:bottom-20 lg:right-8 ${
+          className={`cs-toast-up fixed inset-x-4 bottom-[calc(76px+env(safe-area-inset-bottom))] z-50 flex items-center justify-center gap-2 rounded-2xl border px-4 py-3 text-center text-[13px] font-semibold shadow-xl backdrop-blur-xl sm:inset-x-auto sm:right-4 sm:justify-start sm:rounded-full sm:py-2.5 sm:text-left lg:bottom-20 lg:right-8 ${
             toast.type === 'error'
               ? 'border-red-400/30 bg-[#991b1b] text-white'
               : 'border-white/15 bg-[#131722]/95 text-white'

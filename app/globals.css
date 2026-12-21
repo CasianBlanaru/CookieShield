@@ -39,6 +39,25 @@ body {
   min-height: 100vh;
   font-size: 1rem;
   line-height: 1.6;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+button,
+a,
+[role="button"],
+[role="tab"],
+[role="switch"] {
+  touch-action: manipulation;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* BITV 2.0 / WCAG 2.1 AA Focus Visibility */
@@ -237,6 +256,38 @@ input[type="range"].studio-slider-dark::-moz-range-thumb {
     transform: translateY(0) scale(1);
     filter: blur(0);
   }
+}
+
+@keyframes cs-sheet-up {
+  from {
+    opacity: 0.4;
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cs-backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.cs-sheet-up {
+  animation: cs-sheet-up 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cs-backdrop-fade {
+  animation: cs-backdrop-fade 200ms ease-out both;
+}
+
+.cs-toast-up {
+  animation: cs-slide-up 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Preloader bar sweep */
@@ -567,7 +618,10 @@ input[type="range"].studio-slider-dark::-moz-range-thumb {
   .cs-line-beam-x,
   .cs-line-beam-x-slow,
   .cs-line-beam-y,
-  .cs-line-beam-y-slow {
+  .cs-line-beam-y-slow,
+  .cs-sheet-up,
+  .cs-backdrop-fade,
+  .cs-toast-up {
     animation: none !important;
     transition: none !important;
   }

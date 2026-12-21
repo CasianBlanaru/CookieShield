@@ -194,7 +194,7 @@ export default function ContactSection() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder={t.namePlaceholder}
-                      className="min-h-[46px] w-full rounded-xl border border-[#090b10]/16 bg-[#fafbfc] px-3.5 py-2.5 text-[15px] text-[#090b10] placeholder:text-[#6b7280] focus:border-[#1d4ed8] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#0b0d12] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#60a5fa] dark:focus:bg-[#0b0d12]"
+                      className="min-h-[48px] w-full rounded-xl border border-[#090b10]/16 bg-[#fafbfc] px-3.5 py-2.5 text-base text-[#090b10] placeholder:text-[#6b7280] focus:border-[#1d4ed8] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#0b0d12] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#60a5fa] dark:focus:bg-[#0b0d12] sm:min-h-[46px] sm:text-[15px]"
                     />
                   </div>
 
@@ -214,7 +214,7 @@ export default function ContactSection() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder={t.emailPlaceholder}
-                      className="min-h-[46px] w-full rounded-xl border border-[#090b10]/16 bg-[#fafbfc] px-3.5 py-2.5 text-[15px] text-[#090b10] placeholder:text-[#6b7280] focus:border-[#1d4ed8] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#0b0d12] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#60a5fa] dark:focus:bg-[#0b0d12]"
+                      className="min-h-[48px] w-full rounded-xl border border-[#090b10]/16 bg-[#fafbfc] px-3.5 py-2.5 text-base text-[#090b10] placeholder:text-[#6b7280] focus:border-[#1d4ed8] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#0b0d12] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#60a5fa] dark:focus:bg-[#0b0d12] sm:min-h-[46px] sm:text-[15px]"
                     />
                   </div>
                 </div>
@@ -232,7 +232,7 @@ export default function ContactSection() {
                       name="topic"
                       value={topic}
                       onChange={(e) => setTopic(e.target.value as ContactTopic)}
-                      className="min-h-[46px] w-full rounded-xl border border-[#090b10]/16 bg-[#fafbfc] px-3.5 py-2.5 text-[15px] text-[#090b10] focus:border-[#1d4ed8] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#0b0d12] dark:text-white dark:focus:border-[#60a5fa] dark:focus:bg-[#0b0d12]"
+                      className="min-h-[48px] w-full rounded-xl border border-[#090b10]/16 bg-[#fafbfc] px-3.5 py-2.5 text-base text-[#090b10] focus:border-[#1d4ed8] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#0b0d12] dark:text-white dark:focus:border-[#60a5fa] dark:focus:bg-[#0b0d12] sm:min-h-[46px] sm:text-[15px]"
                     >
                       <option value="general">{t.topics.general}</option>
                       <option value="agency">{t.topics.agency}</option>
@@ -258,7 +258,7 @@ export default function ContactSection() {
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
                       placeholder={t.subjectPlaceholder}
-                      className="min-h-[46px] w-full rounded-xl border border-[#090b10]/16 bg-[#fafbfc] px-3.5 py-2.5 text-[15px] text-[#090b10] placeholder:text-[#6b7280] focus:border-[#1d4ed8] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#0b0d12] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#60a5fa] dark:focus:bg-[#0b0d12]"
+                      className="min-h-[48px] w-full rounded-xl border border-[#090b10]/16 bg-[#fafbfc] px-3.5 py-2.5 text-base text-[#090b10] placeholder:text-[#6b7280] focus:border-[#1d4ed8] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#0b0d12] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#60a5fa] dark:focus:bg-[#0b0d12] sm:min-h-[46px] sm:text-[15px]"
                     />
                   </div>
                 </div>
@@ -279,7 +279,7 @@ export default function ContactSection() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder={t.messagePlaceholder}
-                    className="w-full rounded-xl border border-[#090b10]/16 bg-[#fafbfc] px-3.5 py-3 text-[15px] leading-relaxed text-[#090b10] placeholder:text-[#6b7280] focus:border-[#1d4ed8] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#0b0d12] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#60a5fa] dark:focus:bg-[#0b0d12]"
+                    className="w-full rounded-xl border border-[#090b10]/16 bg-[#fafbfc] px-3.5 py-3 text-base leading-relaxed text-[#090b10] placeholder:text-[#6b7280] focus:border-[#1d4ed8] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#0b0d12] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#60a5fa] dark:focus:bg-[#0b0d12] sm:text-[15px]"
                   />
                 </div>
 

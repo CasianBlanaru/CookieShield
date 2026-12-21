@@ -135,7 +135,17 @@ export default function LoginForm({ onLogin, onGoogleLogin, error }) {
           </div>
         </div>
 
-        <div className="mx-auto w-full max-w-md py-10">
+        <div className="mx-auto w-full max-w-md py-6 sm:py-10">
+          <div className="mb-6 lg:hidden">
+            <Link href="/" className="inline-flex items-center whitespace-nowrap">
+              <span className="inline-flex dark:hidden">
+                <BrandLogo size={26} variant="light" wordmarkClassName="font-display text-lg font-bold tracking-tight" />
+              </span>
+              <span className="hidden dark:inline-flex">
+                <BrandLogo size={26} variant="dark" wordmarkClassName="font-display text-lg font-bold tracking-tight" />
+              </span>
+            </Link>
+          </div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-[#0f1115] dark:text-white">
             {t.title}
           </h1>
@@ -157,7 +167,7 @@ export default function LoginForm({ onLogin, onGoogleLogin, error }) {
             onClick={handleGoogle}
             disabled={isLoading}
             aria-busy={isLoading}
-            className="mt-6 flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-[#0f1115]/20 bg-white px-4 py-3 text-[15px] font-semibold text-[#0f1115] transition-colors hover:bg-[#f5f6f8] disabled:cursor-wait disabled:opacity-60 dark:border-white/18 dark:bg-[#121622] dark:text-white dark:hover:bg-[#1a2030]"
+            className="mt-6 flex min-h-[50px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-[#0f1115]/20 bg-white px-4 py-3 text-[15px] font-semibold text-[#0f1115] transition-all hover:bg-[#f5f6f8] active:scale-[0.98] disabled:cursor-wait disabled:opacity-60 dark:border-white/18 dark:bg-[#121622] dark:text-white dark:hover:bg-[#1a2030]"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -202,7 +212,7 @@ export default function LoginForm({ onLogin, onGoogleLogin, error }) {
                 required
                 autoComplete="email"
                 placeholder={t.emailPlaceholder}
-                className="min-h-[46px] w-full rounded-lg border border-[#0f1115]/18 bg-white px-3.5 py-2.5 text-[15px] text-[#0f1115] placeholder:text-[#4b5563] focus:border-[#1d4ed8] focus:outline-none dark:border-white/15 dark:bg-[#121622] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#60a5fa]"
+                className="min-h-[48px] w-full rounded-xl border border-[#0f1115]/18 bg-white px-3.5 py-2.5 text-base text-[#0f1115] placeholder:text-[#4b5563] focus:border-[#1d4ed8] focus:outline-none dark:border-white/15 dark:bg-[#121622] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#60a5fa] sm:text-[15px]"
               />
             </div>
 
@@ -221,7 +231,7 @@ export default function LoginForm({ onLogin, onGoogleLogin, error }) {
                 required
                 autoComplete="current-password"
                 placeholder="••••••••"
-                className="min-h-[46px] w-full rounded-lg border border-[#0f1115]/18 bg-white px-3.5 py-2.5 text-[15px] text-[#0f1115] placeholder:text-[#4b5563] focus:border-[#1d4ed8] focus:outline-none dark:border-white/15 dark:bg-[#121622] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#60a5fa]"
+                className="min-h-[48px] w-full rounded-xl border border-[#0f1115]/18 bg-white px-3.5 py-2.5 text-base text-[#0f1115] placeholder:text-[#4b5563] focus:border-[#1d4ed8] focus:outline-none dark:border-white/15 dark:bg-[#121622] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#60a5fa] sm:text-[15px]"
               />
             </div>
 
@@ -229,7 +239,7 @@ export default function LoginForm({ onLogin, onGoogleLogin, error }) {
               type="submit"
               disabled={isLoading}
               aria-busy={isLoading}
-              className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0f1115] py-3 text-[15px] font-semibold text-white transition-all hover:bg-[#1f2937] disabled:cursor-wait disabled:opacity-60 dark:bg-white dark:text-[#090b10] dark:hover:bg-white/90"
+              className="flex min-h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0f1115] py-3 text-[15px] font-semibold text-white transition-all hover:bg-[#1f2937] active:scale-[0.98] disabled:cursor-wait disabled:opacity-60 dark:bg-white dark:text-[#090b10] dark:hover:bg-white/90"
             >
               {isLoading && (
                 <span

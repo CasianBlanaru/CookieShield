@@ -19,6 +19,12 @@ import {
   XMarkIcon,
   ComputerDesktopIcon,
   DevicePhoneMobileIcon,
+  HomeIcon,
+  PlayCircleIcon,
+  CpuChipIcon,
+  SwatchIcon,
+  ChatBubbleLeftRightIcon,
+  ChevronRightIcon,
 } from '@heroicons/react/24/outline';
 
 const BannerPreview = dynamic(() => import('./BannerPreview'));
@@ -78,7 +84,6 @@ export default function LandingPage() {
   const calloutLayerRef = useRef<HTMLDivElement>(null);
   const heroSectionRef = useRef<HTMLElement>(null);
   const archSectionRef = useRef<HTMLElement>(null);
-  const mobileMenuRef = useRef<HTMLDivElement>(null);
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [isHeaderHidden, setIsHeaderHidden] = useState(false);
@@ -102,14 +107,18 @@ export default function LandingPage() {
   }, []);
 
   useEffect(() => {
-    const handleOutside = (e: MouseEvent) => {
-      if (mobileMenuRef.current && !mobileMenuRef.current.contains(e.target as Node)) {
-        setMobileNavOpen(false);
-      }
+    if (!mobileNavOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileNavOpen(false);
     };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [mobileNavOpen]);
 
   const scrollToSection = (sectionId: string) => {
     setMobileNavOpen(false);
@@ -403,7 +412,6 @@ export default function LandingPage() {
           </nav>
 
           <div
-            ref={mobileMenuRef}
             className={`relative nav-capsule nav-capsule-right inline-flex h-11 items-center gap-1 rounded-full border p-1 backdrop-blur-xl transition-all duration-300 shrink-0 sm:h-12 sm:gap-1.5 sm:p-1.5 ${
               isHeaderHidden ? 'pointer-events-none' : 'pointer-events-auto'
             } ${
@@ -446,92 +454,131 @@ export default function LandingPage() {
               onClick={() => setMobileNavOpen((o) => !o)}
               aria-expanded={mobileNavOpen}
               aria-label={mobileNavOpen ? common.menuClose : common.menuOpen}
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#374151] transition-colors hover:bg-[#090b10]/8 hover:text-[#090b10] dark:text-white/85 dark:hover:bg-white/10 dark:hover:text-white lg:hidden"
+              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#374151] transition-transform hover:bg-[#090b10]/8 hover:text-[#090b10] active:scale-[0.94] dark:text-white/85 dark:hover:bg-white/10 dark:hover:text-white lg:hidden"
             >
               {mobileNavOpen ? (
-                <XMarkIcon className="h-4 w-4" aria-hidden="true" />
+                <XMarkIcon className="h-5 w-5" aria-hidden="true" />
               ) : (
-                <Bars3Icon className="h-4 w-4" aria-hidden="true" />
+                <Bars3Icon className="h-5 w-5" aria-hidden="true" />
               )}
             </button>
-
-            {mobileNavOpen && !isHeaderHidden && (
-              <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-56 max-w-[calc(100vw-24px)] max-h-[calc(100vh-80px)] overflow-y-auto rounded-2xl border border-[#090b10]/12 bg-white/95 p-1.5 text-sm font-medium text-[#090b10] shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-[#11141d]/95 dark:text-white lg:hidden">
-                <div className="flex items-center justify-between gap-2 px-3 py-2 sm:hidden">
-                  <ThemeToggle variant="auto" compact />
-                  <LanguageToggle variant="light" compact className="dark:hidden" />
-                  <LanguageToggle variant="dark" compact className="hidden dark:inline-flex" />
-                </div>
-                <a
-                  href="#showreel"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    scrollToSection('showreel');
-                  }}
-                  className="flex min-h-[40px] items-center rounded-xl px-3.5 py-2 hover:bg-[#090b10]/6 dark:hover:bg-white/10"
-                >
-                  Showreel
-                </a>
-                <a
-                  href="#architektur"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    scrollToSection('architektur');
-                  }}
-                  className="flex min-h-[40px] items-center rounded-xl px-3.5 py-2 hover:bg-[#090b10]/6 dark:hover:bg-white/10"
-                >
-                  {lang === 'de' ? 'Architektur' : 'Architecture'}
-                </a>
-                <a
-                  href="#playground"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    scrollToSection('playground');
-                  }}
-                  className="flex min-h-[40px] items-center rounded-xl px-3.5 py-2 hover:bg-[#090b10]/6 dark:hover:bg-white/10"
-                >
-                  Playground
-                </a>
-                <a
-                  href="#contact"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    scrollToSection('contact');
-                  }}
-                  className="flex min-h-[40px] items-center rounded-xl px-3.5 py-2 hover:bg-[#090b10]/6 dark:hover:bg-white/10"
-                >
-                  {common.contact}
-                </a>
-                <div className="my-1 h-px bg-[#090b10]/10 dark:bg-white/10" />
-                <Link
-                  href="/login"
-                  className="flex min-h-[40px] items-center rounded-xl px-3.5 py-2 text-[#1d4ed8] hover:bg-[#090b10]/6 dark:text-[#93c5fd] dark:hover:bg-white/10"
-                >
-                  {common.signIn}
-                </Link>
-                <Link
-                  href="/register"
-                  className="flex min-h-[40px] items-center rounded-xl px-3.5 py-2 hover:bg-[#090b10]/6 dark:hover:bg-white/10"
-                >
-                  {common.register}
-                </Link>
-                <Link
-                  href="/impressum"
-                  className="flex min-h-[40px] items-center rounded-xl px-3.5 py-2 text-[#4b5563] hover:bg-[#090b10]/6 hover:text-[#090b10] dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white"
-                >
-                  {common.imprint}
-                </Link>
-                <Link
-                  href="/datenschutz"
-                  className="flex min-h-[40px] items-center rounded-xl px-3.5 py-2 text-[#4b5563] hover:bg-[#090b10]/6 hover:text-[#090b10] dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white"
-                >
-                  {common.privacy}
-                </Link>
-              </div>
-            )}
           </div>
         </div>
       </header>
+
+      {/* Native Mobile Bottom Sheet Navigation */}
+      {mobileNavOpen && (
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileNavOpen(false)}
+            className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-sm cs-backdrop-fade lg:hidden"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={common.menuOpen}
+            className="fixed inset-x-0 bottom-0 z-[71] max-h-[85vh] overflow-y-auto rounded-t-3xl border-t border-[#090b10]/10 bg-white/98 px-5 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[#090b10] shadow-2xl backdrop-blur-xl cs-sheet-up dark:border-white/12 dark:bg-[#0f131d]/98 dark:text-white lg:hidden"
+          >
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[#090b10]/15 dark:bg-white/20" aria-hidden="true" />
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <span className="inline-flex dark:hidden">
+                <BrandLogo size={22} variant="light" />
+              </span>
+              <span className="hidden dark:inline-flex">
+                <BrandLogo size={22} variant="dark" />
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                aria-label={common.menuClose}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#090b10]/[0.06] text-[#090b10] transition-transform active:scale-[0.94] dark:bg-white/10 dark:text-white"
+              >
+                <XMarkIcon className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <nav aria-label={common.mainNavLabel} className="overflow-hidden rounded-2xl border border-[#090b10]/8 bg-[#f7f6f3]/80 divide-y divide-[#090b10]/8 dark:border-white/10 dark:bg-white/[0.04] dark:divide-white/8">
+              {[
+                { id: 'showreel', label: 'Showreel', Icon: PlayCircleIcon },
+                { id: 'architektur', label: lang === 'de' ? 'Architektur' : 'Architecture', Icon: CpuChipIcon },
+                { id: 'playground', label: 'Playground', Icon: SwatchIcon },
+                { id: 'contact', label: common.contact, Icon: ChatBubbleLeftRightIcon },
+              ].map(({ id, label, Icon }) => {
+                const isActive = activeSection === id;
+                return (
+                  <a
+                    key={id}
+                    href={`#${id}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      scrollToSection(id);
+                    }}
+                    className={`flex min-h-[52px] items-center justify-between gap-3 px-4 text-[15px] font-medium transition-colors active:bg-[#090b10]/[0.07] dark:active:bg-white/10 ${
+                      isActive ? 'text-[#1d4ed8] dark:text-[#93c5fd]' : 'text-[#090b10] dark:text-white'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <Icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-[#1d4ed8] dark:text-[#60a5fa]' : 'text-[#4b5563] dark:text-white/60'}`} aria-hidden="true" />
+                      <span>{label}</span>
+                    </span>
+                    <ChevronRightIcon className="h-4 w-4 text-[#6b7280] dark:text-white/35" aria-hidden="true" />
+                  </a>
+                );
+              })}
+            </nav>
+
+            <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-[#090b10]/8 bg-[#f7f6f3]/80 px-4 py-2.5 dark:border-white/10 dark:bg-white/[0.04]">
+              <ThemeToggle variant="auto" compact />
+              <LanguageToggle variant="light" compact className="dark:hidden" />
+              <LanguageToggle variant="dark" compact className="hidden dark:inline-flex" />
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              <Link
+                href="/login"
+                onClick={() => setMobileNavOpen(false)}
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[#090b10]/12 bg-white text-sm font-semibold text-[#090b10] transition-transform active:scale-[0.98] dark:border-white/12 dark:bg-white/[0.06] dark:text-white"
+              >
+                {common.signIn}
+              </Link>
+              <Link
+                href="/register"
+                onClick={() => setMobileNavOpen(false)}
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[#1d4ed8]/25 bg-[#1d4ed8]/[0.08] text-sm font-semibold text-[#1d4ed8] transition-transform active:scale-[0.98] dark:border-[#60a5fa]/30 dark:bg-[#3b82f6]/15 dark:text-[#93c5fd]"
+              >
+                {common.register}
+              </Link>
+            </div>
+
+            <Link
+              href="/studio"
+              onClick={() => setMobileNavOpen(false)}
+              className="mt-3.5 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#090b10] text-[15px] font-bold text-white shadow-sm transition-transform active:scale-[0.98] dark:bg-white dark:text-[#090b10]"
+            >
+              <span>{common.openStudio}</span>
+              <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
+            </Link>
+
+            <div className="mt-3 flex items-center justify-center gap-6 text-[13px] text-[#4b5563] dark:text-white/60">
+              <Link
+                href="/impressum"
+                onClick={() => setMobileNavOpen(false)}
+                className="inline-flex min-h-[44px] items-center hover:text-[#090b10] dark:hover:text-white"
+              >
+                {common.imprint}
+              </Link>
+              <Link
+                href="/datenschutz"
+                onClick={() => setMobileNavOpen(false)}
+                className="inline-flex min-h-[44px] items-center hover:text-[#090b10] dark:hover:text-white"
+              >
+                {common.privacy}
+              </Link>
+            </div>
+          </div>
+        </>
+      )}
 
       <main id="main-content">
       <section
@@ -976,7 +1023,7 @@ export default function LandingPage() {
       <ContactSection />
       </main>
 
-      <footer className="relative overflow-hidden bg-[#090b10] py-16 text-white sm:py-24">
+      <footer className="relative overflow-hidden bg-[#090b10] pt-16 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-white sm:py-24">
         {/* Subtle Stripe-style GPU-composited aurora backdrop */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <div
@@ -1062,6 +1109,50 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
+
+      {/* Native Mobile Bottom Tab Bar */}
+      <nav
+        aria-label={common.mainNavLabel}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#090b10]/10 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-white/12 dark:bg-[#0b0e15]/90 lg:hidden"
+      >
+        <div className="grid h-[58px] grid-cols-5 items-center px-1">
+          {[
+            { id: 'hero', target: 'hero-main', label: 'Start', Icon: HomeIcon },
+            { id: 'showreel', target: 'showreel', label: 'Reel', Icon: PlayCircleIcon },
+            { id: 'playground', target: 'playground', label: 'Demo', Icon: SwatchIcon },
+            { id: 'contact', target: 'contact', label: common.contact, Icon: ChatBubbleLeftRightIcon },
+          ].map(({ id, target, label, Icon }) => {
+            const isActive = activeSection === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => scrollToSection(target)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl transition-all active:scale-[0.94] ${
+                  isActive
+                    ? 'text-[#1d4ed8] dark:text-[#60a5fa]'
+                    : 'text-[#4b5563] dark:text-white/60'
+                }`}
+              >
+                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span className="max-w-full truncate px-0.5 text-[11px] font-semibold leading-none tracking-tight">
+                  {label}
+                </span>
+              </button>
+            );
+          })}
+          <Link
+            href="/studio"
+            className="flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl text-[#090b10] transition-transform active:scale-[0.94] dark:text-white"
+          >
+            <ShieldCheckIcon className="h-5 w-5 shrink-0 text-[#1d4ed8] dark:text-[#60a5fa]" aria-hidden="true" />
+            <span className="text-[11px] font-bold leading-none tracking-tight">
+              {common.studio}
+            </span>
+          </Link>
+        </div>
+      </nav>
     </div>
   );
 }
